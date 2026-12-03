@@ -84,234 +84,230 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             string currentStep = "Khởi tạo";
 
             try
-            {
-                Word.Application app = Globals.ThisAddIn.Application;
-                document = app.ActiveDocument;
-                Word.Selection selection = app.Selection;
-
-                // =====================================================
-                // 1. XÁC ĐỊNH VỊ TRÍ CHÈN
-                // =====================================================
-
-                currentStep = "Xác định vị trí chèn";
-
-                // Read the current selection range once, then release it after
-                // deriving the insertion range. Selection itself is host-owned.
-                currentSelectionRange = selection.Range;
-                bool hasSelection =
-                    currentSelectionRange.Start != currentSelectionRange.End;
-
-                if (hasSelection)
                 {
-                    selection.Collapse(
-                        Word.WdCollapseDirection.wdCollapseEnd);
-                }
+                    Word.Application app = Globals.ThisAddIn.Application;
+                    document = app.ActiveDocument;
+                    Word.Selection selection = app.Selection;
 
-                Marshal.ReleaseComObject(currentSelectionRange);
-                currentSelectionRange = selection.Range;
+                    // =====================================================
+                    // 1. XÁC ĐỊNH VỊ TRÍ CHÈN
+                    // =====================================================
 
-                // Range tại vị trí hiện tại (không chèn dấu Enter thừa)
-                insertRange = currentSelectionRange.Duplicate;
+                    currentStep = "Xác định vị trí chèn";
 
-                // =====================================================
-                // 2. TẠO BẢNG 2 x 2
-                // =====================================================
+                    // Read the current selection range once, then release it after
+                    // deriving the insertion range. Selection itself is host-owned.
+                    currentSelectionRange = selection.Range;
+                    bool hasSelection =
+                        currentSelectionRange.Start != currentSelectionRange.End;
 
-                currentStep = "Tạo bảng tiêu đề 2 hàng x 2 cột";
-                table = document.Tables.Add(
-                    Range: insertRange,
-                    NumRows: 2,
-                    NumColumns: 2);
-
-                currentStep = "Thiết lập kích thước bảng và cột";
-
-                // =====================================================
-                // 3. KÍCH THƯỚC BẢNG
-                // =====================================================
-
-                // Use the available text width of the current section. A fixed
-                // 160 mm title does not fit A5 portrait pages and can make
-                // Word.GetPoint fail while positioning the underline Shapes.
-                float availableWidth = GetAvailableTextWidth(insertRange);
-                float requestedCol1Width = MmToPoint(82.5f);
-                float requestedCol2Width = MmToPoint(77.5f);
-                float requestedTotalWidth = requestedCol1Width + requestedCol2Width;
-                float scale = availableWidth > 0 && availableWidth < requestedTotalWidth
-                    ? availableWidth / requestedTotalWidth
-                    : 1f;
-
-                float col1Width = requestedCol1Width * scale;
-                float col2Width = requestedCol2Width * scale;
-                float totalWidth = col1Width + col2Width;
-
-                table.PreferredWidthType =
-                    Word.WdPreferredWidthType.wdPreferredWidthPoints;
-
-                table.PreferredWidth = totalWidth;
-
-                // Không cho Word tự động thay đổi kích thước.
-                table.AllowAutoFit = false;
-
-                table.AutoFitBehavior(
-                    Word.WdAutoFitBehavior.wdAutoFitFixed);
-
-                // Thiết lập giãn dòng và khoảng trước/sau cho toàn bộ các paragraph trong bảng
-                // Line spacing = single (1.0), SpaceBefore = 1pt, SpaceAfter = 1pt
-                Word.Range tableRange = null;
-                Word.ParagraphFormat tableParagraphFormat = null;
-                try
-                {
-                    tableRange = table.Range;
-                    tableParagraphFormat = tableRange.ParagraphFormat;
-                    tableParagraphFormat.LineSpacingRule =
-                        Word.WdLineSpacing.wdLineSpaceSingle;
-                    tableParagraphFormat.SpaceBefore = 1f;
-                    tableParagraphFormat.SpaceAfter = 1f;
-                    tableParagraphFormat.SpaceBeforeAuto = 0;
-                    tableParagraphFormat.SpaceAfterAuto = 0;
-                }
-                catch
-                {
-                    // Preserve the existing best-effort formatting behavior.
-                }
-                finally
-                {
-                    if (tableParagraphFormat != null)
-                        Marshal.ReleaseComObject(tableParagraphFormat);
-                    if (tableRange != null)
-                        Marshal.ReleaseComObject(tableRange);
-                }
-
-                // Hai cột chính xác theo yêu cầu.
-                currentStep = "Thiết lập chiều rộng hai cột";
-                Word.Columns columns = null;
-                Word.Column firstColumn = null;
-                Word.Column secondColumn = null;
-                try
-                {
-                    columns = table.Columns;
-                    firstColumn = columns[1];
-                    secondColumn = columns[2];
-                    firstColumn.Width = col1Width;
-                    secondColumn.Width = col2Width;
-                }
-                finally
-                {
-                    if (secondColumn != null) Marshal.ReleaseComObject(secondColumn);
-                    if (firstColumn != null) Marshal.ReleaseComObject(firstColumn);
-                    if (columns != null) Marshal.ReleaseComObject(columns);
-                }
-
-                // =====================================================
-                // 4. ẨN TOÀN BỘ BORDER
-                // =====================================================
-
-                Word.Borders borders = null;
-                try
-                {
-                    borders = table.Borders;
-                    borders.Enable = 0;
-                }
-                finally
-                {
-                    if (borders != null) Marshal.ReleaseComObject(borders);
-                }
-
-                // =====================================================
-                // 5. CẤU HÌNH TẤT CẢ CELL
-                //
-                // Horizontal = Center
-                // Vertical   = Top
-                // =====================================================
-
-                currentStep = "Căn giữa và căn trên bốn ô tiêu đề";
-                for (int row = 1; row <= 2; row++)
-                {
-                    for (int col = 1; col <= 2; col++)
+                    if (hasSelection)
                     {
-                        Word.Cell cell = null;
-                        Word.Range cellRange = null;
+                        selection.Collapse(
+                            Word.WdCollapseDirection.wdCollapseEnd);
+                    }
 
-                        try
+                    Marshal.ReleaseComObject(currentSelectionRange);
+                    currentSelectionRange = selection.Range;
+
+                    // Range tại vị trí hiện tại (không chèn dấu Enter thừa)
+                    insertRange = currentSelectionRange.Duplicate;
+
+                    // =====================================================
+                    // 2. TẠO BẢNG 2 x 2
+                    // =====================================================
+
+                    currentStep = "Tạo bảng tiêu đề 2 hàng x 2 cột";
+                    table = document.Tables.Add(
+                        Range: insertRange,
+                        NumRows: 2,
+                        NumColumns: 2);
+
+                    currentStep = "Thiết lập kích thước bảng và cột";
+
+                    // =====================================================
+                    // 3. KÍCH THƯỚC BẢNG
+                    // =====================================================
+
+                    // Use the available text width of the current section. A fixed
+                    // 160 mm title does not fit A5 portrait pages and can make
+                    // Word.GetPoint fail while positioning the underline Shapes.
+                    float availableWidth = GetAvailableTextWidth(insertRange);
+                    float requestedCol1Width = MmToPoint(82.5f);
+                    float requestedCol2Width = MmToPoint(77.5f);
+                    float requestedTotalWidth = requestedCol1Width + requestedCol2Width;
+                    float scale = availableWidth > 0 && availableWidth < requestedTotalWidth
+                        ? availableWidth / requestedTotalWidth
+                        : 1f;
+
+                    float col1Width = requestedCol1Width * scale;
+                    float col2Width = requestedCol2Width * scale;
+                    float totalWidth = col1Width + col2Width;
+
+                    table.PreferredWidthType =
+                        Word.WdPreferredWidthType.wdPreferredWidthPoints;
+
+                    table.PreferredWidth = totalWidth;
+
+                    // Không cho Word tự động thay đổi kích thước.
+                    table.AllowAutoFit = false;
+
+                    table.AutoFitBehavior(
+                        Word.WdAutoFitBehavior.wdAutoFitFixed);
+
+                    // Thiết lập giãn dòng và khoảng trước/sau cho toàn bộ các paragraph trong bảng
+                    // Line spacing = single (1.0), SpaceBefore = 1pt, SpaceAfter = 1pt
+                    Word.Range tableRange = null;
+                    Word.ParagraphFormat tableParagraphFormat = null;
+                    try
+                    {
+                        tableRange = table.Range;
+                        tableParagraphFormat = tableRange.ParagraphFormat;
+                        tableParagraphFormat.LineSpacingRule =
+                            Word.WdLineSpacing.wdLineSpaceSingle;
+                        tableParagraphFormat.SpaceBefore = 1f;
+                        tableParagraphFormat.SpaceAfter = 1f;
+                        tableParagraphFormat.SpaceBeforeAuto = 0;
+                        tableParagraphFormat.SpaceAfterAuto = 0;
+                    }
+                    catch
+                    {
+                        // Preserve the existing best-effort formatting behavior.
+                    }
+                    finally
+                    {
+                        if (tableParagraphFormat != null)
+                            Marshal.ReleaseComObject(tableParagraphFormat);
+                        if (tableRange != null)
+                            Marshal.ReleaseComObject(tableRange);
+                    }
+
+                    // Hai cột chính xác theo yêu cầu.
+                    currentStep = "Thiết lập chiều rộng hai cột";
+                    Word.Columns columns = null;
+                    Word.Column firstColumn = null;
+                    Word.Column secondColumn = null;
+                    try
+                    {
+                        columns = table.Columns;
+                        firstColumn = columns[1];
+                        secondColumn = columns[2];
+                        firstColumn.Width = col1Width;
+                        secondColumn.Width = col2Width;
+                    }
+                    finally
+                    {
+                        if (secondColumn != null) Marshal.ReleaseComObject(secondColumn);
+                        if (firstColumn != null) Marshal.ReleaseComObject(firstColumn);
+                        if (columns != null) Marshal.ReleaseComObject(columns);
+                    }
+
+                    // =====================================================
+                    // 4. ẨN TOÀN BỘ BORDER
+                    // =====================================================
+
+                    Word.Borders borders = null;
+                    try
+                    {
+                        borders = table.Borders;
+                        borders.Enable = 0;
+                    }
+                    finally
+                    {
+                        if (borders != null) Marshal.ReleaseComObject(borders);
+                    }
+
+                    // =====================================================
+                    // 5. CẤU HÌNH TẤT CẢ CELL
+                    //
+                    // Horizontal = Center
+                    // Vertical   = Top
+                    // =====================================================
+
+                    currentStep = "Căn giữa và căn trên bốn ô tiêu đề";
+                    for (int row = 1; row <= 2; row++)
+                    {
+                        for (int col = 1; col <= 2; col++)
                         {
-                            cell = table.Cell(row, col);
+                            Word.Cell cell = null;
+                            Word.Range cellRange = null;
 
-                            cell.VerticalAlignment =
-                                Word.WdCellVerticalAlignment
-                                    .wdCellAlignVerticalTop;
-
-                            cellRange = cell.Range.Duplicate;
-
-                            SetParagraphAlignment(cellRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                        }
-                        finally
-                        {
-                            if (cellRange != null)
+                            try
                             {
-                                Marshal.ReleaseComObject(cellRange);
+                                cell = table.Cell(row, col);
+
+                                cell.VerticalAlignment =
+                                    Word.WdCellVerticalAlignment
+                                        .wdCellAlignVerticalTop;
+
+                                cellRange = cell.Range.Duplicate;
+
+                                SetParagraphAlignment(cellRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
                             }
-
-                            if (cell != null)
+                            finally
                             {
-                                Marshal.ReleaseComObject(cell);
+                                if (cellRange != null)
+                                {
+                                    Marshal.ReleaseComObject(cellRange);
+                                }
+
+                                if (cell != null)
+                                {
+                                    Marshal.ReleaseComObject(cell);
+                                }
                             }
                         }
                     }
-                }
 
-                currentStep = "Định dạng nội dung các ô tiêu đề";
+                    currentStep = "Định dạng nội dung các ô tiêu đề";
 
-                // =====================================================
-                // 6. Ô 1 - HÀNG 1
-                //
-                // TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG
-                //
-                // TNR 13
-                // Normal
-                // Scale 90%
-                // Condensed 1 pt
-                // =====================================================
+                    // =====================================================
+                    // 6. Ô 1 - HÀNG 1
+                    //
+                    // TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG
+                    //
+                    // TNR 13
+                    // Normal
+                    // Scale 90%
+                    // Condensed 1 pt
+                    // =====================================================
 
-                SetCellText(
-                    table, 1, 1,
-                    "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\r" +
-                    "NHÀ MÁY Z199");
+                    SetCellText(
+                        table, 1, 1,
+                        "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\r" +
+                        "NHÀ MÁY Z199");
 
-                // Dòng 1
-                WithOwnedRange(GetParagraphContent(table, 1, 1, 1), ownedRange =>
-            {
+                    // Dòng 1
+                    WithOwnedRange(GetParagraphContent(table, 1, 1, 1), ownedRange =>
+                {
 
-                SetFont(
-                    ownedRange,
-                    size: 13,
-                    bold: false,
-                    italic: false,
-                    underline: Word.WdUnderline.wdUnderlineNone,
-                    scaling: 90,
-                    spacing: -1);
+                    SetFont(
+                        ownedRange,
+                        size: 13,
+                        bold: false,
+                        italic: false,
+                        underline: Word.WdUnderline.wdUnderlineNone,
+                        scaling: 90,
+                        spacing: -1);
 
-                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-                
-            });
+                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                });
 
                 // Dòng 2
                 WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
-            {
+                {
 
-                SetFont(
-                    ownedRange,
-                    size: 13,
-                    bold: true,
-                    italic: false,
-                    underline: Word.WdUnderline.wdUnderlineNone,
-                    scaling: 100,
-                    spacing: 0);
+                    SetFont(
+                        ownedRange,
+                        size: 13,
+                        bold: true,
+                        italic: false,
+                        underline: Word.WdUnderline.wdUnderlineNone,
+                        scaling: 100,
+                        spacing: 0);
 
-                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-                
-            });
+                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                });
 
                 // =====================================================
                 // 7. Ô 2 - HÀNG 1
@@ -331,39 +327,35 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // Dòng 1
                 WithOwnedRange(GetParagraphContent(table, 1, 2, 1), ownedRange =>
-            {
+                {
 
-                SetFont(
-                    ownedRange,
-                    size: 13,
-                    bold: true,
-                    italic: false,
-                    underline: Word.WdUnderline.wdUnderlineNone,
-                    scaling: 90,
-                    spacing: -1);
+                    SetFont(
+                        ownedRange,
+                        size: 13,
+                        bold: true,
+                        italic: false,
+                        underline: Word.WdUnderline.wdUnderlineNone,
+                        scaling: 90,
+                        spacing: -1);
 
-                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-                
-            });
+                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                });
 
                 // Dòng 2
                 WithOwnedRange(GetParagraphContent(table, 1, 2, 2), ownedRange =>
-            {
+                {
 
-                SetFont(
-                    ownedRange,
-                    size: 13,
-                    bold: true,
-                    italic: false,
-                    underline: Word.WdUnderline.wdUnderlineNone,
-                    scaling: 100,
-                    spacing: 0);
+                    SetFont(
+                        ownedRange,
+                        size: 13,
+                        bold: true,
+                        italic: false,
+                        underline: Word.WdUnderline.wdUnderlineNone,
+                        scaling: 100,
+                        spacing: 0);
 
-                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-                
-            });
+                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                });
 
                 // =====================================================
                 // 8. Ô 1 - HÀNG 2
@@ -381,60 +373,54 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // Toàn bộ cell.
                 WithOwnedRange(GetCellContentRange(table, 2, 1), ownedRange =>
-            {
+                {
 
-                SetBasicFont(
-                    ownedRange,
-                    bold: false,
-                    italic: false,
-                    underline: Word.WdUnderline.wdUnderlineNone);
+                    SetBasicFont(
+                        ownedRange,
+                        bold: false,
+                        italic: false,
+                        underline: Word.WdUnderline.wdUnderlineNone);
 
-                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-                
-            });
+                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                });
 
                 // -----------------------------------------------------
                 // Dòng "Số:      /Z199-KTCN"
                 // -----------------------------------------------------
 
                 WithOwnedRange(GetParagraphContent(table, 2, 1, 2), ownedRange =>
-            {
+                {
 
-                SetFont(
-                    ownedRange,
-                    size: 13,
-                    bold: false,
-                    italic: false,
-                    underline: Word.WdUnderline.wdUnderlineNone,
-                    scaling: 100,
-                    spacing: 0);
+                    SetFont(
+                        ownedRange,
+                        size: 13,
+                        bold: false,
+                        italic: false,
+                        underline: Word.WdUnderline.wdUnderlineNone,
+                        scaling: 100,
+                        spacing: 0);
 
-                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-                
-            });
+                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                });
 
                 // -----------------------------------------------------
                 // Dòng "V/v"
                 // -----------------------------------------------------
 
                 WithOwnedRange(GetParagraphContent(table, 2, 1, 3), ownedRange =>
-            {
+                {
 
-                SetFont(
-                    ownedRange,
-                    size: 12,
-                    bold: false,
-                    italic: false,
-                    underline: Word.WdUnderline.wdUnderlineNone,
-                    scaling: 100,
-                    spacing: 0);
+                    SetFont(
+                        ownedRange,
+                        size: 12,
+                        bold: false,
+                        italic: false,
+                        underline: Word.WdUnderline.wdUnderlineNone,
+                        scaling: 100,
+                        spacing: 0);
 
-                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-
-                
-            });
+                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                });
                 // =====================================================
                 // 9. Ô 2 - HÀNG 2
                 //
@@ -449,21 +435,19 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // -----------------------------------------------------
 
                 WithOwnedRange(GetParagraphInsertionRange(table, 2, 2, 2), ownedRange =>
-            {
+                {
 
-                IndentHelper.InsertDateVN(
-                    ownedRange,
-                    format: "Hà Nội, ngày {0} tháng {1} năm {2}",
-                    fontName: FONT_NAME,
-                    fontSize: 13,
-                    bold: false,
-                    italic: true,
-                    alignment:
-                        Word.WdParagraphAlignment
-                            .wdAlignParagraphCenter);
-
-                
-            });
+                    IndentHelper.InsertDateVN(
+                        ownedRange,
+                        format: "Hà Nội, ngày {0} tháng {1} năm {2}",
+                        fontName: FONT_NAME,
+                        fontSize: 13,
+                        bold: false,
+                        italic: true,
+                        alignment:
+                            Word.WdParagraphAlignment
+                                .wdAlignParagraphCenter);
+                });
 
                 // =====================================================
                 // 10. TẠO LINE DƯỚI "NHÀ MÁY Z199"
@@ -473,17 +457,15 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =====================================================
 
                 WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
-            {
+                {
 
-                currentStep = "Tạo đường gạch dưới Nhà máy Z199";
-                AddUnderlineShape(
-                    document,
-                    ownedRange,
-                    fraction: 2f / 3f,
-                    name: "TieuDe_Line_NhaMayZ199");
-
-                
-            });
+                    currentStep = "Tạo đường gạch dưới Nhà máy Z199";
+                    AddUnderlineShape(
+                        document,
+                        ownedRange,
+                        fraction: 2f / 3f,
+                        name: "TieuDe_Line_NhaMayZ199");
+                });
 
                 // =====================================================
                 // 11. TẠO LINE DƯỚI
@@ -494,18 +476,16 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =====================================================
 
                 WithOwnedRange(GetParagraphContent(table, 1, 2, 2), ownedRange =>
-            {
+                {
 
-                currentStep = "Tạo đường gạch dưới Độc lập - Tự do - Hạnh phúc";
-                AddUnderlineShape(
-                    document,
-                    ownedRange,
-                    fraction: 1f,
-                    widthAdjustment: 1.22f,
-                    name: "TieuDe_Line_DocLapTuDoHanhPhuc");
-
-                
-            });
+                    currentStep = "Tạo đường gạch dưới Độc lập - Tự do - Hạnh phúc";
+                    AddUnderlineShape(
+                        document,
+                        ownedRange,
+                        fraction: 1f,
+                        widthAdjustment: 1.22f,
+                        name: "TieuDe_Line_DocLapTuDoHanhPhuc");
+                });
 
                 // =====================================================
                 // 12. ĐƯA CON TRỎ RA DẤU ENTER NGAY SAU BẢNG

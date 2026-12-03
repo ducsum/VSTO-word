@@ -188,6 +188,7 @@
   <ItemGroup>
     <Compile Include="Features\Captions\FigureCaptionHelper.cs" />
     <Compile Include="Features\TextConversion\Tcvn3Converter.cs" />
+    <Compile Include="Features\TextConversion\MeasurementConverter.cs" />
     <Compile Include="Helper\FontSpacingHelper.cs" />
     <Compile Include="Helper\Helper.cs" />
     <Compile Include="Features\Signatures\OneRowSignHelper.cs" />

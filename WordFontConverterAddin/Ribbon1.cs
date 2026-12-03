@@ -710,19 +710,31 @@ namespace WordFontConverterAddin
                 if (insertionRange.Start != insertionRange.End)
                     insertionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
 
+                object useHeadingStyles = true;
+                object upperHeadingLevel = 1;
+                object lowerHeadingLevel = 6;
+                object useFields = false;
+                object tableId = Type.Missing;
+                object rightAlignPageNumbers = true;
+                object includePageNumbers = true;
+                object addedStyles = Type.Missing;
+                object useHyperlinks = true;
+                object hidePageNumbersInWeb = false;
+                object useOutlineLevels = false;
+
                 createdOrUpdatedToc = tablesOfContents.Add(
-                    Range: insertionRange,
-                    UseHeadingStyles: true,
-                    UpperHeadingLevel: 1,
-                    LowerHeadingLevel: 6,
-                    UseFields: false,
-                    TableID: Type.Missing,
-                    RightAlignPageNumbers: true,
-                    IncludePageNumbers: true,
-                    AddedStyles: Type.Missing,
-                    UseHyperlinks: true,
-                    HidePageNumbersInWeb: false,
-                    UseOutlineLevels: false);
+                    insertionRange,
+                    ref useHeadingStyles,
+                    ref upperHeadingLevel,
+                    ref lowerHeadingLevel,
+                    ref useFields,
+                    ref tableId,
+                    ref rightAlignPageNumbers,
+                    ref includePageNumbers,
+                    ref addedStyles,
+                    ref useHyperlinks,
+                    ref hidePageNumbersInWeb,
+                    ref useOutlineLevels);
                 createdOrUpdatedToc.TabLeader = Word.WdTabLeader.wdTabLeaderDots;
 
                 MessageBox.Show(

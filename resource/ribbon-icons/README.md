@@ -41,7 +41,7 @@ Editable SVG masters for the Word VSTO Ribbon icon set.
 | `btnSetFirgure` | `icons/figure-caption.svg` | Figure/table caption workflow |
 | `btnCreateToc` | `icons/table-of-contents.svg` | Create/update native Word TOC |
 
-The seven signatory controls intentionally share one recognizable signature symbol; their button captions distinguish the individual roles. The three date controls use related calendar symbols with distinct visual density.
+Signatory controls use role-specific pictograms: department head, deputy department head, director, deputy technical director, and deputy production director. The duplicate B8/KTCN buttons for the same role reuse the corresponding role icon. The three date controls use related calendar symbols with distinct visual density.
 
 ## Existing images preserved
 
@@ -66,7 +66,8 @@ The additional button-specific masters are in `icons/`.
 
 The icon set is now integrated into the Word VSTO Ribbon:
 - 24 previously unillustrated buttons have image assignments.
-- The seven signatory controls share the same signature resource.
+- The seven signatory controls receive five distinct role pictograms at Ribbon load; duplicate controls for the same person/role reuse the corresponding icon.
+- Role pictograms are drawn as 24 × 24 px runtime bitmaps to provide a fuller glyph while retaining regular Ribbon control sizing.
 - The newly added TOC button has its own table-of-contents icon.
 - The four existing owner-designed images remain unchanged.
 - All new icons are embedded as 16 × 16 PNG resources in `Ribbon1.resx`, rasterized from the editable 32 × 32 SVG masters.

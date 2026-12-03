@@ -21,6 +21,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Application app = null;
             Word.Document document = null;
             Word.Selection selection = null;
+            Word.Range selectionRange = null;
             Word.CaptionLabel captionLabel = null;
             Word.Range captionRange = null;
             Word.Paragraphs captionParagraphs = null;
@@ -66,8 +67,9 @@ namespace WordFontConverterAddin.Features.Captions
                 // Word's chapter prefix is a STYLEREF to Heading 1.
                 // Disable it when no Heading 1 precedes this caption, otherwise
                 // Word displays "Error! No text of specified style in document."
+                selectionRange = selection.Range;
                 bool hasPrecedingHeading1 =
-                    HasPrecedingHeading1(document, selection.Range.Start);
+                    HasPrecedingHeading1(document, selectionRange.Start);
                 captionLabel.IncludeChapterNumber = hasPrecedingHeading1;
                 if (hasPrecedingHeading1)
                     captionLabel.ChapterStyleLevel = 1;
@@ -147,6 +149,8 @@ namespace WordFontConverterAddin.Features.Captions
                     Marshal.ReleaseComObject(captionParagraphs);
                 if (captionLabel != null)
                     Marshal.ReleaseComObject(captionLabel);
+                if (selectionRange != null)
+                    Marshal.ReleaseComObject(selectionRange);
             }
         }
 

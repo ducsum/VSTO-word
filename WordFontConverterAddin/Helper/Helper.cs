@@ -137,12 +137,16 @@ namespace WordFontConverterAddin.Helper
                 throw new ArgumentNullException(nameof(rng));
 
             // Preserve the approved layout: title, five blank paragraphs, name.
-            string fullText = title + "\r\r\r\r\r\r" + name;
+            string fullText = title + "\\r\\r\\r\\r\\r\\r" + name;
 
             Word.Range insertionRange = null;
             Word.Range insertedRange = null;
             Word.Range titleRange = null;
             Word.Range nameRange = null;
+            Word.Font insertedFont = null;
+            Word.Font titleFont = null;
+            Word.Font nameFont = null;
+            Word.ParagraphFormat insertedParagraphFormat = null;
 
             try
             {
@@ -157,14 +161,17 @@ namespace WordFontConverterAddin.Helper
 
                 // Shared paragraph layout; character formatting is deliberately
                 // applied by segment because title and signatory name can differ.
-                insertedRange.Font.Name = fontName;
-                insertedRange.ParagraphFormat.Alignment = alignment;
-                insertedRange.ParagraphFormat.LineSpacingRule =
+                insertedFont = insertedRange.Font;
+                insertedFont.Name = fontName;
+
+                insertedParagraphFormat = insertedRange.ParagraphFormat;
+                insertedParagraphFormat.Alignment = alignment;
+                insertedParagraphFormat.LineSpacingRule =
                     Word.WdLineSpacing.wdLineSpaceSingle;
-                insertedRange.ParagraphFormat.SpaceBefore = 1f;
-                insertedRange.ParagraphFormat.SpaceAfter = 1f;
-                insertedRange.ParagraphFormat.SpaceBeforeAuto = 0;
-                insertedRange.ParagraphFormat.SpaceAfterAuto = 0;
+                insertedParagraphFormat.SpaceBefore = 1f;
+                insertedParagraphFormat.SpaceAfter = 1f;
+                insertedParagraphFormat.SpaceBeforeAuto = 0;
+                insertedParagraphFormat.SpaceAfterAuto = 0;
 
                 int titleLength = title == null ? 0 : title.Length;
                 int nameStart = titleLength + 6; // six Word paragraph marks = five blank paragraphs
@@ -173,10 +180,11 @@ namespace WordFontConverterAddin.Helper
                 {
                     titleRange = insertedRange.Duplicate;
                     titleRange.SetRange(insertionStart, insertionStart + titleLength);
-                    titleRange.Font.Name = fontName;
-                    titleRange.Font.Size = titleFontSize;
-                    titleRange.Font.Bold = bold ? 1 : 0;
-                    titleRange.Font.Italic = italic ? 1 : 0;
+                    titleFont = titleRange.Font;
+                    titleFont.Name = fontName;
+                    titleFont.Size = titleFontSize;
+                    titleFont.Bold = bold ? 1 : 0;
+                    titleFont.Italic = italic ? 1 : 0;
                 }
 
                 if (!string.IsNullOrEmpty(name))
@@ -184,14 +192,23 @@ namespace WordFontConverterAddin.Helper
                     nameRange = insertedRange.Duplicate;
                     nameRange.SetRange(insertionStart + nameStart,
                         insertionStart + nameStart + name.Length);
-                    nameRange.Font.Name = fontName;
-                    nameRange.Font.Size = nameFontSize;
-                    nameRange.Font.Bold = bold ? 1 : 0;
-                    nameRange.Font.Italic = italic ? 1 : 0;
+                    nameFont = nameRange.Font;
+                    nameFont.Name = fontName;
+                    nameFont.Size = nameFontSize;
+                    nameFont.Bold = bold ? 1 : 0;
+                    nameFont.Italic = italic ? 1 : 0;
                 }
             }
             finally
             {
+                if (nameFont != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(nameFont);
+                if (insertedParagraphFormat != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(insertedParagraphFormat);
+                if (titleFont != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(titleFont);
+                if (insertedFont != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(insertedFont);
                 if (nameRange != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(nameRange);
                 if (titleRange != null)
@@ -202,7 +219,6 @@ namespace WordFontConverterAddin.Helper
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(insertionRange);
             }
         }
-
 
     }
 

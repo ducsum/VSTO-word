@@ -123,3 +123,11 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - The `Application.ActiveDocument` and `Application.Selection` wrappers are host-owned and are deliberately not explicitly released. This aligns cross-reference cleanup with the caption-list workflow and the VSTO shared-object ownership rule.
 - The trailing-period cleanup remains limited to the inserted label-and-number reference when Word includes the caption separator in the selected reference text. It does not append punctuation to references.
 - Static source review only; validate both cross-reference display modes, insertion at collapsed and non-empty selections, and repeated insertion in Word Desktop.
+
+
+### Host-owned Document wrapper correction — follow-up
+
+- `StyleBCTKHelper.CreateOrUpdateStyles` no longer explicitly releases `Application.ActiveDocument` in its `finally` block. The method continues to release locally acquired Style wrappers in reverse order.
+- `CaptionWorkflowHelper.InsertCrossReference` likewise retains the host-owned ActiveDocument and Selection wrappers and releases only its locally created Range.
+- Ownership rule: a wrapper obtained from the live VSTO host (`Application`, `ActiveDocument`, or `Selection`) is not released by these feature helpers. Locally created ranges, collections, styles, fields and other short-lived wrappers remain explicitly scoped where owned.
+- Static review only. Repeated invocation, switching active documents, and cross-reference insertion must still be exercised in Word Desktop to detect host interaction regressions.

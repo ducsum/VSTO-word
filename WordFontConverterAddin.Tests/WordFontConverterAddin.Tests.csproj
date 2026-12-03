@@ -16,6 +16,7 @@
     <Compile Include="..\WordFontConverterAddin\Features\TextConversion\Tcvn3Converter.cs" Link="Production\Tcvn3Converter.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\TextConversion\MeasurementConverter.cs" Link="Production\MeasurementConverter.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\TextConversion\DateTextFormatter.cs" Link="Production\DateTextFormatter.cs" />
+    <Compile Include="..\WordFontConverterAddin\Features\Signatures\TwoLineSignatureLayout.cs" Link="Production\TwoLineSignatureLayout.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\Typography\ParagraphSpacingValueParser.cs" Link="Production\ParagraphSpacingValueParser.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\DocumentTitle\UnderlineLayoutCalculator.cs" Link="Production\UnderlineLayoutCalculator.cs" />
   </ItemGroup>

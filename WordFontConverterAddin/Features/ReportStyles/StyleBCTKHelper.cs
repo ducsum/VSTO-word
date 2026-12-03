@@ -439,31 +439,43 @@ namespace WordFontConverterAddin.Features.ReportStyles
             Word.WdOutlineLevel outlineLevel,
             Word.Application app)
         {
-            // Avoid NameFarEast/NameOther: some Word Interop versions
-            // reject these assignments with 0x800A16D4.
-            style.Font.Name = FONT_NAME;
-            style.Font.Size = fontSize;
-            style.Font.Bold = bold ? -1 : 0;
-            style.Font.Italic = italic ? -1 : 0;
-            style.Font.Underline = Word.WdUnderline.wdUnderlineNone;
+            Word.Font font = null;
+            Word.ParagraphFormat paragraphFormat = null;
 
-            Word.ParagraphFormat pf = style.ParagraphFormat;
-            pf.Alignment = alignment;
+            try
+            {
+                // Avoid NameFarEast/NameOther: some Word Interop versions
+                // reject these assignments with 0x800A16D4.
+                font = style.Font;
+                font.Name = FONT_NAME;
+                font.Size = fontSize;
+                font.Bold = bold ? -1 : 0;
+                font.Italic = italic ? -1 : 0;
+                font.Underline = Word.WdUnderline.wdUnderlineNone;
 
-            // Indented styles use First line, not a Left indent.
-            // Thus the Paragraph dialog shows Left = 0 and Special = First line.
-            pf.LeftIndent = 0;
-            pf.RightIndent = rightMm * MM_TO_POINT;
-            pf.FirstLineIndent = leftMm * MM_TO_POINT;
+                paragraphFormat = style.ParagraphFormat;
+                paragraphFormat.Alignment = alignment;
 
-            pf.SpaceBefore = beforePt;
-            pf.SpaceAfter = afterPt;
-            pf.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceMultiple;
+                // Indented styles use First line, not a Left indent.
+                // Thus the Paragraph dialog shows Left = 0 and Special = First line.
+                paragraphFormat.LeftIndent = 0;
+                paragraphFormat.RightIndent = rightMm * MM_TO_POINT;
+                paragraphFormat.FirstLineIndent = leftMm * MM_TO_POINT;
 
-            // Word expects a points value representing the line multiple.
-            // LinesToPoints(1.15) maps to the actual Multiple 1.15 in Word.
-            pf.LineSpacing = app.LinesToPoints(lineSpacingMultiple);
-            pf.OutlineLevel = outlineLevel;
+                paragraphFormat.SpaceBefore = beforePt;
+                paragraphFormat.SpaceAfter = afterPt;
+                paragraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceMultiple;
+
+                // Word expects a points value representing the line multiple.
+                // LinesToPoints(1.15) maps to the actual Multiple 1.15 in Word.
+                paragraphFormat.LineSpacing = app.LinesToPoints(lineSpacingMultiple);
+                paragraphFormat.OutlineLevel = outlineLevel;
+            }
+            finally
+            {
+                if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
+                if (font != null) Marshal.ReleaseComObject(font);
+            }
         }
 
         private static void ConfigureHeadingNumbering(
@@ -633,14 +645,23 @@ namespace WordFontConverterAddin.Features.ReportStyles
             float lineSpacingMultiple,
             Word.Application app)
         {
-            Word.ParagraphFormat pf = style.ParagraphFormat;
-            pf.LeftIndent = 0;
-            pf.RightIndent = 0;
-            pf.FirstLineIndent = leftMm * MM_TO_POINT;
-            pf.SpaceBefore = beforePt;
-            pf.SpaceAfter = afterPt;
-            pf.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceMultiple;
-            pf.LineSpacing = app.LinesToPoints(lineSpacingMultiple);
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                paragraphFormat = style.ParagraphFormat;
+                paragraphFormat.LeftIndent = 0;
+                paragraphFormat.RightIndent = 0;
+                paragraphFormat.FirstLineIndent = leftMm * MM_TO_POINT;
+                paragraphFormat.SpaceBefore = beforePt;
+                paragraphFormat.SpaceAfter = afterPt;
+                paragraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceMultiple;
+                paragraphFormat.LineSpacing = app.LinesToPoints(lineSpacingMultiple);
+            }
+            finally
+            {
+                if (paragraphFormat != null)
+                    Marshal.ReleaseComObject(paragraphFormat);
+            }
         }
     }
 }

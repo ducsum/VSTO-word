@@ -23,6 +23,10 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Selection selection = null;
             Word.CaptionLabel captionLabel = null;
             Word.Range captionRange = null;
+            Word.Paragraphs captionParagraphs = null;
+            Word.Paragraph captionParagraph = null;
+            Word.Range sourceCaptionRange = null;
+            string currentStep = "Khởi tạo";
             try
             {
                 app = Globals.ThisAddIn.Application;
@@ -45,6 +49,8 @@ namespace WordFontConverterAddin.Features.Captions
                     ? Word.WdCaptionPosition.wdCaptionPositionBelow
                     : Word.WdCaptionPosition.wdCaptionPositionAbove;
 
+                currentStep = "Kiểm tra và cấu hình nhãn chú thích";
+
                 // Ensure the caption label exists and configure its numbering.
                 captionLabel = GetOrCreateCaptionLabel(app, labelName);
                 captionLabel.NumberStyle =
@@ -54,6 +60,7 @@ namespace WordFontConverterAddin.Features.Captions
                 captionLabel.Separator = Word.WdSeparatorType.wdSeparatorPeriod;
                 captionLabel.Position = position;
 
+                currentStep = "Xác định vị trí chèn";
                 selection = app.Selection;
 
                 // InsertCaption uses Word's native SEQ/STYLEREF fields.
@@ -66,6 +73,7 @@ namespace WordFontConverterAddin.Features.Captions
                 object positionObject = position;
                 object excludeLabel = false;
 
+                currentStep = "Chèn trường chú thích Word";
                 selection.InsertCaption(
                     ref label,
                     ref title,
@@ -74,9 +82,15 @@ namespace WordFontConverterAddin.Features.Captions
                     ref excludeLabel);
 
                 // Apply the project-specific caption paragraph style.
-                captionRange = selection.Paragraphs[1].Range.Duplicate;
+                currentStep = "Áp dụng kiểu đoạn chú thích";
+                captionParagraphs = selection.Paragraphs;
+                captionParagraph = captionParagraphs[1];
+                sourceCaptionRange = captionParagraph.Range;
+                captionRange = sourceCaptionRange.Duplicate;
                 object styleObject = styleName;
                 captionRange.set_Style(ref styleObject);
+
+                currentStep = "Cập nhật trường số thứ tự";
 
                 // Update fields in the inserted caption so the number is visible.
                 captionRange.Fields.Update();
@@ -91,9 +105,9 @@ namespace WordFontConverterAddin.Features.Captions
                     "Không thể chèn chú thích hình/bảng.\n\n" +
                     "Chi tiết:\n" + ex.Message +
                     (ex is COMException
-                        ? "\\nMã lỗi: 0x" + ((COMException)ex).ErrorCode.ToString("X8")
+                        ? "\nMã lỗi: 0x" + ((COMException)ex).ErrorCode.ToString("X8")
                         : "") +
-                    "\\n\\nKiểm tra: tài liệu đang mở, vị trí con trỏ nằm trong phần nội dung chính " +
+                    "\n\nKiểm tra: tài liệu đang mở, vị trí con trỏ nằm trong phần nội dung chính " +
                     "và đã chọn hình/bảng nếu muốn chèn chú thích sát đối tượng.",
                     "Chú thích hình/bảng",
                     System.Windows.Forms.MessageBoxButtons.OK,
@@ -103,6 +117,12 @@ namespace WordFontConverterAddin.Features.Captions
             {
                 if (captionRange != null)
                     Marshal.ReleaseComObject(captionRange);
+                if (sourceCaptionRange != null)
+                    Marshal.ReleaseComObject(sourceCaptionRange);
+                if (captionParagraph != null)
+                    Marshal.ReleaseComObject(captionParagraph);
+                if (captionParagraphs != null)
+                    Marshal.ReleaseComObject(captionParagraphs);
                 if (captionLabel != null)
                     Marshal.ReleaseComObject(captionLabel);
                 if (selection != null)

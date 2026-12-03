@@ -230,6 +230,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         for (int col = 1; col <= 2; col++)
                         {
                             Word.Cell cell = null;
+                            Word.Range cellSourceRange = null;
                             Word.Range cellRange = null;
 
                             try
@@ -240,16 +241,17 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                                     Word.WdCellVerticalAlignment
                                         .wdCellAlignVerticalTop;
 
-                                cellRange = cell.Range.Duplicate;
+                                cellSourceRange = cell.Range;
+                                cellRange = cellSourceRange.Duplicate;
 
                                 SetParagraphAlignment(cellRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
                             }
                             finally
                             {
                                 if (cellRange != null)
-                                {
                                     Marshal.ReleaseComObject(cellRange);
-                                }
+                                if (cellSourceRange != null)
+                                    Marshal.ReleaseComObject(cellSourceRange);
 
                                 if (cell != null)
                                 {
@@ -760,12 +762,14 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         private static Word.Range GetCellContentRange(
             Word.Cell cell)
         {
+            Word.Range sourceRange = null;
             Word.Range range = null;
             bool ownershipTransferred = false;
 
             try
             {
-                range = cell.Range.Duplicate;
+                sourceRange = cell.Range;
+                range = sourceRange.Duplicate;
 
                 // Bỏ end-of-cell marker.
                 if (range.End > range.Start)
@@ -778,6 +782,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             {
                 if (!ownershipTransferred && range != null)
                     Marshal.ReleaseComObject(range);
+                if (sourceRange != null)
+                    Marshal.ReleaseComObject(sourceRange);
             }
         }
 
@@ -810,16 +816,22 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             Word.Cell cell,
             int paragraphIndex)
         {
+            Word.Range sourceCellRange = null;
             Word.Range cellRange = null;
+            Word.Paragraphs paragraphs = null;
             Word.Paragraph paragraph = null;
+            Word.Range paragraphRange = null;
             Word.Range range = null;
             bool ownershipTransferred = false;
 
             try
             {
-                cellRange = cell.Range.Duplicate;
-                paragraph = cellRange.Paragraphs[paragraphIndex];
-                range = paragraph.Range.Duplicate;
+                sourceCellRange = cell.Range;
+                cellRange = sourceCellRange.Duplicate;
+                paragraphs = cellRange.Paragraphs;
+                paragraph = paragraphs[paragraphIndex];
+                paragraphRange = paragraph.Range;
+                range = paragraphRange.Duplicate;
 
                 // Bỏ paragraph mark.
                 if (range.End > range.Start)
@@ -832,10 +844,16 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             {
                 if (!ownershipTransferred && range != null)
                     Marshal.ReleaseComObject(range);
+                if (paragraphRange != null)
+                    Marshal.ReleaseComObject(paragraphRange);
                 if (paragraph != null)
                     Marshal.ReleaseComObject(paragraph);
+                if (paragraphs != null)
+                    Marshal.ReleaseComObject(paragraphs);
                 if (cellRange != null)
                     Marshal.ReleaseComObject(cellRange);
+                if (sourceCellRange != null)
+                    Marshal.ReleaseComObject(sourceCellRange);
             }
         }
 
@@ -867,16 +885,22 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             Word.Cell cell,
             int paragraphIndex)
         {
+            Word.Range sourceCellRange = null;
             Word.Range cellRange = null;
+            Word.Paragraphs paragraphs = null;
             Word.Paragraph paragraph = null;
+            Word.Range paragraphRange = null;
             Word.Range range = null;
             bool ownershipTransferred = false;
 
             try
             {
-                cellRange = cell.Range.Duplicate;
-                paragraph = cellRange.Paragraphs[paragraphIndex];
-                range = paragraph.Range.Duplicate;
+                sourceCellRange = cell.Range;
+                cellRange = sourceCellRange.Duplicate;
+                paragraphs = cellRange.Paragraphs;
+                paragraph = paragraphs[paragraphIndex];
+                paragraphRange = paragraph.Range;
+                range = paragraphRange.Duplicate;
                 range.Collapse(Word.WdCollapseDirection.wdCollapseStart);
 
                 ownershipTransferred = true;
@@ -886,10 +910,16 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             {
                 if (!ownershipTransferred && range != null)
                     Marshal.ReleaseComObject(range);
+                if (paragraphRange != null)
+                    Marshal.ReleaseComObject(paragraphRange);
                 if (paragraph != null)
                     Marshal.ReleaseComObject(paragraph);
+                if (paragraphs != null)
+                    Marshal.ReleaseComObject(paragraphs);
                 if (cellRange != null)
                     Marshal.ReleaseComObject(cellRange);
+                if (sourceCellRange != null)
+                    Marshal.ReleaseComObject(sourceCellRange);
             }
         }
 

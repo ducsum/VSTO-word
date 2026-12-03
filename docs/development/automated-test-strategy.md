@@ -30,8 +30,9 @@ dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj -
 The NUnit project targets .NET Framework 4.8 and links only pure production code that has no Word COM dependency. This deliberately avoids launching Word or automating Office from generic CI.
 
 Current automated coverage:
-- TCVN3-to-Unicode mapping: every mapping pair, mixed text, passthrough Unicode/ASCII, empty input and null input.
+- TCVN3-to-Unicode mapping: every mapping pair, mixed text, ASCII and non-overlapping Unicode passthrough, empty input and null input. Legacy TCVN3 byte values decoded through Windows code pages can overlap Unicode code points; the converter preserves its existing character-by-character mapping behavior and cannot infer the source font/encoding from text alone.
 - Measurement conversion: millimeters/centimeters to Word points, zero/negative values, equivalence between 1 cm and 10 mm, and linearity.
+- Vietnamese date text formatting: deterministic day/month padding rules, custom format strings and null-format validation.
 - A performance smoke measurement over 100,000 characters. It asserts output correctness and reports throughput; it is informational, not a flaky machine-dependent pass/fail time threshold.
 
 As pure logic is extracted from UI/Interop helpers, add tests for boundary conditions, malformed inputs, deterministic formatting calculations and regression cases. Keep tests independent from Word COM.
@@ -57,6 +58,6 @@ NUnit success does not prove Word Interop correctness, Ribbon loading, COM lifet
 
 ## Current limitations
 
-- This first NUnit slice intentionally tests only the extracted pure TCVN3 converter.
+- The current NUnit slice tests extracted pure text-conversion, measurement-conversion and date-formatting logic.
 - Word-dependent features (Style BCTK, captions, title Shapes, signatures and page numbering) remain Stage 2 integration/manual tests until a safe Word-hosted integration harness is designed.
 - The VSTO solution build still requires Visual Studio with Office/VSTO tooling and a local signing certificate configuration. CI currently validates the NUnit test project only; it does not claim to build or run the VSTO add-in.

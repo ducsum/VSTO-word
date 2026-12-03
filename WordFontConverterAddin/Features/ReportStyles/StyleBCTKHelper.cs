@@ -627,13 +627,20 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
         private static void SetBaseStyle(Word.Style style, Word.Style baseStyle)
         {
-            if (style == null) throw new ArgumentNullException(nameof(style));
             if (baseStyle == null) throw new ArgumentNullException(nameof(baseStyle));
+            SetBaseStyle(style, baseStyle.NameLocal);
+        }
 
-            // Classic Word PIA exposes BaseStyle through COM accessor methods.
-            // Use the localized name instead of a WdBuiltinStyle enum for custom styles.
-            object baseStyleName = baseStyle.NameLocal;
-            style.set_BaseStyle(ref baseStyleName);
+        private static void SetBaseStyle(Word.Style style, string baseStyleName)
+        {
+            if (style == null) throw new ArgumentNullException(nameof(style));
+            if (string.IsNullOrWhiteSpace(baseStyleName))
+                throw new ArgumentException("Tên style kế thừa không được để trống.", nameof(baseStyleName));
+
+            // Classic Word PIA exposes BaseStyle through set_BaseStyle(ref object).
+            // Pass the localized style name so this works for built-in and custom styles.
+            object baseStyleNameObject = baseStyleName;
+            style.set_BaseStyle(ref baseStyleNameObject);
             style.AutomaticallyUpdate = false;
         }
 

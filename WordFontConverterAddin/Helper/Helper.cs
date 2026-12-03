@@ -332,6 +332,7 @@ namespace WordFontConverterAddin.Helper
                     Word.HeadersFooters headers = null;
                     Word.HeaderFooter header = null;
                     Word.Range headerRange = null;
+                    Word.ParagraphFormat headerParagraphFormat = null;
                     Word.Fields fields = null;
                     Word.Field pageField = null;
                     Word.Range pageResult = null;
@@ -351,7 +352,8 @@ namespace WordFontConverterAddin.Helper
                         header.LinkToPrevious = false;
                         headerRange = header.Range;
                         headerRange.Delete();
-                        headerRange.ParagraphFormat.Alignment =
+                        headerParagraphFormat = headerRange.ParagraphFormat;
+                        headerParagraphFormat.Alignment =
                             Word.WdParagraphAlignment.wdAlignParagraphCenter;
 
                         fields = headerRange.Fields;
@@ -379,7 +381,7 @@ namespace WordFontConverterAddin.Helper
                         if (pageFont != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageFont);
                         if (pageResult != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageResult);
                         if (pageField != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageField);
-                        if (fields != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(fields);
+                        if (headerParagraphFormat != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headerParagraphFormat);
                         if (headerRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headerRange);
                         if (header != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(header);
                         if (headers != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headers);

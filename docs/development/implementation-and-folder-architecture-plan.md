@@ -6,9 +6,9 @@ Target framework remains .NET Framework 4.8 / VSTO. No migration to modern .NET 
 ## 1. Confirmed owner requirements
 
 - **A – Style BCTK:** preserve document-wide normalization. Improve repeatability, speed, maintainability, and Navigation Pane behavior. Long official documents must use semantic Heading 1–6 paragraph styles with outline levels so headings appear in Word Navigation Pane and drive an automatic Table of Contents.
-- **B – Two-line signature:** preserve title + five blank paragraphs + name and insert exactly once. Apply consistent formatting to the complete inserted signature range so mixed inherited formatting in the same table cell cannot produce inconsistent output.
+- **B – Two-line signature:** preserve title + five blank paragraphs + name and insert exactly once. Format title and signatory name as separate character ranges; current defaults are 13 pt and 14 pt respectively. Preserve shared paragraph alignment and the five blank paragraphs.
 - **C – One Row Sign:** preserve 1x2 equal-width, borderless table, TNR 13 bold, cursor in cell 2, and insertion after a non-empty selection without deleting selected text. Optimize COM traffic and execution speed.
-- **D – Title block:** repair TieuDeHelper so it works in blank documents and documents containing existing text/content. Current failure message: “Value does not fall within the expected range.” Preserve the established 2x2 official-letter layout and text/line formatting unless a change is separately approved.
+- **D – Title block:** repair TieuDeHelper so it works in blank documents and documents containing existing text/content. Current failure message: “Value does not fall within the expected range.” Preserve the established 2x2 official-letter layout and anchored Shape underlines. The Shape technique is intentional: it centers the line and controls its length/position; do not replace it with character underline or paragraph border.
 - **E – Figure/table captions:** redesign for long documents. Use native Word caption fields and stable numbering linked to Heading 1 chapter numbering; support automatic List of Figures and List of Tables; provide cross-reference/link workflow so references update when numbering changes. Preserve Vietnamese labels “Hình” and “Bảng”.
 - **F – Ribbon:** make logic clear and maintainable, reduce duplicate formatting code and broad silent catches, keep callbacks thin, and avoid changing button behavior.
 - **Folder structure:** reorganize incrementally in parallel. Keep VSTO entry points and generated files where Visual Studio expects them; update explicit .csproj Compile/EmbeddedResource entries for moved files.
@@ -84,7 +84,7 @@ This is a target, not a demand to create empty abstractions. Create a service on
 ### Phase 4 – BCTK style system and navigation
 - Separate style definitions from numbering linkage and page-number policy.
 - Ensure Heading 1–6 use paragraph styles with correct outline levels, so Navigation Pane and TOC work.
-- Use a stable reusable multilevel numbering definition; avoid adding a fresh list template on every click.
+- Reuse the multilevel ListTemplate already linked to Heading 1 and the independent templates already linked to list styles; avoid adding a fresh template on every click.
 - Keep independent list styles distinct from heading numbering.
 - Ensure repeated invocation is idempotent and does not unexpectedly renumber existing content.
 - Provide/validate TOC generation from Heading 1–6 and make TOC update behavior explicit.
@@ -118,10 +118,10 @@ This is a target, not a demand to create empty abstractions. Create a service on
 
 ## 4. Work already applied on the branch
 
-- Signature insertion now writes once and formats title and name through separate ranges; defaults are title 13 pt and name 14 pt. The five blank paragraphs are preserved.
+- Signature insertion writes once and formats title and name through separate ranges; defaults are title 13 pt and name 14 pt. The five blank paragraphs are preserved.
 - One Row Sign removes redundant per-border and repeated font-formatting COM calls while retaining the same table dimensions, appearance, and cursor destination.
 - TieuDeHelper now reports the operation stage when an exception escapes, no longer silently suppresses COM failures while creating the two anchored underline Shapes, and attempts to delete the newly created table if a later operation fails so the document is not left with a partial title block. The Shape technique and its positioning logic are intentionally retained.
-- These changes are static-source changes only; they still require Debug/Release build and Word Desktop tests.
+- Style BCTK now reuses existing linked ListTemplates for Heading 1–6 and independent list styles, and releases each locally acquired ListLevel wrapper after configuration. This reduces template accumulation on repeated clicks; Word runtime behavior remains to be verified.\n- These changes are static-source changes only; they still require Debug/Release build and Word Desktop tests.
 
 ## 5. Cross-cutting acceptance criteria
 - No deletion/replacement of user content unless explicitly required by feature behavior.

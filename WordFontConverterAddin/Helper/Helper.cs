@@ -381,6 +381,7 @@ namespace WordFontConverterAddin.Helper
                         if (pageFont != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageFont);
                         if (pageResult != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageResult);
                         if (pageField != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageField);
+                        if (fields != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(fields);
                         if (headerParagraphFormat != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headerParagraphFormat);
                         if (headerRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headerRange);
                         if (header != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(header);

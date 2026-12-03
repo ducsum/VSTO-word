@@ -278,11 +278,11 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     "NHÀ MÁY Z199");
 
                 // Dòng 1
-                Word.Range title11Line1 =
-                    GetParagraphContent(table, 1, 1, 1);
+                WithOwnedRange(GetParagraphContent(table, 1, 1, 1), ownedRange =>
+            {
 
                 SetFont(
-                    title11Line1,
+                    ownedRange,
                     size: 13,
                     bold: false,
                     italic: false,
@@ -290,16 +290,17 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 90,
                     spacing: -1);
 
-                SetParagraphAlignment(title11Line1, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
-                Marshal.ReleaseComObject(title11Line1);
+                
+            });
 
                 // Dòng 2
-                Word.Range title11Line2 =
-                    GetParagraphContent(table, 1, 1, 2);
+                WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
+            {
 
                 SetFont(
-                    title11Line2,
+                    ownedRange,
                     size: 13,
                     bold: true,
                     italic: false,
@@ -307,9 +308,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 100,
                     spacing: 0);
 
-                SetParagraphAlignment(title11Line2, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
-                Marshal.ReleaseComObject(title11Line2);
+                
+            });
 
                 // =====================================================
                 // 7. Ô 2 - HÀNG 1
@@ -328,11 +330,11 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     "Độc lập - Tự do - Hạnh phúc");
 
                 // Dòng 1
-                Word.Range title12Line1 =
-                    GetParagraphContent(table, 1, 2, 1);
+                WithOwnedRange(GetParagraphContent(table, 1, 2, 1), ownedRange =>
+            {
 
                 SetFont(
-                    title12Line1,
+                    ownedRange,
                     size: 13,
                     bold: true,
                     italic: false,
@@ -340,16 +342,17 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 90,
                     spacing: -1);
 
-                SetParagraphAlignment(title12Line1, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
-                Marshal.ReleaseComObject(title12Line1);
+                
+            });
 
                 // Dòng 2
-                Word.Range title12Line2 =
-                    GetParagraphContent(table, 1, 2, 2);
+                WithOwnedRange(GetParagraphContent(table, 1, 2, 2), ownedRange =>
+            {
 
                 SetFont(
-                    title12Line2,
+                    ownedRange,
                     size: 13,
                     bold: true,
                     italic: false,
@@ -357,9 +360,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 100,
                     spacing: 0);
 
-                SetParagraphAlignment(title12Line2, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
-                Marshal.ReleaseComObject(title12Line2);
+                
+            });
 
                 // =====================================================
                 // 8. Ô 1 - HÀNG 2
@@ -376,28 +380,29 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     "V/v");
 
                 // Toàn bộ cell.
-                Word.Range full21 =
-                    GetCellContentRange(table, 2, 1);
+                WithOwnedRange(GetCellContentRange(table, 2, 1), ownedRange =>
+            {
 
                 SetBasicFont(
-                    full21,
+                    ownedRange,
                     bold: false,
                     italic: false,
                     underline: Word.WdUnderline.wdUnderlineNone);
 
-                SetParagraphAlignment(full21, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
-                Marshal.ReleaseComObject(full21);
+                
+            });
 
                 // -----------------------------------------------------
                 // Dòng "Số:      /Z199-KTCN"
                 // -----------------------------------------------------
 
-                Word.Range soRange =
-                    GetParagraphContent(table, 2, 1, 2);
+                WithOwnedRange(GetParagraphContent(table, 2, 1, 2), ownedRange =>
+            {
 
                 SetFont(
-                    soRange,
+                    ownedRange,
                     size: 13,
                     bold: false,
                     italic: false,
@@ -405,19 +410,20 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 100,
                     spacing: 0);
 
-                SetParagraphAlignment(soRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
-                Marshal.ReleaseComObject(soRange);
+                
+            });
 
                 // -----------------------------------------------------
                 // Dòng "V/v"
                 // -----------------------------------------------------
 
-                Word.Range vvRange =
-                    GetParagraphContent(table, 2, 1, 3);
+                WithOwnedRange(GetParagraphContent(table, 2, 1, 3), ownedRange =>
+            {
 
                 SetFont(
-                    vvRange,
+                    ownedRange,
                     size: 12,
                     bold: false,
                     italic: false,
@@ -425,9 +431,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 100,
                     spacing: 0);
 
-                SetParagraphAlignment(vvRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
-                Marshal.ReleaseComObject(vvRange);
+                
+            });
                 // =====================================================
                 // 9. Ô 2 - HÀNG 2
                 //
@@ -441,11 +448,11 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Dùng chính InsertDateVN của bạn.
                 // -----------------------------------------------------
 
-                Word.Range dateRange =
-                    GetParagraphInsertionRange(table, 2, 2, 2);
+                WithOwnedRange(GetParagraphInsertionRange(table, 2, 2, 2), ownedRange =>
+            {
 
                 IndentHelper.InsertDateVN(
-                    dateRange,
+                    ownedRange,
                     format: "Hà Nội, ngày {0} tháng {1} năm {2}",
                     fontName: FONT_NAME,
                     fontSize: 13,
@@ -455,7 +462,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         Word.WdParagraphAlignment
                             .wdAlignParagraphCenter);
 
-                Marshal.ReleaseComObject(dateRange);
+                
+            });
 
                 // =====================================================
                 // 10. TẠO LINE DƯỚI "NHÀ MÁY Z199"
@@ -464,17 +472,18 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Nằm chính giữa chữ.
                 // =====================================================
 
-                Word.Range title11Line2ForShape =
-                    GetParagraphContent(table, 1, 1, 2);
+                WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
+            {
 
                 currentStep = "Tạo đường gạch dưới Nhà máy Z199";
                 AddUnderlineShape(
                     document,
-                    title11Line2ForShape,
+                    ownedRange,
                     fraction: 2f / 3f,
                     name: "TieuDe_Line_NhaMayZ199");
 
-                Marshal.ReleaseComObject(title11Line2ForShape);
+                
+            });
 
                 // =====================================================
                 // 11. TẠO LINE DƯỚI
@@ -484,18 +493,19 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Line dài bằng toàn bộ chiều rộng chữ.
                 // =====================================================
 
-                Word.Range title12Line2ForShape =
-                    GetParagraphContent(table, 1, 2, 2);
+                WithOwnedRange(GetParagraphContent(table, 1, 2, 2), ownedRange =>
+            {
 
                 currentStep = "Tạo đường gạch dưới Độc lập - Tự do - Hạnh phúc";
                 AddUnderlineShape(
                     document,
-                    title12Line2ForShape,
+                    ownedRange,
                     fraction: 1f,
                     widthAdjustment: 1.22f,
                     name: "TieuDe_Line_DocLapTuDoHanhPhuc");
 
-                Marshal.ReleaseComObject(title12Line2ForShape);
+                
+            });
 
                 // =====================================================
                 // 12. ĐƯA CON TRỎ RA DẤU ENTER NGAY SAU BẢNG
@@ -627,6 +637,27 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 if (pageSetup != null) Marshal.ReleaseComObject(pageSetup);
                 if (section != null) Marshal.ReleaseComObject(section);
                 if (sections != null) Marshal.ReleaseComObject(sections);
+            }
+        }
+
+        // Execute an operation with a locally-created Range and always release
+        // its RCW, including when Word throws during formatting or insertion.
+        private static void WithOwnedRange(
+            Word.Range range,
+            Action<Word.Range> action)
+        {
+            if (range == null)
+                throw new ArgumentNullException(nameof(range));
+            if (action == null)
+                throw new ArgumentNullException(nameof(action));
+
+            try
+            {
+                action(range);
+            }
+            finally
+            {
+                Marshal.ReleaseComObject(range);
             }
         }
 

@@ -197,6 +197,7 @@
     <Compile Include="Features\Signatures\OneRowSignHelper.cs" />
     <Compile Include="Features\ReportStyles\StyleBCTKHelper.cs" />
     <Compile Include="Features\DocumentTitle\TieuDeHelper.cs" />
+    <Compile Include="Features\DocumentTitle\UnderlineLayoutCalculator.cs" />
     <Compile Include="Properties\AssemblyInfo.cs">
       <SubType>Code</SubType>
     </Compile>

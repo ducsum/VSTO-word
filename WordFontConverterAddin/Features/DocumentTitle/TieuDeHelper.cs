@@ -472,6 +472,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     document,
                     title12Line2ForShape,
                     fraction: 1f,
+                    widthAdjustment: 1.15f,
                     name: "TieuDe_Line_DocLapTuDoHanhPhuc");
 
                 Marshal.ReleaseComObject(title12Line2ForShape);
@@ -674,7 +675,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             Word.Document document,
             Word.Range textRange,
             float fraction,
-            string name)
+            string name,
+            float widthAdjustment = 1f)
         {
             Word.Shape line = null;
             Word.Range anchorRange = null;
@@ -745,8 +747,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     return;
 
                 // Chiều rộng đường kẻ
+                // GetPoint có thể trả về vùng đo hơi hẹp theo DPI/
+                // scaling của màn hình. Cho phép hiệu chỉnh riêng từng line.
                 float lineWidth =
-                    textWidth * fraction;
+                    textWidth * fraction * widthAdjustment;
 
                 // =========================================================
                 // 3. Tạo Shape Line

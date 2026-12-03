@@ -261,7 +261,7 @@
             this.btnTP_B8.Label = "Anh Tăng (TP)";
             this.btnTP_B8.Name = "btnTP_B8";
             this.btnTP_B8.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
-            this.btnTP_B8.Image = ((System.Drawing.Image)(resources.GetObject("iconDepartmentHead.Image")));
+            this.btnTP_B8.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnTP_B8.ShowImage = true;
             this.btnTP_B8.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnTP_B8_Click);
             // 
@@ -270,7 +270,7 @@
             this.btnPP_B8.Label = "Anh Hào (PP)";
             this.btnPP_B8.Name = "btnPP_B8";
             this.btnPP_B8.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
-            this.btnPP_B8.Image = ((System.Drawing.Image)(resources.GetObject("iconDeputyDepartmentHead.Image")));
+            this.btnPP_B8.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnPP_B8.ShowImage = true;
             this.btnPP_B8.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnPP_B8_Click);
             // 
@@ -279,7 +279,7 @@
             this.btnKTCN_Tang.Label = "Anh Tăng (KTCN)";
             this.btnKTCN_Tang.Name = "btnKTCN_Tang";
             this.btnKTCN_Tang.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
-            this.btnKTCN_Tang.Image = ((System.Drawing.Image)(resources.GetObject("iconDepartmentHead.Image")));
+            this.btnKTCN_Tang.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnKTCN_Tang.ShowImage = true;
             this.btnKTCN_Tang.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnKTCN_Tang_Click);
             // 
@@ -288,7 +288,7 @@
             this.btnKTCN_Hao.Label = "Anh Hào (KTCN)";
             this.btnKTCN_Hao.Name = "btnKTCN_Hao";
             this.btnKTCN_Hao.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
-            this.btnKTCN_Hao.Image = ((System.Drawing.Image)(resources.GetObject("iconDeputyDepartmentHead.Image")));
+            this.btnKTCN_Hao.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnKTCN_Hao.ShowImage = true;
             this.btnKTCN_Hao.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnKTCN_Hao_Click);
             // 
@@ -297,7 +297,7 @@
             this.btnGiamdoc.Label = "Giám đốc";
             this.btnGiamdoc.Name = "btnGiamdoc";
             this.btnGiamdoc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
-            this.btnGiamdoc.Image = ((System.Drawing.Image)(resources.GetObject("iconDirector.Image")));
+            this.btnGiamdoc.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnGiamdoc.ShowImage = true;
             this.btnGiamdoc.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnGiamdoc_Click);
             // 
@@ -306,7 +306,7 @@
             this.btnThoDuc.Label = "TT Đức";
             this.btnThoDuc.Name = "btnThoDuc";
             this.btnThoDuc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
-            this.btnThoDuc.Image = ((System.Drawing.Image)(resources.GetObject("iconDeputyTechnicalDirector.Image")));
+            this.btnThoDuc.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnThoDuc.ShowImage = true;
             this.btnThoDuc.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnThoDuc_Click);
             // 
@@ -315,7 +315,7 @@
             this.btnKhuatDung.Label = "TT K. Dũng";
             this.btnKhuatDung.Name = "btnKhuatDung";
             this.btnKhuatDung.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
-            this.btnKhuatDung.Image = ((System.Drawing.Image)(resources.GetObject("iconDeputyProductionDirector.Image")));
+            this.btnKhuatDung.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnKhuatDung.ShowImage = true;
             this.btnKhuatDung.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnKhuatDung_Click);
             // 

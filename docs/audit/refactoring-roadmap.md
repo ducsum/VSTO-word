@@ -111,7 +111,16 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 - `Ribbon2.cs` contains the standard unimplemented Ribbon XML activation TODO; `ThisAddIn.cs` has no observed `CreateRibbonExtensibilityObject` override. `Ribbon2.xml` contains an empty Add-ins group. Treat as likely inactive, but do not delete until runtime/solution evidence confirms it is not used.
 - `TieuDeHelper` and `OneRowSignHelper` are layout-heavy table/shape workflows; require DOCX and screenshot comparisons rather than unit tests alone.
 
-## 7. PR-01 completion criteria
+## 7. Automated test harness (implemented incrementally)
+
+- Added a .NET Framework 4.8 NUnit test project to the solution.
+- Extracted the TCVN3-to-Unicode mapping into a pure service so tests can run without Word/COM.
+- Added mapping, mixed-content, passthrough, empty/null and large-input performance smoke tests.
+- Added `scripts/test-word-addin.ps1` and a Windows GitHub Actions workflow for the NUnit project.
+- The performance test reports throughput but deliberately has no machine-dependent timing threshold.
+- This is an initial test slice, not complete feature coverage. Add further tests as pure logic is extracted; retain Word Desktop as Stage 2 for all Interop/UI behavior.
+
+## 8. PR-01 completion criteria
 
 - Audit reports are updated to reflect owner decisions and current ignore policy.
 - All approved implementation work is committed to the existing PR-01 branch in reviewable increments, unless the owner changes the workflow.

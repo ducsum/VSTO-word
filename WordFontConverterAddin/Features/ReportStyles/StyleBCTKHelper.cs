@@ -647,6 +647,14 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 paragraphFormat.LeftIndent = 0;
                 paragraphFormat.RightIndent = 0;
                 paragraphFormat.FirstLineIndent = 0;
+
+                // Word can retain the character-unit first-line indent from the
+                // style's base style even when the point-based value is zero.
+                // Clear both representations so the Paragraph dialog shows
+                // Special = (none), not First line = 12.7 mm.
+                paragraphFormat.CharacterUnitLeftIndent = 0;
+                paragraphFormat.CharacterUnitRightIndent = 0;
+                paragraphFormat.CharacterUnitFirstLineIndent = 0;
             }
             finally
             {

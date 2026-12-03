@@ -107,6 +107,20 @@ namespace WordFontConverterAddin.Features.Captions
                 captionFields = captionRange.Fields;
                 captionFields.Update();
 
+                // Caption punctuation belongs to the caption itself, not to
+                // cross-references. Insert it before the paragraph mark.
+                string captionText = captionRange.Text ?? string.Empty;
+                string captionContent = captionText.TrimEnd('\r', '\n', '\a');
+                if (!captionContent.EndsWith(".", StringComparison.Ordinal))
+                {
+                    int paragraphMarkLength = captionText.Length - captionContent.Length;
+                    captionRange.End = Math.Max(
+                        captionRange.Start,
+                        captionRange.End - paragraphMarkLength);
+                    captionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+                    captionRange.InsertAfter(".");
+                }
+
                 // Put the insertion point at the end of the caption paragraph.
                 captionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
                 captionRange.Select();
@@ -142,10 +156,6 @@ namespace WordFontConverterAddin.Features.Captions
                     Marshal.ReleaseComObject(captionParagraphs);
                 if (captionLabel != null)
                     Marshal.ReleaseComObject(captionLabel);
-                if (selection != null)
-                    Marshal.ReleaseComObject(selection);
-                if (document != null)
-                    Marshal.ReleaseComObject(document);
             }
         }
 

@@ -40,3 +40,6 @@ _ReSharper*/
 
 # Local NUnit result artifacts
 **/TestResults/word-addin-tests.trx
+
+# Local build logs and test artifacts
+**/TestResults/*.log

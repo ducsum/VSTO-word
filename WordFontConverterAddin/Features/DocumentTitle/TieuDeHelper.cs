@@ -491,7 +491,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =====================================================
 
                 Word.Range title11Line2ForShape =
-                    GetParagraphContent(table.Cell(1, 1), 2);
+                    GetParagraphContent(table, 1, 1, 2);
 
                 currentStep = "Tạo đường gạch dưới Nhà máy Z199";
                 AddUnderlineShape(
@@ -511,7 +511,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =====================================================
 
                 Word.Range title12Line2ForShape =
-                    GetParagraphContent(table.Cell(1, 2), 2);
+                    GetParagraphContent(table, 1, 2, 2);
 
                 currentStep = "Tạo đường gạch dưới Độc lập - Tự do - Hạnh phúc";
                 AddUnderlineShape(

@@ -16,9 +16,9 @@ These are editable SVG concept masters for the next visual pass on the Word VSTO
 |---|---|---|
 | `spacing.svg` | `btnSpace1`, `btnSpacing1_15`, `btnSpacingUser`, `btnL0_R0`, `btnL10_R0` | Paragraph spacing and indentation |
 | `date-calendar.svg` | `btnHN_DMY`, `btnDMY`, `btnshort_DMY` | Date insertion and date formats |
-| `signature.svg` | `btnTP_B8`, `btnPP_B8`, `btnKTCN_Tang`, `btnKTCN_Hao`, `btnGiamdoc`, `btnThoDuc`, `btnKhuatDung`, `btnOneRowSign` | Signatory insertion |
-| `page-layout.svg` | `btnLayout`, `btnA4ngang`, `btnPageNumber` | Paper orientation, margins and page numbering |
-| `report-style.svg` | `btnSetAll`, `btnNormal`, `btnTieuDe`, `btnStyleBCTK`, `btnSetFirgure` | Document standard, title, report styles and figure formatting |
+| `signature.svg` | `btnTP_B8`, `btnPP_B8`, `btnKTCN_Tang`, `btnKTCN_Hao`, `btnGiamdoc`, `btnThoDuc`, `btnKhuatDung` | Signatory insertion |
+| `page-layout.svg` | `btnLayout`, `btnA4ngang`, `btnSetAll` | Paper orientation and combined page setup |
+| `report-style.svg` | `btnStyleBCTK` | Heading hierarchy and report formatting standard |
 
 The existing four owner-designed images (`btnConvert.Image`, `btnBnW.Image`, `btnTimes14.Image`, `btnTimes13.Image`) are preserved and are not included in this redesign batch.
 
@@ -63,3 +63,6 @@ Inventory extracted from `Ribbon1.Designer.cs`. No `ScreenTipText` or `SuperTip`
 | Bố cục | `btnSetFirgure` | Cài firgure | `btnSetFirgure_Click` | Missing |
 
 The callback mapping above is authoritative even where legacy control labels are abbreviated or misspelled. Do not rename controls or callbacks during icon work.
+
+
+Additional controls intentionally need their own semantic concepts in the next batch: `btnPageNumber` (page number), `btnOneRowSign` (two-cell signature table), `btnNormal` (reset character spacing), `btnTieuDe` (official document title) and `btnSetFirgure` (figure/table caption and list workflow). `btnSetAll` shares the page-setup concept but should have a distinct composite variation if the style is approved.

@@ -26,5 +26,9 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 - Error dialog text and operation stage if a failure occurs.
 - Build configuration and build output; do not report only “build succeeded”.
 
+## Automated Stage 1 coverage
+
+The separate NUnit suite is documented in `automated-test-strategy.md`. Current automated coverage exercises every TCVN3 mapping pair, passthrough behavior, null/empty inputs and an informational 100,000-character performance measurement. These tests do not exercise Word COM.
+
 ## Current execution status
-Not yet executed. These cases are acceptance criteria for owner-side Word Desktop validation.
+Word Desktop scenarios below are not yet executed. They remain acceptance criteria for owner-side Word Desktop validation. NUnit/CI status is tracked separately and must not be treated as evidence that the add-in works inside Word.

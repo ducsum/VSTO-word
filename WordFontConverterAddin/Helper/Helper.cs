@@ -182,9 +182,7 @@ namespace WordFontConverterAddin.Helper
 
     public static class PageSetupHelper
     {
-        /// <summary>
-        /// Định dạng trang Word theo tham số
-        /// </summary>
+        /// <summary>Định dạng trang Word theo tham số cho toàn tài liệu.</summary>
         public static void SetPageForSection(
             Word.Document doc,
             Word.WdPaperSize paperSize,
@@ -196,22 +194,22 @@ namespace WordFontConverterAddin.Helper
         {
             if (doc == null) return;
 
-            Word.PageSetup ps = doc.PageSetup;
-
-            // Khổ giấy & hướng giấy
-            ps.PaperSize = paperSize;
-            ps.Orientation = orientation;
-
-            // Lề trang (mm)
-            ps.LeftMargin = UnitHelper.MmToPoint(leftMm);
-            ps.RightMargin = UnitHelper.MmToPoint(rightMm);
-            ps.TopMargin = UnitHelper.MmToPoint(topMm);
-            ps.BottomMargin = UnitHelper.MmToPoint(bottomMm);
+            Word.PageSetup pageSetup = null;
+            try
+            {
+                pageSetup = doc.PageSetup;
+                ApplyPageSetup(
+                    pageSetup, paperSize, orientation,
+                    leftMm, rightMm, topMm, bottomMm);
+            }
+            finally
+            {
+                if (pageSetup != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(pageSetup);
+            }
         }
 
-        /// <summary>
-        /// Set page setup for a specific Section.
-        /// </summary>
+        /// <summary>Định dạng trang cho một Section cụ thể.</summary>
         public static void SetPageForSection(
             Word.Section section,
             Word.WdPaperSize paperSize,
@@ -223,20 +221,39 @@ namespace WordFontConverterAddin.Helper
         {
             if (section == null) return;
 
-            Word.PageSetup ps = section.PageSetup;
-
-            ps.PaperSize = paperSize;
-            ps.Orientation = orientation;
-
-            ps.LeftMargin = UnitHelper.MmToPoint(leftMm);
-            ps.RightMargin = UnitHelper.MmToPoint(rightMm);
-            ps.TopMargin = UnitHelper.MmToPoint(topMm);
-            ps.BottomMargin = UnitHelper.MmToPoint(bottomMm);
+            Word.PageSetup pageSetup = null;
+            try
+            {
+                pageSetup = section.PageSetup;
+                ApplyPageSetup(
+                    pageSetup, paperSize, orientation,
+                    leftMm, rightMm, topMm, bottomMm);
+            }
+            finally
+            {
+                if (pageSetup != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(pageSetup);
+            }
         }
 
-        /// <summary>
-        /// Backward-compatible wrapper used by callers that expect SetPage.
-        /// </summary>
+        private static void ApplyPageSetup(
+            Word.PageSetup pageSetup,
+            Word.WdPaperSize paperSize,
+            Word.WdOrientation orientation,
+            float leftMm,
+            float rightMm,
+            float topMm,
+            float bottomMm)
+        {
+            pageSetup.PaperSize = paperSize;
+            pageSetup.Orientation = orientation;
+            pageSetup.LeftMargin = UnitHelper.MmToPoint(leftMm);
+            pageSetup.RightMargin = UnitHelper.MmToPoint(rightMm);
+            pageSetup.TopMargin = UnitHelper.MmToPoint(topMm);
+            pageSetup.BottomMargin = UnitHelper.MmToPoint(bottomMm);
+        }
+
+        /// <summary>Backward-compatible wrapper used by existing callers.</summary>
         public static void SetPage(
             Word.Document doc,
             Word.WdPaperSize paperSize,
@@ -246,62 +263,93 @@ namespace WordFontConverterAddin.Helper
             float topMm,
             float bottomMm)
         {
-            SetPageForSection(doc, paperSize, orientation, leftMm, rightMm, topMm, bottomMm);
+            SetPageForSection(
+                doc, paperSize, orientation,
+                leftMm, rightMm, topMm, bottomMm);
         }
     }
 
     public static class PageNumberHelper
     {
+        /// <summary>
+        /// Chèn số trang ở HEADER – CANH GIỮA.
+        /// Different First Page; mỗi section bắt đầu lại từ 1.
+        /// Font Times New Roman – 13.
+        /// </summary>
+        public static void InsertPageNumberTopCenter(Word.Document doc)
+        {
+            if (doc == null) return;
 
-            /// <summary>
-            /// Chèn số trang ở HEADER – CANH GIỮA
-            /// Different First Page
-            /// Mỗi section bắt đầu lại từ 1
-            /// Font Times New Roman – 13
-            /// (Logic giống VBA Chen_so_trang)
-            /// </summary>
-            public static void InsertPageNumberTopCenter(Word.Document doc)
+            Word.Sections sections = null;
+            try
             {
-                if (doc == null) return;
-
-                foreach (Word.Section sec in doc.Sections)
+                sections = doc.Sections;
+                for (int i = 1; i <= sections.Count; i++)
                 {
-                    // Header chính (trang 2 trở đi)
-                    Word.HeaderFooter header =
-                        sec.Headers[Word.WdHeaderFooterIndex.wdHeaderFooterPrimary];
+                    Word.Section section = null;
+                    Word.HeadersFooters headers = null;
+                    Word.HeaderFooter header = null;
+                    Word.Range headerRange = null;
+                    Word.Fields fields = null;
+                    Word.Field pageField = null;
+                    Word.Range pageResult = null;
+                    Word.Font pageFont = null;
+                    Word.PageNumbers pageNumbers = null;
+                    Word.PageSetup pageSetup = null;
 
-                    header.LinkToPrevious = false;
+                    try
+                    {
+                        section = sections[i];
+                        headers = section.Headers;
+                        header = headers[
+                            Word.WdHeaderFooterIndex.wdHeaderFooterPrimary];
 
-                Word.Range headerRange = header.Range;
-                headerRange.Delete();
+                        // Preserve existing behavior: unlink the primary header
+                        // and replace its content with a PAGE field.
+                        header.LinkToPrevious = false;
+                        headerRange = header.Range;
+                        headerRange.Delete();
+                        headerRange.ParagraphFormat.Alignment =
+                            Word.WdParagraphAlignment.wdAlignParagraphCenter;
 
-                // Canh giữa
-                headerRange.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                        fields = headerRange.Fields;
+                        pageField = fields.Add(
+                            headerRange,
+                            Word.WdFieldType.wdFieldPage);
+                        pageField.Update();
 
-                // Thêm tab
-                //headerRange.Text = "\t";
+                        pageResult = pageField.Result;
+                        pageFont = pageResult.Font;
+                        pageFont.Name = "Times New Roman";
+                        pageFont.Size = 13;
 
-                // Chèn FIELD PAGE
-                Word.Field pageField = headerRange.Fields.Add(
-                    headerRange,
-                    Word.WdFieldType.wdFieldPage
-                );
+                        pageNumbers = header.PageNumbers;
+                        pageNumbers.RestartNumberingAtSection = true;
+                        pageNumbers.StartingNumber = 1;
 
-                // Update field
-                pageField.Update();
-
-                // Font số trang (PHẢI format Field.Result)
-                pageField.Result.Font.Name = "Times New Roman";
-                pageField.Result.Font.Size = 13;
-
-                // Restart numbering
-                header.PageNumbers.RestartNumberingAtSection = true;
-                header.PageNumbers.StartingNumber = 1;
-
-                // Different First Page
-                sec.PageSetup.DifferentFirstPageHeaderFooter = -1;
+                        pageSetup = section.PageSetup;
+                        pageSetup.DifferentFirstPageHeaderFooter = -1;
+                    }
+                    finally
+                    {
+                        if (pageSetup != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageSetup);
+                        if (pageNumbers != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageNumbers);
+                        if (pageFont != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageFont);
+                        if (pageResult != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageResult);
+                        if (pageField != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageField);
+                        if (fields != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(fields);
+                        if (headerRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headerRange);
+                        if (header != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(header);
+                        if (headers != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headers);
+                        if (section != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(section);
+                    }
+                }
+            }
+            finally
+            {
+                if (sections != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(sections);
             }
         }
-        }
     }
+}

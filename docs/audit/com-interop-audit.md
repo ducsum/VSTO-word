@@ -103,3 +103,12 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - Per-Shape COM exceptions remain best-effort because selected Shape/TextFrame collections can contain objects that do not expose editable text. These are optional secondary targets; failure on one Shape must not prevent formatting the main selected Range or other Shapes.
 - No debug logging or temporary diagnostic output was added. Ribbon designer/resource files were not touched.
 - Runtime validation required: test each formatting action on ordinary text, a selection containing editable text in a Shape, and a mixed selection containing a non-text Shape. Confirm the warning is readable and Word remains responsive after any failure.
+
+### Indent and date-insertion helpers — follow-up
+
+- `IndentHelper.SetIndent` now explicitly scopes the selected Range and ParagraphFormat wrappers and releases both in `finally`. The host Selection/Application are not released.
+- `IndentHelper.InsertStyledText` now explicitly scopes the Font and ParagraphFormat wrappers and releases them in `finally`, including when Word throws during formatting.
+- Date text, font name/size, bold/italic values, paragraph alignment, line spacing and before/after spacing are unchanged.
+- `InsertDateVN` delegates to `InsertStyledText`; the incoming Range remains caller-owned. Ribbon date/signature callbacks still acquire their Selection.Range wrappers directly and need a separate call-site ownership pass. Do not alter insertion/cursor semantics while addressing that.
+- Runtime validation required: test all three date formats and both signature insertion paths in a normal document and in a header/footer story where Word permits the operation; confirm text and formatting remain unchanged.
+

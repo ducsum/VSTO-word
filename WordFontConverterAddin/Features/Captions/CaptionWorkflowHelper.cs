@@ -72,27 +72,64 @@ namespace WordFontConverterAddin.Features.Captions
                 object useHyperlinks = true;
                 object hidePageNumbersInWeb = true;
 
-                currentStep = "Tạo danh mục " + labelName;
                 tablesOfFigures = document.TablesOfFigures;
-                tableOfFigures = tablesOfFigures.Add(
-                    insertionRange,
-                    ref caption,
-                    ref includeLabel,
-                    ref useHeadingStyles,
-                    ref upperHeadingLevel,
-                    ref lowerHeadingLevel,
-                    ref useFields,
-                    ref tableId,
-                    ref rightAlignPageNumbers,
-                    ref includePageNumbers,
-                    ref addedStyles,
-                    ref useHyperlinks,
-                    ref hidePageNumbersInWeb);
 
-                currentStep = "Cập nhật danh mục " + labelName;
-                tableOfFigures.Update();
-                generatedListRange = tableOfFigures.Range;
-                generatedListRange.Select();
+                // Re-running the command must refresh an existing list instead
+                // of silently inserting duplicate List of Figures/Tables blocks.
+                bool updatedExistingList = false;
+                currentStep = "Tìm danh mục " + labelName + " đã có";
+                for (int i = 1; i <= tablesOfFigures.Count; i++)
+                {
+                    tableOfFigures = tablesOfFigures[i];
+                    try
+                    {
+                        if (string.Equals(
+                            tableOfFigures.Caption,
+                            labelName,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            currentStep = "Cập nhật danh mục " + labelName;
+                            tableOfFigures.Update();
+                            generatedListRange = tableOfFigures.Range;
+                            generatedListRange.Select();
+                            updatedExistingList = true;
+                        }
+                    }
+                    finally
+                    {
+                        Marshal.ReleaseComObject(tableOfFigures);
+                        tableOfFigures = null;
+                        if (generatedListRange != null)
+                        {
+                            Marshal.ReleaseComObject(generatedListRange);
+                            generatedListRange = null;
+                        }
+                    }
+                }
+
+                if (!updatedExistingList)
+                {
+                    currentStep = "Tạo danh mục " + labelName;
+                    tableOfFigures = tablesOfFigures.Add(
+                        insertionRange,
+                        ref caption,
+                        ref includeLabel,
+                        ref useHeadingStyles,
+                        ref upperHeadingLevel,
+                        ref lowerHeadingLevel,
+                        ref useFields,
+                        ref tableId,
+                        ref rightAlignPageNumbers,
+                        ref includePageNumbers,
+                        ref addedStyles,
+                        ref useHyperlinks,
+                        ref hidePageNumbersInWeb);
+
+                    currentStep = "Cập nhật danh mục " + labelName;
+                    tableOfFigures.Update();
+                    generatedListRange = tableOfFigures.Range;
+                    generatedListRange.Select();
+                }
             }
             catch (Exception ex)
             {
@@ -156,8 +193,8 @@ namespace WordFontConverterAddin.Features.Captions
                 if (kind == CrossReferenceKind.Cancel)
                     return;
 
-                // Word expects the 1-based item index returned by GetCrossReferenceItems.
-                object referenceItem = selectedIndex + 1;
+                // Preserve the SAFEARRAY lower bound: Word's reference item index is 1-based.
+                object referenceItem = lowerBound + selectedIndex;
                 object insertAsHyperlink = true;
                 object includePosition = false;
                 object separateNumbers = false;

@@ -592,7 +592,7 @@ namespace WordFontConverterAddin
             object sender,
             RibbonControlEventArgs e)
         {
-            FigureCaptionHelper.InsertCaption();
+            CaptionWorkflowHelper.ShowMenu();
         }
     }
 }

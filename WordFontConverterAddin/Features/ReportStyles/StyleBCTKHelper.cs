@@ -40,8 +40,18 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     return;
                 }
 
+                // Finalize Normal first; derived styles inherit from it before overrides.
+                currentStep = "Cấu hình Normal (style gốc)";
+                Word.Style normal = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleNormal));
+                normal.AutomaticallyUpdate = false;
+                ConfigureStyle(normal, FONT_SIZE, false, false,
+                    Word.WdParagraphAlignment.wdAlignParagraphJustify,
+                    INDENT_MM, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
+                    Word.WdOutlineLevel.wdOutlineLevelBodyText, app);
+
                 currentStep = "Cấu hình Heading_font";
                 Word.Style headingFont = TrackStyle(ownedStyles, GetOrCreateStyle(document, "Heading_font"));
+                SetBaseStyle(headingFont, normal);
                 ConfigureStyle(headingFont, FONT_SIZE, true, false,
                     Word.WdParagraphAlignment.wdAlignParagraphCenter,
                     0, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
@@ -49,11 +59,17 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 currentStep = "Cấu hình Heading 1-6";
                 Word.Style heading1 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading1));
+                SetBaseStyle(heading1, normal);
                 Word.Style heading2 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading2));
+                SetBaseStyle(heading2, normal);
                 Word.Style heading3 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading3));
+                SetBaseStyle(heading3, normal);
                 Word.Style heading4 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading4));
+                SetBaseStyle(heading4, normal);
                 Word.Style heading5 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading5));
+                SetBaseStyle(heading5, normal);
                 Word.Style heading6 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading6));
+                SetBaseStyle(heading6, normal);
 
                 // Indentation is set here; list numbering positions are configured separately.
                 ConfigureStyle(heading1, FONT_SIZE, true, false,
@@ -92,6 +108,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 currentStep = "Cấu hình Table_heading";
                 Word.Style tableHeading = TrackStyle(ownedStyles, GetOrCreateStyle(document, "Table_heading"));
+                SetBaseStyle(tableHeading, normal);
                 ConfigureStyle(tableHeading, FONT_SIZE, true, false,
                     Word.WdParagraphAlignment.wdAlignParagraphCenter,
                     0, 0, TABLE_BEFORE, TABLE_AFTER, 1f,
@@ -101,6 +118,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 currentStep = "Cấu hình table_normal";
                 Word.Style tableNormal = TrackStyle(ownedStyles, GetOrCreateStyle(document, "table_normal"));
+                SetBaseStyle(tableNormal, normal);
 
                 // Keep the document's existing Normal base style. Word may reject
                 // wdStyleNormalTable as a BaseStyle in documents where that built-in
@@ -117,6 +135,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 currentStep = "Cấu hình image_normal";
                 Word.Style imageNormal = TrackStyle(ownedStyles, GetOrCreateStyle(document, "image_normal"));
+                SetBaseStyle(imageNormal, normal);
                 ConfigureStyle(imageNormal, FONT_SIZE, false, false,
                     Word.WdParagraphAlignment.wdAlignParagraphCenter,
                     0, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
@@ -130,13 +149,6 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 currentStep = "Cấu hình Firgure_image";
                 Word.Style figureImage = TrackStyle(ownedStyles, ConfigureCaptionStyle(
                     document, "Firgure_image", app));
-
-                currentStep = "Cấu hình Normal";
-                Word.Style normal = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleNormal));
-                ConfigureStyle(normal, FONT_SIZE, false, false,
-                    Word.WdParagraphAlignment.wdAlignParagraphJustify,
-                    INDENT_MM, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
-                    Word.WdOutlineLevel.wdOutlineLevelBodyText, app);
 
                 currentStep = "Cấu hình Multilevel List";
                 ConfigureHeadingNumbering(document, heading1, heading2, heading3, heading4, heading5, heading6);
@@ -159,8 +171,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 currentStep = "Cấu hình list a";
                 Word.Style listA = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list a"));
+                SetBaseStyle(listA, normal);
                 Word.Style listDash = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list -"));
+                SetBaseStyle(listDash, normal);
                 Word.Style listPlus = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list +"));
+                SetBaseStyle(listPlus, normal);
 
                 ConfigureStyle(listA, FONT_SIZE, false, false,
                     Word.WdParagraphAlignment.wdAlignParagraphJustify,
@@ -571,6 +586,10 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
             try
             {
+                // Inherit from the finalized Normal style, then override caption formatting.
+                SetBaseStyle(style, GetNormalStyleName(document));
+                style.AutomaticallyUpdate = false;
+
                 ConfigureStyle(
                     style,
                     CAPTION_FONT_SIZE,
@@ -608,6 +627,32 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 // The caller owns the Style only after a successful return.
                 if (!ownershipTransferred && style != null)
                     Marshal.ReleaseComObject(style);
+            }
+        }
+
+        private static void SetBaseStyle(Word.Style style, Word.Style baseStyle)
+        {
+            if (style == null) throw new ArgumentNullException(nameof(style));
+            if (baseStyle == null) throw new ArgumentNullException(nameof(baseStyle));
+
+            // Classic Word PIA exposes BaseStyle through COM accessor methods.
+            // Use the localized name instead of a WdBuiltinStyle enum for custom styles.
+            object baseStyleName = baseStyle.NameLocal;
+            style.set_BaseStyle(ref baseStyleName);
+            style.AutomaticallyUpdate = false;
+        }
+
+        private static string GetNormalStyleName(Word.Document document)
+        {
+            Word.Style normal = null;
+            try
+            {
+                normal = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleNormal);
+                return normal.NameLocal;
+            }
+            finally
+            {
+                if (normal != null) Marshal.ReleaseComObject(normal);
             }
         }
 

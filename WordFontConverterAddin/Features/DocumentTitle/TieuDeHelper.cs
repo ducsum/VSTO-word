@@ -78,13 +78,15 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         public static void CreateTieuDe()
         {
             Word.Table table = null;
+            Word.Document document = null;
             Word.Range insertRange = null;
+            Word.Range currentSelectionRange = null;
             string currentStep = "Khởi tạo";
 
             try
             {
                 Word.Application app = Globals.ThisAddIn.Application;
-                Word.Document document = app.ActiveDocument;
+                document = app.ActiveDocument;
                 Word.Selection selection = app.Selection;
 
                 // =====================================================
@@ -93,15 +95,23 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 currentStep = "Xác định vị trí chèn";
 
-                // Nếu đang bôi đen thì thu selection về cuối.
-                if (selection.Range.Start != selection.Range.End)
+                // Read the current selection range once, then release it after
+                // deriving the insertion range. Selection itself is host-owned.
+                currentSelectionRange = selection.Range;
+                bool hasSelection =
+                    currentSelectionRange.Start != currentSelectionRange.End;
+
+                if (hasSelection)
                 {
                     selection.Collapse(
                         Word.WdCollapseDirection.wdCollapseEnd);
                 }
 
+                Marshal.ReleaseComObject(currentSelectionRange);
+                currentSelectionRange = selection.Range;
+
                 // Range tại vị trí hiện tại (không chèn dấu Enter thừa)
-                insertRange = selection.Range.Duplicate;
+                insertRange = currentSelectionRange.Duplicate;
 
                 // =====================================================
                 // 2. TẠO BẢNG 2 x 2
@@ -164,14 +174,38 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // Hai cột chính xác theo yêu cầu.
                 currentStep = "Thiết lập chiều rộng hai cột";
-                table.Columns[1].Width = col1Width;
-                table.Columns[2].Width = col2Width;
+                Word.Columns columns = null;
+                Word.Column firstColumn = null;
+                Word.Column secondColumn = null;
+                try
+                {
+                    columns = table.Columns;
+                    firstColumn = columns[1];
+                    secondColumn = columns[2];
+                    firstColumn.Width = col1Width;
+                    secondColumn.Width = col2Width;
+                }
+                finally
+                {
+                    if (secondColumn != null) Marshal.ReleaseComObject(secondColumn);
+                    if (firstColumn != null) Marshal.ReleaseComObject(firstColumn);
+                    if (columns != null) Marshal.ReleaseComObject(columns);
+                }
 
                 // =====================================================
                 // 4. ẨN TOÀN BỘ BORDER
                 // =====================================================
 
-                table.Borders.Enable = 0;
+                Word.Borders borders = null;
+                try
+                {
+                    borders = table.Borders;
+                    borders.Enable = 0;
+                }
+                finally
+                {
+                    if (borders != null) Marshal.ReleaseComObject(borders);
+                }
 
                 // =====================================================
                 // 5. CẤU HÌNH TẤT CẢ CELL
@@ -513,6 +547,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             }
             finally
             {
+                if (currentSelectionRange != null)
+                {
+                    Marshal.ReleaseComObject(currentSelectionRange);
+                    currentSelectionRange = null;
+                }
+
                 if (insertRange != null)
                 {
                     Marshal.ReleaseComObject(insertRange);
@@ -523,6 +563,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 {
                     Marshal.ReleaseComObject(table);
                     table = null;
+                }
+
+                if (document != null)
+                {
+                    Marshal.ReleaseComObject(document);
+                    document = null;
                 }
             }
         }

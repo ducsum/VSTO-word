@@ -191,7 +191,7 @@
     <Compile Include="Helper\Helper.cs" />
     <Compile Include="Helper\OneRowSignHelper.cs" />
     <Compile Include="Features\ReportStyles\StyleBCTKHelper.cs" />
-    <Compile Include="Helper\TieuDeHelper.cs" />
+    <Compile Include="Features\DocumentTitle\TieuDeHelper.cs" />
     <Compile Include="Properties\AssemblyInfo.cs">
       <SubType>Code</SubType>
     </Compile>

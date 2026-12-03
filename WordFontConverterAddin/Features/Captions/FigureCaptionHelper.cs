@@ -157,7 +157,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Range captionRange)
         {
             Word.Field sequenceField = null;
-            Word.Range resultRange = null;
+            Word.Range sequenceFieldRange = null;
             Word.Range followingCharacters = null;
             try
             {
@@ -188,15 +188,18 @@ namespace WordFontConverterAddin.Features.Captions
                     throw new InvalidOperationException(
                         "Không tìm thấy trường SEQ của chú thích " + labelName + ".");
 
-                resultRange = sequenceField.Result;
-                int insertionPosition = resultRange.End;
+                // IMPORTANT: Result.End is still inside the field result in Word.
+                // Inserting there makes the punctuation part of the SEQ field;
+                // a later Fields.Update (including Style BCTK) can overwrite it.
+                // Field.Range.End is after the field's closing marker, so the
+                // separator is ordinary caption text and survives field updates.
+                sequenceFieldRange = sequenceField.Range;
+                int insertionPosition = sequenceFieldRange.End;
                 followingCharacters = captionRange.Duplicate;
                 followingCharacters.SetRange(
                     insertionPosition,
                     Math.Min(insertionPosition + 2, captionRange.End));
 
-                // The required separator is exactly period + one space.
-                // Repair a period-only separator without duplicating the period.
                 string separator = followingCharacters.Text ?? string.Empty;
                 if (!separator.StartsWith(". ", StringComparison.Ordinal))
                 {
@@ -215,8 +218,8 @@ namespace WordFontConverterAddin.Features.Captions
             {
                 if (followingCharacters != null)
                     Marshal.ReleaseComObject(followingCharacters);
-                if (resultRange != null)
-                    Marshal.ReleaseComObject(resultRange);
+                if (sequenceFieldRange != null)
+                    Marshal.ReleaseComObject(sequenceFieldRange);
                 if (sequenceField != null)
                     Marshal.ReleaseComObject(sequenceField);
             }

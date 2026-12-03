@@ -41,6 +41,7 @@
             this.grpDMY = this.Factory.CreateRibbonGroup();
             this.grpChu_ky = this.Factory.CreateRibbonGroup();
             this.grpLayout = this.Factory.CreateRibbonGroup();
+            this.grpContents = this.Factory.CreateRibbonGroup();
             this.btnConvert = this.Factory.CreateRibbonButton();
             this.btnBnW = this.Factory.CreateRibbonButton();
             this.btnTimes14 = this.Factory.CreateRibbonButton();
@@ -69,12 +70,14 @@
             this.btnTieuDe = this.Factory.CreateRibbonButton();
             this.btnStyleBCTK = this.Factory.CreateRibbonButton();
             this.btnSetFirgure = this.Factory.CreateRibbonButton();
+            this.btnCreateToc = this.Factory.CreateRibbonButton();
             this.tab1.SuspendLayout();
             this.Format.SuspendLayout();
             this.Format2.SuspendLayout();
             this.grpDMY.SuspendLayout();
             this.grpChu_ky.SuspendLayout();
             this.grpLayout.SuspendLayout();
+            this.grpContents.SuspendLayout();
             this.SuspendLayout();
             // 
             // tab1
@@ -85,6 +88,7 @@
             this.tab1.Groups.Add(this.grpDMY);
             this.tab1.Groups.Add(this.grpChu_ky);
             this.tab1.Groups.Add(this.grpLayout);
+            this.tab1.Groups.Add(this.grpContents);
             this.tab1.Label = "Sum_coder";
             this.tab1.Name = "tab1";
             // 
@@ -138,8 +142,11 @@
             this.grpLayout.Items.Add(this.btnTieuDe);
             this.grpLayout.Items.Add(this.btnStyleBCTK);
             this.grpLayout.Items.Add(this.btnSetFirgure);
+            this.grpContents.Items.Add(this.btnCreateToc);
             this.grpLayout.Label = "Bố cục";
             this.grpLayout.Name = "grpLayout";
+            this.grpContents.Label = "Mục lục";
+            this.grpContents.Name = "grpContents";
             // 
             // btnConvert
             // 
@@ -321,6 +328,14 @@
             this.btnSetFirgure.Name = "btnSetFirgure";
             this.btnSetFirgure.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnSetFirgure_Click);
             // 
+            // btnCreateToc
+            // 
+            this.btnCreateToc.Image = ((System.Drawing.Image)(resources.GetObject("btnCreateToc.Image")));
+            this.btnCreateToc.Label = "Tạo / cập nhật";
+            this.btnCreateToc.Name = "btnCreateToc";
+            this.btnCreateToc.ShowImage = true;
+            this.btnCreateToc.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnCreateToc_Click);
+            // 
             // Ribbon1
             // 
             this.Name = "Ribbon1";
@@ -339,6 +354,8 @@
             this.grpChu_ky.PerformLayout();
             this.grpLayout.ResumeLayout(false);
             this.grpLayout.PerformLayout();
+            this.grpContents.ResumeLayout(false);
+            this.grpContents.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -368,6 +385,8 @@
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnKTCN_Hao;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnGiamdoc;
         internal Microsoft.Office.Tools.Ribbon.RibbonGroup grpLayout;
+        internal Microsoft.Office.Tools.Ribbon.RibbonGroup grpContents;
+        internal Microsoft.Office.Tools.Ribbon.RibbonButton btnCreateToc;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnLayout;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnPageNumber;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnThoDuc;

@@ -157,7 +157,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Range captionRange)
         {
             Word.Field sequenceField = null;
-            Word.Range sequenceFieldRange = null;
+            Word.Range resultRange = null;
             Word.Range followingCharacters = null;
             try
             {
@@ -188,13 +188,16 @@ namespace WordFontConverterAddin.Features.Captions
                     throw new InvalidOperationException(
                         "Không tìm thấy trường SEQ của chú thích " + labelName + ".");
 
-                // IMPORTANT: Result.End is still inside the field result in Word.
-                // Inserting there makes the punctuation part of the SEQ field;
-                // a later Fields.Update (including Style BCTK) can overwrite it.
-                // Field.Range.End is after the field's closing marker, so the
-                // separator is ordinary caption text and survives field updates.
-                sequenceFieldRange = sequenceField.Range;
-                int insertionPosition = sequenceFieldRange.End;
+                // Field has no Range property in the Word Interop API.
+                // Result.End is immediately before the field's closing marker;
+                // skip that marker (+1) so ". " is inserted as normal document
+                // text, outside the SEQ field and safe from Fields.Update.
+                resultRange = sequenceField.Result;
+                int insertionPosition = resultRange.End + 1;
+                if (insertionPosition > captionRange.End)
+                    throw new InvalidOperationException(
+                        "Không xác định được vị trí sau trường SEQ.");
+
                 followingCharacters = captionRange.Duplicate;
                 followingCharacters.SetRange(
                     insertionPosition,
@@ -218,8 +221,8 @@ namespace WordFontConverterAddin.Features.Captions
             {
                 if (followingCharacters != null)
                     Marshal.ReleaseComObject(followingCharacters);
-                if (sequenceFieldRange != null)
-                    Marshal.ReleaseComObject(sequenceFieldRange);
+                if (resultRange != null)
+                    Marshal.ReleaseComObject(resultRange);
                 if (sequenceField != null)
                     Marshal.ReleaseComObject(sequenceField);
             }

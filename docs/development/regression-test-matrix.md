@@ -14,6 +14,10 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 | DOC-08 | Repeated Style BCTK invocation (1, 2, 5 times) | Style BCTK | No duplicate numbering templates or formatting drift |
 | DOC-09 | Figures/tables across multiple chapters | Captions, lists, cross-references | Chapter-based numbering, lists and links update correctly |
 | DOC-10 | Insert/delete/move figure or table | Captions, cross-references | SEQ/cross-reference fields update without stale hard-coded numbers |
+| DOC-15 | Insert Hình/Bảng caption, then change chapter/order and update fields | Captions | Native SEQ fields retain Heading 1 chapter prefix and Arabic sequence; number updates after field refresh |
+| DOC-16 | Generate List of Figures and List of Tables at a collapsed insertion point | Captions, lists | Separate native tables-of-figures include only the matching Vietnamese label, page numbers and hyperlinks |
+| DOC-17 | Insert cross-reference to first/middle/last Hình or Bảng caption | Captions, cross-references | Word-native REF-style cross-reference is inserted as a hyperlink; label+number and entire-caption modes resolve to the selected target |
+| DOC-18 | Delete or move a caption target, then update fields and follow cross-reference | Captions, lists, cross-references | Caption numbering/list entries/page numbers refresh; references remain field-based and navigate to the target or show an explicit broken-reference state |
 | DOC-11 | Multiple sections, different first page, linked headers/footers | Page numbering, Style BCTK | Explicitly verified numbering policy; no silent policy override |
 | DOC-12 | Protected/read-only document | All modifying features | Clear actionable error; no partial destructive modification |
 | DOC-13 | DPI 100%, 125%, 150%, Word zoom 80%, 100%, 150% | Title | Line placement/length and table layout remain stable |
@@ -31,4 +35,4 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 The separate NUnit suite is documented in `automated-test-strategy.md`. Current automated coverage exercises every TCVN3 mapping pair, passthrough behavior, null/empty inputs and an informational 100,000-character performance measurement. These tests do not exercise Word COM.
 
 ## Current execution status
-Word Desktop scenarios below are not yet executed. They remain acceptance criteria for owner-side Word Desktop validation. NUnit/CI status is tracked separately and must not be treated as evidence that the add-in works inside Word.
+Word Desktop scenarios remain acceptance criteria for owner-side validation unless explicitly confirmed in the conversation. The caption workflow additions DOC-15–DOC-18 have not yet been executed in Word Desktop. NUnit/CI status is tracked separately and must not be treated as evidence that the add-in works inside Word.

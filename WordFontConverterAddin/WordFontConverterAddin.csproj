@@ -187,6 +187,7 @@
   -->
   <ItemGroup>
     <Compile Include="Features\Captions\FigureCaptionHelper.cs" />
+    <Compile Include="Features\Captions\CaptionWorkflowHelper.cs" />
     <Compile Include="Features\TextConversion\Tcvn3Converter.cs" />
     <Compile Include="Features\TextConversion\MeasurementConverter.cs" />
     <Compile Include="Features\TextConversion\DateTextFormatter.cs" />

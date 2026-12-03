@@ -26,6 +26,8 @@ WordFontConverterAddin/
       Ribbon2.cs
       Ribbon2.xml
   Features/
+    Captions/ (FigureCaptionHelper.cs, future caption/reference services)
+    ReportStyles/ (StyleBCTKHelper.cs, future heading/TOC services)
     Signatures/ (TwoLineSignatureService.cs, OneRowSignService.cs)
     DocumentTitle/ (DocumentTitleService.cs)
     Captions/ (CaptionService.cs, CaptionLabelService.cs, CrossReferenceService.cs)
@@ -64,6 +66,7 @@ This is a target, not a demand to create empty abstractions. Create a service on
 ### Phase 1 – Folder structure foundation (parallel, incremental)
 - Add development documentation for naming, namespaces, COM ownership, and generated-file rules.
 - Move one cohesive feature at a time; update namespace and .csproj in the same commit.
+- Captions and Style BCTK helpers have now been moved to `Features/Captions` and `Features/ReportStyles` respectively; generated Ribbon files remain in place.
 - First extraction candidates: signatures and captions. Avoid moving Ribbon designer/generated files until source files compile.
 - Avoid introducing DI/container frameworks without a concrete need.
 - Keep each move behavior-neutral and independently buildable.
@@ -135,6 +138,7 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Each implementation commit lists files, rationale, risk, tests performed/pending, and owner-side test steps.
 
 ## 6. Later enhancements (tracked, not required now)
+- Complete a consistent Ribbon icon family after inventorying and preserving existing owner-designed artwork; see `ribbon-icon-design-plan.md`.
 - Versioned official-document `.dotx` template with page setup, semantic styles, numbering, headers/footers, page-number policy, caption labels and TOC defaults.
 - Document preflight/inspector for heading hierarchy, paragraphs without semantic styles, stale fields, broken references and inconsistent captions.
 - Caption manager for List of Figures/Tables regeneration and cross-reference audit.

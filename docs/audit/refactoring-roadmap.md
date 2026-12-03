@@ -2,7 +2,7 @@
 
 ## 1. Dependency-aware PR sequence
 
-The earlier broad 15-work-package outline is refined here based on source evidence. These rows are implementation work packages, not a requirement to open 15 GitHub PRs. The Project Owner has chosen to continue the work on the existing PR-01 branch; therefore, approved work packages may be delivered as separate, reviewable commits on that branch until the owner requests otherwise. Do not push directly to `main`, merge, or silently broaden an approved work package.
+The earlier broad 15-work-package outline is refined here based on source evidence. These rows are implementation work packages, not a requirement to open 15 GitHub PRs. Group related packages into coherent milestone PRs; merge a completed milestone only after the Project Owner explicitly approves it, then open the next focused PR from updated `main`. Do not push directly to `main` or silently broaden an approved work package.
 
 | Order | Proposed PR | Scope | Depends on | Exit criteria |
 |---:|---|---|---|---|
@@ -85,7 +85,7 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 - **One Row Sign:** preserve the 1x2 equal-width, borderless table, Times New Roman 13 bold formatting, cursor in cell 2, and insertion at the end of a non-empty selection without deleting selected text.
 - **Signing material:** add deny-by-default `.gitignore` rules for PFX/P12/private-key files. This has been implemented in PR-01. The currently tracked PFX is intentionally not untracked or deleted yet; ignore rules do not remove already tracked files. Certificate disposition and any Git history cleanup remain deferred to the owner.
 
-### Recommended implementation sequence on the existing PR-01 branch
+### Recommended implementation sequence across milestone PRs
 
 1. **Build and test baseline:** capture supported Windows/Visual Studio/VSTO prerequisites; build Debug and Release; record existing warnings and confirm whether an NUnit/test project exists. Do not mix baseline failures with code changes.
 2. **Regression harness and test documents:** prepare controlled DOCX fixtures for blank documents, selected text, collapsed insertion points, multi-section documents, tables, shapes, headers/footers, protected/read-only documents, and repeated button execution.
@@ -124,7 +124,7 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 ## 8. PR-01 completion criteria
 
 - Audit reports are updated to reflect owner decisions and current ignore policy.
-- All approved implementation work is committed to the existing PR-01 branch in reviewable increments, unless the owner changes the workflow.
+- Deliver approved implementation work in reviewable milestone PRs; create the next PR from updated `main` after each owner-approved milestone merge.
 - Each work package records exact changed files, build/test evidence, manual Word steps, regression risks and rollback notes.
 - The existing PFX remains tracked until the owner explicitly authorizes its untracking/removal/history treatment.
-- PR remains open and draft for owner review; do not merge until the owner explicitly approves.
+- Keep the current PR open and draft while its milestone is under development. Merge only after the Project Owner explicitly approves the completed milestone and required quality gates are met.

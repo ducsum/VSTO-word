@@ -26,6 +26,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Paragraphs captionParagraphs = null;
             Word.Paragraph captionParagraph = null;
             Word.Range sourceCaptionRange = null;
+            Word.Fields captionFields = null;
             string currentStep = "Khởi tạo";
             try
             {
@@ -93,7 +94,8 @@ namespace WordFontConverterAddin.Features.Captions
                 currentStep = "Cập nhật trường số thứ tự";
 
                 // Update fields in the inserted caption so the number is visible.
-                captionRange.Fields.Update();
+                captionFields = captionRange.Fields;
+                captionFields.Update();
 
                 // Put the insertion point at the end of the caption paragraph.
                 captionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
@@ -116,6 +118,8 @@ namespace WordFontConverterAddin.Features.Captions
             }
             finally
             {
+                if (captionFields != null)
+                    Marshal.ReleaseComObject(captionFields);
                 if (captionRange != null)
                     Marshal.ReleaseComObject(captionRange);
                 if (sourceCaptionRange != null)

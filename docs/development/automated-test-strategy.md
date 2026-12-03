@@ -33,6 +33,7 @@ Current automated coverage:
 - TCVN3-to-Unicode mapping: every mapping pair, mixed text, ASCII and non-overlapping Unicode passthrough, empty input and null input. Legacy TCVN3 byte values decoded through Windows code pages can overlap Unicode code points; the converter preserves its existing character-by-character mapping behavior and cannot infer the source font/encoding from text alone.
 - Measurement conversion: millimeters/centimeters to Word points, zero/negative values, equivalence between 1 cm and 10 mm, and linearity.
 - Vietnamese date text formatting: deterministic day/month padding rules, custom format strings and null-format validation.
+- Paragraph-spacing input parsing: legacy 1–2 ASCII digit suffixes, whitespace trimming, conversion to Word's multiple-spacing point value, and invalid-input boundaries. The established formula is preserved exactly: `(1 + suffix / 100) * 12` points.
 - A performance smoke measurement over 100,000 characters. It asserts output correctness and reports throughput; it is informational, not a flaky machine-dependent pass/fail time threshold.
 
 As pure logic is extracted from UI/Interop helpers, add tests for boundary conditions, malformed inputs, deterministic formatting calculations and regression cases. Keep tests independent from Word COM.

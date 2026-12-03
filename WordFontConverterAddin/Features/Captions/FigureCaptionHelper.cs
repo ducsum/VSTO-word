@@ -107,19 +107,11 @@ namespace WordFontConverterAddin.Features.Captions
                 captionFields = captionRange.Fields;
                 captionFields.Update();
 
-                // Caption punctuation belongs to the caption itself, not to
-                // cross-references. Insert it before the paragraph mark.
-                string captionText = captionRange.Text ?? string.Empty;
-                string captionContent = captionText.TrimEnd('\r', '\n', '\a');
-                if (!captionContent.EndsWith(".", StringComparison.Ordinal))
-                {
-                    int paragraphMarkLength = captionText.Length - captionContent.Length;
-                    captionRange.End = Math.Max(
-                        captionRange.Start,
-                        captionRange.End - paragraphMarkLength);
-                    captionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
-                    captionRange.InsertAfter(".");
-                }
+                // Add punctuation immediately after the SEQ number, before
+                // the caption description: "Hình 1.1. Nội dung chú thích".
+                // Do not append punctuation to the end of the whole paragraph,
+                // and do not modify cross-reference insertion.
+                AddPeriodAfterSequenceNumber(captionFields, labelName, captionRange);
 
                 // Put the insertion point at the end of the caption paragraph.
                 captionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
@@ -159,6 +151,71 @@ namespace WordFontConverterAddin.Features.Captions
             }
         }
 
+
+        private static void AddPeriodAfterSequenceNumber(
+            Word.Fields fields,
+            string labelName,
+            Word.Range captionRange)
+        {
+            Word.Field sequenceField = null;
+            Word.Range resultRange = null;
+            Word.Range followingCharacter = null;
+            try
+            {
+                for (int i = 1; i <= fields.Count; i++)
+                {
+                    Word.Field candidate = null;
+                    try
+                    {
+                        candidate = fields[i];
+                        if (candidate.Type == Word.WdFieldType.wdFieldSequence &&
+                            (candidate.Code.Text ?? string.Empty).IndexOf(
+                                labelName,
+                                StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            sequenceField = candidate;
+                            candidate = null;
+                            break;
+                        }
+                    }
+                    finally
+                    {
+                        if (candidate != null)
+                            Marshal.ReleaseComObject(candidate);
+                    }
+                }
+
+                if (sequenceField == null)
+                    throw new InvalidOperationException(
+                        "Không tìm thấy trường SEQ của chú thích " + labelName + ".");
+
+                resultRange = sequenceField.Result;
+                int insertionPosition = resultRange.End;
+                followingCharacter = captionRange.Duplicate;
+                followingCharacter.SetRange(
+                    insertionPosition,
+                    Math.Min(insertionPosition + 1, captionRange.End));
+
+                if (!string.Equals(
+                    followingCharacter.Text,
+                    ".",
+                    StringComparison.Ordinal))
+                {
+                    followingCharacter.Collapse(
+                        Word.WdCollapseDirection.wdCollapseStart);
+                    followingCharacter.InsertAfter(".");
+                }
+            }
+            finally
+            {
+                if (followingCharacter != null)
+                    Marshal.ReleaseComObject(followingCharacter);
+                if (resultRange != null)
+                    Marshal.ReleaseComObject(resultRange);
+                if (sequenceField != null)
+                    Marshal.ReleaseComObject(sequenceField);
+            }
+        }
 
         private static bool HasPrecedingHeading1(
             Word.Document document,

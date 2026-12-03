@@ -16,6 +16,14 @@ x86/
 # NuGet
 packages/
 
+# Signing material (supply locally; never commit private keys)
+*.pfx
+*.p12
+*.key
+*.pem
+*.snk
+
+
 # Temporary
 *.tmp
 *.log

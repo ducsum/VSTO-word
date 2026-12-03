@@ -151,6 +151,7 @@ namespace WordFontConverterAddin.Helper
                 }
 
                 // Hai cột chính xác theo yêu cầu.
+                currentStep = "Thiết lập chiều rộng hai cột";
                 table.Columns[1].Width = col1Width;
                 table.Columns[2].Width = col2Width;
 
@@ -167,6 +168,7 @@ namespace WordFontConverterAddin.Helper
                 // Vertical   = Top
                 // =====================================================
 
+                currentStep = "Căn giữa và căn trên bốn ô tiêu đề";
                 for (int row = 1; row <= 2; row++)
                 {
                     for (int col = 1; col <= 2; col++)
@@ -490,6 +492,13 @@ namespace WordFontConverterAddin.Helper
             }
             catch (Exception ex)
             {
+                // Avoid leaving a half-built title block when a later Word operation fails.
+                if (table != null)
+                {
+                    try { table.Delete(); }
+                    catch { /* Keep the original failure as the primary diagnostic. */ }
+                }
+
                 System.Windows.Forms.MessageBox.Show(
                     "Không thể tạo Tiêu đề.\n\n" +
                     "Công đoạn: " + currentStep + "\n" +

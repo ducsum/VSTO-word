@@ -29,6 +29,8 @@ namespace WordFontConverterAddin.Features.Signatures
             Word.Range tableRange = null;
             Word.Font tableFont = null;
             Word.Cell cell2 = null;
+            Word.Range cellFormattingRange = null;
+            Word.ParagraphFormat cellParagraphFormat = null;
             Word.Range cellRange = null;
             string currentStep = "Khởi tạo";
 
@@ -101,7 +103,9 @@ namespace WordFontConverterAddin.Features.Signatures
 
                 currentStep = "Định dạng ô thứ hai";
                 cell2 = table.Cell(1, 2);
-                cell2.Range.ParagraphFormat.Alignment =
+                cellFormattingRange = cell2.Range;
+                cellParagraphFormat = cellFormattingRange.ParagraphFormat;
+                cellParagraphFormat.Alignment =
                     Word.WdParagraphAlignment.wdAlignParagraphCenter;
                 cell2.VerticalAlignment =
                     Word.WdCellVerticalAlignment.wdCellAlignVerticalTop;
@@ -117,8 +121,9 @@ namespace WordFontConverterAddin.Features.Signatures
                     Word.WdUnderline.wdUnderlineNone;
 
                 // Reuse the second-cell range for alignment and cursor placement.
-                cellRange = cell2.Range.Duplicate;
-                cellRange.ParagraphFormat.Alignment =
+                cellRange = cellFormattingRange.Duplicate;
+                cellParagraphFormat = cellRange.ParagraphFormat;
+                cellParagraphFormat.Alignment =
                     Word.WdParagraphAlignment.wdAlignParagraphCenter;
 
                 // Exclude the end-of-cell marker before collapsing to the input point.
@@ -143,7 +148,9 @@ namespace WordFontConverterAddin.Features.Signatures
             }
             finally
             {
+                ReleaseCom(cellParagraphFormat);
                 ReleaseCom(cellRange);
+                ReleaseCom(cellFormattingRange);
                 ReleaseCom(cell2);
                 ReleaseCom(tableFont);
                 ReleaseCom(tableRange);

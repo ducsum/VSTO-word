@@ -210,11 +210,11 @@ namespace WordFontConverterAddin
                                     ApplyTimes14(shp.TextFrame.TextRange);
                                 }
                             }
-                            catch { /* bỏ qua shape không xử lý được */ }
+                            catch (COMException) { /* Shape không hỗ trợ thao tác định dạng này. */ }
                         }
                     }
                 }
-                catch { /* một số Selection không hỗ trợ ShapeRange -> bỏ qua */ }
+                catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
             }
             finally
             {
@@ -261,11 +261,11 @@ namespace WordFontConverterAddin
                                     ApplyTimes13(shp.TextFrame.TextRange);
                                 }
                             }
-                            catch { /* bỏ qua shape không xử lý được */ }
+                            catch (COMException) { /* Shape không hỗ trợ thao tác định dạng này. */ }
                         }
                     }
                 }
-                catch { /* một số Selection không hỗ trợ ShapeRange -> bỏ qua */ }
+                catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
             }
             finally
             {

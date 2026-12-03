@@ -31,6 +31,7 @@ The NUnit project targets .NET Framework 4.8 and links only pure production code
 
 Current automated coverage:
 - TCVN3-to-Unicode mapping: every mapping pair, mixed text, passthrough Unicode/ASCII, empty input and null input.
+- Measurement conversion: millimeters/centimeters to Word points, zero/negative values, equivalence between 1 cm and 10 mm, and linearity.
 - A performance smoke measurement over 100,000 characters. It asserts output correctness and reports throughput; it is informational, not a flaky machine-dependent pass/fail time threshold.
 
 As pure logic is extracted from UI/Interop helpers, add tests for boundary conditions, malformed inputs, deterministic formatting calculations and regression cases. Keep tests independent from Word COM.

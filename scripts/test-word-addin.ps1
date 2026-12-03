@@ -14,14 +14,14 @@ if (-not (Test-Path $testProject)) {
 }
 
 New-Item -ItemType Directory -Force -Path $resultsDir | Out-Null
-$args = @("test", $testProject, "--configuration", "Release", "--logger", "trx;LogFileName=word-addin-tests.trx", "--results-directory", $resultsDir)
+$dotnetArgs = @("test", $testProject, "--configuration", "Release", "--logger", "trx;LogFileName=word-addin-tests.trx", "--results-directory", $resultsDir)
 
-if ($NoRestore) { $args += "--no-restore" }
-if (-not $IncludePerformance) { $args += @("--filter", "Category!=Performance") }
+if ($NoRestore) { $dotnetArgs += "--no-restore" }
+if (-not $IncludePerformance) { $dotnetArgs += @("--filter", "Category!=Performance") }
 
 Write-Host "Running Word Add-in automated tests..."
 Write-Host "Performance tests included: $IncludePerformance"
-dotnet @args
+dotnet @dotnetArgs
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet test failed with exit code $LASTEXITCODE"
 }

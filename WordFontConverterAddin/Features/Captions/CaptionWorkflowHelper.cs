@@ -193,9 +193,11 @@ namespace WordFontConverterAddin.Features.Captions
                 if (kind == CrossReferenceKind.Cancel)
                     return;
 
-                // Pass the exact item returned by GetCrossReferenceItems.
-                // Word documents that this returned item can be used directly as ReferenceItem.
-                object referenceItem = items.GetValue(lowerBound + selectedIndex);
+                // For caption labels, Word's InsertCrossReference expects the
+                // 1-based ordinal shown in the Cross-reference dialog's "For which" list.
+                // GetCrossReferenceItems supplies the display text for the picker; do not
+                // pass that localized display string back as ReferenceItem.
+                object referenceItem = selectedIndex + 1;
                 object insertAsHyperlink = true;
                 object includePosition = false;
                 object separateNumbers = false;

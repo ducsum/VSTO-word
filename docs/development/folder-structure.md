@@ -5,10 +5,12 @@ Runtime constraint: .NET Framework 4.8 + VSTO; classic non-SDK project with expl
 
 ## 1. Current structural baseline
 
-The project currently keeps VSTO entry points, Ribbon designer files, resources, and most feature helpers under the legacy `Helper/` folder. Two behavior-neutral feature extractions have moved:
+The project currently keeps VSTO entry points, Ribbon designer files, resources, and most feature helpers under the legacy `Helper/` folder. Four behavior-neutral feature extractions have moved:
 
 - `WordFontConverterAddin/Features/Captions/FigureCaptionHelper.cs`
 - `WordFontConverterAddin/Features/ReportStyles/StyleBCTKHelper.cs`
+- `WordFontConverterAddin/Features/DocumentTitle/TieuDeHelper.cs`
+- `WordFontConverterAddin/Features/Signatures/OneRowSignHelper.cs`
 
 For both moves, the namespace, Ribbon import and explicit `.csproj` Compile entry were updated; the legacy source paths were removed. No generated Ribbon or ThisAddIn files were moved. No generated Ribbon or ThisAddIn files were moved.
 
@@ -96,8 +98,8 @@ This is a responsibility map, not a requirement to create empty classes or folde
 |---:|---|---|---|
 | 1 | Captions helper (completed on PR-01 branch) | No generated files; one Ribbon call site | .csproj include, namespace import, reference search, Debug/Release build |
 | 2 | Style BCTK helper -> Features/ReportStyles (completed on PR-01 branch) | One Ribbon call site; no generated files | .csproj Compile entry and Ribbon namespace import updated; Debug/Release build and repeated Word style run still pending |
-| 3 | Title helper -> Features/DocumentTitle | Confirm call sites and dependencies | .csproj, Ribbon call, blank/populated document test |
-| 4 | One Row Sign -> Features/Signatures | Confirm call sites | .csproj, Ribbon call, insertion/cursor regression |
+| 3 | Title helper -> Features/DocumentTitle (completed on PR-01 branch) | One Ribbon call site; no generated files | .csproj Compile entry and Ribbon namespace import updated; Debug/Release build and blank/populated document test pending |
+| 4 | One Row Sign -> Features/Signatures (completed on PR-01 branch) | One Ribbon call site | .csproj Compile entry and Ribbon namespace import updated; Debug/Release build and insertion/cursor regression pending |
 | 5 | Font spacing -> Features/Typography | Confirm call sites | .csproj, Ribbon call, selected/current paragraph regression |
 | 6 | Split Helper.cs by responsibility | Map every method and call site first | Compile after each extracted service; no behavior change |
 | 7 | Ribbon source organization | Only after feature namespaces stabilize | Keep designer/resx pairing; Visual Studio build and Ribbon smoke test |

@@ -21,7 +21,99 @@ namespace WordFontConverterAddin
     {
         private void Ribbon1_Load(object sender, RibbonUIEventArgs e)
         {
+            // Distinct role pictograms for the signatory controls. A 24 px source
+            // gives the regular Ribbon control a fuller, sharper glyph than the
+            // previous generic 16 px signature symbol.
+            btnTP_B8.Image = CreateRoleIcon("department-head");
+            btnKTCN_Tang.Image = CreateRoleIcon("department-head");
+            btnPP_B8.Image = CreateRoleIcon("deputy-department-head");
+            btnKTCN_Hao.Image = CreateRoleIcon("deputy-department-head");
+            btnGiamdoc.Image = CreateRoleIcon("director");
+            btnThoDuc.Image = CreateRoleIcon("deputy-technical");
+            btnKhuatDung.Image = CreateRoleIcon("deputy-production");
+        }
 
+        private static System.Drawing.Bitmap CreateRoleIcon(string role)
+        {
+            const int size = 24;
+            var bitmap = new System.Drawing.Bitmap(size, size);
+            using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+            using (var outline = new System.Drawing.Pen(System.Drawing.Color.FromArgb(32, 54, 75), 1.8f))
+            using (var accent = new System.Drawing.Pen(System.Drawing.Color.FromArgb(8, 127, 140), 2.0f))
+            using (var fill = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(8, 127, 140)))
+            {
+                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                graphics.Clear(System.Drawing.Color.Transparent);
+
+                if (role == "director")
+                {
+                    // Executive office building with a crown.
+                    graphics.DrawRectangle(outline, 5, 8, 14, 13);
+                    graphics.DrawLine(outline, 8, 12, 8, 14);
+                    graphics.DrawLine(outline, 12, 12, 12, 14);
+                    graphics.DrawLine(outline, 16, 12, 16, 14);
+                    graphics.DrawRectangle(accent, 10, 16, 4, 5);
+                    graphics.DrawLine(accent, 5, 5, 8, 2);
+                    graphics.DrawLine(accent, 8, 2, 12, 5);
+                    graphics.DrawLine(accent, 12, 5, 16, 2);
+                    graphics.DrawLine(accent, 16, 2, 19, 5);
+                }
+                else if (role == "deputy-technical")
+                {
+                    // Technical function: gear and central hub.
+                    graphics.DrawEllipse(outline, 5, 5, 14, 14);
+                    graphics.DrawEllipse(accent, 9, 9, 6, 6);
+                    graphics.DrawLine(outline, 12, 2, 12, 5);
+                    graphics.DrawLine(outline, 12, 19, 12, 22);
+                    graphics.DrawLine(outline, 2, 12, 5, 12);
+                    graphics.DrawLine(outline, 19, 12, 22, 12);
+                    graphics.DrawLine(outline, 5, 5, 7, 7);
+                    graphics.DrawLine(outline, 17, 17, 19, 19);
+                    graphics.DrawLine(outline, 17, 7, 19, 5);
+                    graphics.DrawLine(outline, 5, 19, 7, 17);
+                }
+                else if (role == "deputy-production")
+                {
+                    // Production function: factory roof, chimneys and output line.
+                    graphics.DrawLine(outline, 3, 20, 21, 20);
+                    graphics.DrawLine(outline, 4, 20, 4, 12);
+                    graphics.DrawLine(outline, 4, 12, 10, 8);
+                    graphics.DrawLine(outline, 10, 8, 10, 12);
+                    graphics.DrawLine(outline, 10, 12, 16, 8);
+                    graphics.DrawLine(outline, 16, 8, 16, 20);
+                    graphics.DrawRectangle(accent, 17, 3, 3, 9);
+                    graphics.DrawRectangle(outline, 7, 15, 3, 3);
+                    graphics.DrawRectangle(outline, 13, 15, 3, 3);
+                }
+                else if (role == "deputy-department-head")
+                {
+                    // Deputy: document with a smaller secondary marker.
+                    graphics.DrawRectangle(outline, 5, 3, 12, 18);
+                    graphics.DrawLine(accent, 8, 8, 14, 8);
+                    graphics.DrawLine(accent, 8, 11, 14, 11);
+                    graphics.DrawLine(outline, 8, 15, 12, 15);
+                    graphics.DrawEllipse(fill, 14, 14, 8, 8);
+                    graphics.DrawLine(System.Drawing.Pens.White, 18, 16, 18, 20);
+                    graphics.DrawLine(System.Drawing.Pens.White, 16, 18, 20, 18);
+                }
+                else
+                {
+                    // Department head: document with a prominent leadership star.
+                    graphics.DrawRectangle(outline, 5, 5, 14, 16);
+                    graphics.DrawLine(accent, 8, 12, 15, 12);
+                    graphics.DrawLine(accent, 8, 15, 15, 15);
+                    graphics.DrawLine(outline, 8, 18, 13, 18);
+                    var star = new System.Drawing.PointF[] {
+                        new System.Drawing.PointF(17, 1), new System.Drawing.PointF(18, 4),
+                        new System.Drawing.PointF(21, 4), new System.Drawing.PointF(19, 6),
+                        new System.Drawing.PointF(20, 9), new System.Drawing.PointF(17, 7),
+                        new System.Drawing.PointF(14, 9), new System.Drawing.PointF(15, 6),
+                        new System.Drawing.PointF(13, 4), new System.Drawing.PointF(16, 4)
+                    };
+                    graphics.FillPolygon(fill, star);
+                }
+            }
+            return bitmap;
         }
 
         private void btnSetAll_Click(object sender, RibbonControlEventArgs e)

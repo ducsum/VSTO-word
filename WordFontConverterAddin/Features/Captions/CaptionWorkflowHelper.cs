@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Runtime.InteropServices;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -39,6 +38,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Application app = null;
             Word.Document document = null;
             Word.Selection selection = null;
+            Word.Range selectedRange = null;
             Word.Range insertionRange = null;
             Word.TablesOfFigures tablesOfFigures = null;
             Word.TableOfFigures tableOfFigures = null;
@@ -55,7 +55,8 @@ namespace WordFontConverterAddin.Features.Captions
                 }
 
                 selection = app.Selection;
-                insertionRange = selection.Range.Duplicate;
+                selectedRange = selection.Range;
+                insertionRange = selectedRange.Duplicate;
                 insertionRange.Collapse(Word.WdCollapseDirection.wdCollapseStart);
 
                 object caption = labelName;
@@ -103,6 +104,7 @@ namespace WordFontConverterAddin.Features.Captions
                 if (tableOfFigures != null) Marshal.ReleaseComObject(tableOfFigures);
                 if (tablesOfFigures != null) Marshal.ReleaseComObject(tablesOfFigures);
                 if (insertionRange != null) Marshal.ReleaseComObject(insertionRange);
+                if (selectedRange != null) Marshal.ReleaseComObject(selectedRange);
                 if (selection != null) Marshal.ReleaseComObject(selection);
                 if (document != null) Marshal.ReleaseComObject(document);
             }

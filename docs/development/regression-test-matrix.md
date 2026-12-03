@@ -28,6 +28,9 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 | DOC-13 | DPI 100%, 125%, 150%, Word zoom 80%, 100%, 150% | Title | Line placement/length and table layout remain stable |
 | DOC-14 | Repeated feature use in one Word session | All | No progressive slowdown, orphan WINWORD process, or formatting drift |
 
+| DOC-19 | One Row Sign with collapsed cursor and non-empty text selection | One Row Sign | Table remains 1x2, equal-width and borderless; selected text is not deleted; cursor ends in cell 2; formatting remains TNR 13 bold |
+| DOC-20 | Page numbering in a multi-section document with Different First Page | Page Number, Style BCTK | Primary header is centered with PAGE field in TNR 13; each section restarts at 1 and first-page header behavior is preserved; explicitly record interaction with Style BCTK continuous numbering |
+
 ## Required evidence per run
 - Screenshot before/after for layout-sensitive cases.
 - DOCX copy before and after.

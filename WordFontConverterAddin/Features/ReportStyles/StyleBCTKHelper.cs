@@ -641,7 +641,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
             try
             {
                 paragraphFormat = style.ParagraphFormat;
+
+                // Persist all three zero-indent values on the style itself.
+                // In particular, table_normal must not inherit Normal's 12.7 mm indent.
                 paragraphFormat.LeftIndent = 0;
+                paragraphFormat.RightIndent = 0;
                 paragraphFormat.FirstLineIndent = 0;
             }
             finally

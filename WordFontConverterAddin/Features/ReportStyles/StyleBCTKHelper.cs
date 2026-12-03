@@ -249,11 +249,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 }
                 ownedStyles.Clear();
 
-                if (document != null)
-                {
-                    Marshal.ReleaseComObject(document);
-                    document = null;
-                }
+                // ActiveDocument is owned by the Word host. Do not release
+                // its RCW from an add-in helper; other callbacks may share it.
             }
         }
 

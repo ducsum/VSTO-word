@@ -10,9 +10,9 @@ Never apply `Marshal.FinalReleaseComObject` indiscriminately. Word/VSTO may shar
 
 | ID | Classification | Severity | Evidence | Risk | Proposed handling |
 |---|---|---:|---|---|---|
-| COM-001 | Confirmed issue | Medium | `Helper.cs`: `PageNumberHelper.InsertPageNumberTopCenter` | Acquires Section/HeaderFooter/Range/Field through iteration and chained properties without explicit cleanup of locally obtained wrappers. | Track ownership per local acquisition; use narrow try/finally scopes. PR-04 |
-| COM-002 | Confirmed issue | Medium | `Helper.cs`: `PageSetupHelper.SetPageForSection` overloads | Acquires `PageSetup` through Document/Section and does not explicitly release the local wrapper. | Review actual RCW ownership and lifetime; release only if safely owned. PR-04 |
-| COM-003 | Confirmed issue | Medium | `OneRowSignHelper.cs`: `CreateOneRowSign` | Creates Document, Selection, PageSetup, Cell, cursor Range and accesses Columns/Borders/Selection through property chains; finally releases only table, insertRange and cellRange. | Refactor into explicit locals and ownership scopes; include no-document and multi-section cases. PR-04 |
+| COM-001 | Addressed in source; runtime validation pending | Medium | `Helper.cs`: `PageNumberHelper.InsertPageNumberTopCenter` | Refactored to indexed section iteration and explicit local ownership for Sections, Section, HeadersFooters, HeaderFooter, Range, Fields, Field, result Range/Font, PageNumbers and PageSetup. | Verify page numbering, Different First Page, section restart behavior and repeated use in Word Desktop. |
+| COM-002 | Addressed in source; runtime validation pending | Medium | `Helper.cs`: `PageSetupHelper.SetPageForSection` overloads | Both overloads now scope the locally acquired PageSetup wrapper in try/finally; shared Document/Section arguments are not released. | Verify page size, orientation and margins for document and section overloads in Word Desktop. |
+| COM-003 | Addressed in source; runtime validation pending | Medium | `OneRowSignHelper.cs`: `CreateOneRowSign` | Uses explicit local wrappers and finally cleanup for Sections, Section, PageSetup, insertion/table/cell ranges, Table, Columns/Column, Borders, Cell and Font. Shared Application/Document/Selection are deliberately not released. | Verify 1x2 equal-width borderless layout, preserved selected text, cursor in cell 2, no-document and multi-section cases in Word Desktop. |
 | COM-004 | Confirmed issue | Medium | `StyleBCTKHelper.cs`: `ConfigureContinuousPageNumbering` | Some Section/HeadersFooters/PageNumbers locals are released, but HeaderFooter objects returned inline to `ConfigureHeaderFooterPageNumber` are not explicitly tracked by caller. | Capture and dispose locally acquired HeaderFooter wrappers in a controlled helper. PR-04 |
 | COM-005 | Confirmed issue | Medium | `TieuDeHelper.cs`: methods `GetParagraphContent`, `GetParagraphInsertionRange`, `AddUnderlineShape` and main workflow | The helper releases many explicit objects, but returned Range objects transfer ownership to callers; call sites must release on every path. Main workflow includes manually released temporary ranges and early-return/error paths that require review. | Build ownership table and test failure paths; don't infer completeness from raw Release count. PR-04 |
 | COM-006 | Potential issue | Medium | `FontSpacingHelper.cs`: `SetNormalCharacterSpacing` | Releases duplicated Range, but other objects such as Selection and intermediate Font property wrappers are accessed through chained calls. | Determine which RCWs are independently created and worth tracking; avoid releasing Application-owned objects. PR-04 |
@@ -56,3 +56,12 @@ On a Windows test machine with Word Desktop:
 6. Capture HRESULT, operation name and document context for failures.
 
 A single elevated memory sample is not proof of a leak. Compare repeated-cycle trends and ensure Office has had time to release resources.
+## 5. Incremental implementation status
+
+The following COM lifetime changes have been made on the existing PR-01 branch without changing the approved button workflows:
+
+- One Row Sign: made locally acquired Word wrappers explicit and scoped cleanup in finally; retained the 1x2 layout, equal columns, borderless table, TNR 13 bold, insertion at the end of selected text, and cursor placement in cell 2.
+- Page setup: scoped each locally acquired PageSetup wrapper; retained the existing document-level and section-level overloads and their values.
+- Page number: replaced COM collection foreach enumeration with indexed Sections access and explicitly scoped locally acquired header, range, field, font, PageNumbers and PageSetup wrappers. Kept the existing behavior of primary-header replacement, unlinking, Different First Page and restarting each section at 1.
+
+These are source-level ownership improvements only. They are not considered runtime-verified until the owner rebuilds Debug/Release and checks the corresponding Word Desktop scenarios. Shared host Application, Document and Selection objects are intentionally not released by these methods.

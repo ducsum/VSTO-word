@@ -3,6 +3,7 @@ using Microsoft.Office.Tools.Ribbon;
 using Word = Microsoft.Office.Interop.Word;
 using System.Windows.Forms;
 using System;
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -101,11 +102,11 @@ namespace WordFontConverterAddin
                                     ApplyBlackOnWhiteToRange(shp.TextFrame.TextRange);
                                 }
                             }
-                            catch { /* bỏ qua shape không xử lý được */ }
+                            catch (COMException) { /* Shape không hỗ trợ thao tác định dạng này. */ }
                         }
                     }
                 }
-                catch { /* một số Selection không hỗ trợ ShapeRange -> bỏ qua */ }
+                catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
             }
             finally
             {
@@ -131,9 +132,9 @@ namespace WordFontConverterAddin
                 range.Shading.BackgroundPatternColor = Word.WdColor.wdColorAutomatic;
                
             }
-            catch
+            catch (COMException)
             {
-                // Bỏ qua nếu không thể thay đổi (readonly, field, v.v.)
+                // Word có thể từ chối định dạng một Range (ví dụ vùng field hoặc chỉ đọc).
             }
         }
 
@@ -148,9 +149,9 @@ namespace WordFontConverterAddin
                 range.Font.Name = "Times New Roman";
                 range.Font.Size = 14;
             }
-            catch
+            catch (COMException)
             {
-                // Bỏ qua nếu không thể thay đổi (readonly, field, v.v.)
+                // Word có thể từ chối định dạng một Range (ví dụ vùng field hoặc chỉ đọc).
             }
         }
 
@@ -165,9 +166,9 @@ namespace WordFontConverterAddin
                 range.Font.Name = "Times New Roman";
                 range.Font.Size = 13;
             }
-            catch
+            catch (COMException)
             {
-                // Bỏ qua nếu không thể thay đổi (readonly, field, v.v.)
+                // Word có thể từ chối định dạng một Range (ví dụ vùng field hoặc chỉ đọc).
             }
         }
 
@@ -270,7 +271,6 @@ namespace WordFontConverterAddin
             {
                 app.ScreenUpdating = prevScreenUpdating;
                 Cursor.Current = prevCursor;
-                Console.WriteLine("Đình Đức");
             }
         }
 

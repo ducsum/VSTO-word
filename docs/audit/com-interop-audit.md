@@ -60,7 +60,7 @@ A single elevated memory sample is not proof of a leak. Compare repeated-cycle t
 
 The following COM lifetime changes have been made on the existing PR-01 branch without changing the approved button workflows:
 
-- One Row Sign: made locally acquired Word wrappers explicit and scoped cleanup in finally; retained the 1x2 layout, equal columns, borderless table, TNR 13 bold, insertion at the end of selected text, and cursor placement in cell 2.
+- One Row Sign: made locally acquired Word wrappers explicit and scoped cleanup in finally; retained the 1x2 layout, equal columns, borderless table, TNR 13 bold, insertion at the end of selected text, and cursor placement in cell 2. A follow-up pass also captures the second-cell formatting Range and ParagraphFormat wrappers explicitly, removing inline COM property-chain acquisitions; these wrappers are released in the same finally cleanup.
 - Page setup: scoped each locally acquired PageSetup wrapper; retained the existing document-level and section-level overloads and their values.
 - Page number: replaced COM collection foreach enumeration with indexed Sections access and explicitly scoped locally acquired header, range, field, font, PageNumbers and PageSetup wrappers. Kept the existing behavior of primary-header replacement, unlinking, Different First Page and restarting each section at 1.
 

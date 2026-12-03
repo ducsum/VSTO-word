@@ -108,7 +108,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                             Word.WdCollapseDirection.wdCollapseEnd);
                     }
 
+                    // Release the first locally-acquired Range before obtaining
+                    // the refreshed selection range. Clear the variable immediately:
+                    // if Selection.Range throws, the outer finally must not release
+                    // the same RCW a second time.
                     Marshal.ReleaseComObject(currentSelectionRange);
+                    currentSelectionRange = null;
                     currentSelectionRange = selection.Range;
 
                     // Range tại vị trí hiện tại (không chèn dấu Enter thừa)
@@ -185,24 +190,34 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                             Marshal.ReleaseComObject(tableRange);
                     }
 
-                    // Hai cột chính xác theo yêu cầu.
+                    // Set widths through the cells rather than Table.Columns.
+                    // Word can report a mixed-width Columns collection when a new
+                    // table is inserted immediately after/adjacent to an existing
+                    // table with merged or non-uniform cells. Accessing table.Columns
+                    // then throws even though the new 2x2 table itself is valid.
+                    // Cell.SetWidth works at the cell level and avoids that collection.
                     currentStep = "Thiết lập chiều rộng hai cột";
-                    Word.Columns columns = null;
-                    Word.Column firstColumn = null;
-                    Word.Column secondColumn = null;
-                    try
+                    for (int rowIndex = 1; rowIndex <= 2; rowIndex++)
                     {
-                        columns = table.Columns;
-                        firstColumn = columns[1];
-                        secondColumn = columns[2];
-                        firstColumn.Width = col1Width;
-                        secondColumn.Width = col2Width;
-                    }
-                    finally
-                    {
-                        if (secondColumn != null) Marshal.ReleaseComObject(secondColumn);
-                        if (firstColumn != null) Marshal.ReleaseComObject(firstColumn);
-                        if (columns != null) Marshal.ReleaseComObject(columns);
+                        Word.Cell firstCell = null;
+                        Word.Cell secondCell = null;
+                        try
+                        {
+                            firstCell = table.Cell(rowIndex, 1);
+                            secondCell = table.Cell(rowIndex, 2);
+
+                            firstCell.SetWidth(
+                                col1Width,
+                                Word.WdRulerStyle.wdAdjustNone);
+                            secondCell.SetWidth(
+                                col2Width,
+                                Word.WdRulerStyle.wdAdjustNone);
+                        }
+                        finally
+                        {
+                            if (secondCell != null) Marshal.ReleaseComObject(secondCell);
+                            if (firstCell != null) Marshal.ReleaseComObject(firstCell);
+                        }
                     }
 
                     // =====================================================

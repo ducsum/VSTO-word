@@ -151,12 +151,24 @@ namespace WordFontConverterAddin
                         }
                         finally
                         {
-                            if (shapeTextRange != null)
-                                Marshal.ReleaseComObject(shapeTextRange);
-                            if (textFrame != null)
-                                Marshal.ReleaseComObject(textFrame);
-                            if (shape != null)
-                                Marshal.ReleaseComObject(shape);
+                            try
+                            {
+                                if (shapeTextRange != null)
+                                    Marshal.ReleaseComObject(shapeTextRange);
+                            }
+                            finally
+                            {
+                                try
+                                {
+                                    if (textFrame != null)
+                                        Marshal.ReleaseComObject(textFrame);
+                                }
+                                finally
+                                {
+                                    if (shape != null)
+                                        Marshal.ReleaseComObject(shape);
+                                }
+                            }
                         }
                     }
                 }
@@ -171,16 +183,33 @@ namespace WordFontConverterAddin
             }
             finally
             {
-                if (applicationStateChanged)
+                try
                 {
-                    app.ScreenUpdating = previousScreenUpdating;
-                    Cursor.Current = previousCursor;
+                    if (applicationStateChanged)
+                    {
+                        try
+                        {
+                            app.ScreenUpdating = previousScreenUpdating;
+                        }
+                        finally
+                        {
+                            Cursor.Current = previousCursor;
+                        }
+                    }
                 }
-
-                if (selectedShapes != null)
-                    Marshal.ReleaseComObject(selectedShapes);
-                if (selectionRange != null)
-                    Marshal.ReleaseComObject(selectionRange);
+                finally
+                {
+                    try
+                    {
+                        if (selectedShapes != null)
+                            Marshal.ReleaseComObject(selectedShapes);
+                    }
+                    finally
+                    {
+                        if (selectionRange != null)
+                            Marshal.ReleaseComObject(selectionRange);
+                    }
+                }
             }
         }
 

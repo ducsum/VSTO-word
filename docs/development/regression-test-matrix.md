@@ -25,8 +25,9 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 | DOC-18 | Delete or move a caption target, then update fields and follow cross-reference | Captions, lists, cross-references | Caption numbering/list entries/page numbers refresh; references remain field-based and navigate to the target or show an explicit broken-reference state |
 | DOC-11 | Multiple sections, different first page, linked headers/footers | Page numbering, Style BCTK | Explicitly verified numbering policy; no silent policy override |
 | DOC-12 | Protected/read-only document | All modifying features | Clear actionable error; no partial destructive modification |
-| DOC-13 | DPI 100%, 125%, 150%, Word zoom 80%, 100%, 150% | Title | Line placement/length and table layout remain stable |
-| DOC-14 | Repeated feature use in one Word session | All | No progressive slowdown, orphan WINWORD process, or formatting drift |
+| DOC-21 | DPI 100%, 125%, 150%, Word zoom 80%, 100%, 150% | Title | Line placement/length and table layout remain stable |
+| DOC-22 | Repeated feature use in one Word session | All | No progressive slowdown, orphan WINWORD process, or formatting drift |
+| DOC-23 | Underline Shape creation/positioning failure during title generation | Title | Actionable error identifies the underline operation; any partial Shape is removed; incomplete title table is rolled back; no false success message appears |
 
 | DOC-19 | One Row Sign with collapsed cursor and non-empty text selection | One Row Sign | Table remains 1x2, equal-width and borderless; selected text is not deleted; cursor ends in cell 2; formatting remains TNR 13 bold |
 | DOC-20 | Page numbering in a multi-section document with Different First Page | Page Number, Style BCTK | Primary header is centered with PAGE field in TNR 13; each section restarts at 1 and first-page header behavior is preserved; explicitly record interaction with Style BCTK continuous numbering |

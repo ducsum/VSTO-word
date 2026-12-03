@@ -106,33 +106,26 @@ namespace WordFontConverterAddin.Helper
         }
 
         public static void InsertTwoLineSignature(
-    Word.Range rng,
-    string title = "Trưởng phòng",
-    string name = "Đặng Văn Tăng",
-    string fontName = "Times New Roman",
-    float fontSize = 14f,
-    bool bold = true,
-    bool italic = false,
-    Word.WdParagraphAlignment alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter
-)
+            Word.Range rng,
+            string title = "Trưởng phòng",
+            string name = "Đặng Văn Tăng",
+            string fontName = "Times New Roman",
+            float titleFontSize = 13f,
+            float nameFontSize = 14f,
+            bool bold = true,
+            bool italic = false,
+            Word.WdParagraphAlignment alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter)
         {
             if (rng == null)
                 throw new ArgumentNullException(nameof(rng));
 
-            // Preserve the established layout: title, five blank paragraphs, name.
-            string fullText =
-                title + "\r\n" +
-                "\r\n" +
-                "\r\n" +
-                "\r\n" +
-                "\r\n" +
-                "\r\n" +
-                name;
+            // Preserve the approved layout: title, five blank paragraphs, name.
+            string fullText = title + "\r\n\r\n\r\n\r\n\r\n\r\n" + name;
 
-            // Work on a private collapsed range so a selected text span is never
-            // replaced. The signature is inserted once, at the selection end.
             Word.Range insertionRange = null;
             Word.Range insertedRange = null;
+            Word.Range titleRange = null;
+            Word.Range nameRange = null;
 
             try
             {
@@ -142,18 +135,12 @@ namespace WordFontConverterAddin.Helper
                 int insertionStart = insertionRange.Start;
                 insertionRange.InsertAfter(fullText);
 
-                // Build an exact range over only the newly inserted content.
                 insertedRange = insertionRange.Duplicate;
                 insertedRange.SetRange(insertionStart, insertionStart + fullText.Length);
 
-                // Apply formatting to the inserted text only. This prevents the
-                // preceding paragraph/cell's mixed formatting from leaking into
-                // different parts of the same signature.
+                // Shared paragraph layout; character formatting is deliberately
+                // applied by segment because title and signatory name can differ.
                 insertedRange.Font.Name = fontName;
-                insertedRange.Font.Size = fontSize;
-                insertedRange.Font.Bold = bold ? 1 : 0;
-                insertedRange.Font.Italic = italic ? 1 : 0;
-
                 insertedRange.ParagraphFormat.Alignment = alignment;
                 insertedRange.ParagraphFormat.LineSpacingRule =
                     Word.WdLineSpacing.wdLineSpaceSingle;
@@ -161,16 +148,42 @@ namespace WordFontConverterAddin.Helper
                 insertedRange.ParagraphFormat.SpaceAfter = 1f;
                 insertedRange.ParagraphFormat.SpaceBeforeAuto = 0;
                 insertedRange.ParagraphFormat.SpaceAfterAuto = 0;
+
+                int titleLength = title == null ? 0 : title.Length;
+                int nameStart = titleLength + 6; // six paragraph marks = five blank paragraphs
+
+                if (titleLength > 0)
+                {
+                    titleRange = insertedRange.Duplicate;
+                    titleRange.SetRange(insertionStart, insertionStart + titleLength);
+                    titleRange.Font.Name = fontName;
+                    titleRange.Font.Size = titleFontSize;
+                    titleRange.Font.Bold = bold ? 1 : 0;
+                    titleRange.Font.Italic = italic ? 1 : 0;
+                }
+
+                if (!string.IsNullOrEmpty(name))
+                {
+                    nameRange = insertedRange.Duplicate;
+                    nameRange.SetRange(insertionStart + nameStart,
+                        insertionStart + nameStart + name.Length);
+                    nameRange.Font.Name = fontName;
+                    nameRange.Font.Size = nameFontSize;
+                    nameRange.Font.Bold = bold ? 1 : 0;
+                    nameRange.Font.Italic = italic ? 1 : 0;
+                }
             }
             finally
             {
+                if (nameRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(nameRange);
+                if (titleRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(titleRange);
                 if (insertedRange != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(insertedRange);
-
                 if (insertionRange != null)
                     System.Runtime.InteropServices.Marshal.ReleaseComObject(insertionRange);
             }
-
         }
 
 

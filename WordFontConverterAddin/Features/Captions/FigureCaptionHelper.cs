@@ -27,6 +27,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Paragraph captionParagraph = null;
             Word.Range sourceCaptionRange = null;
             Word.Fields captionFields = null;
+            Word.Style captionStyle = null;
             string currentStep = "Khởi tạo";
             try
             {
@@ -56,13 +57,20 @@ namespace WordFontConverterAddin.Features.Captions
                 captionLabel = GetOrCreateCaptionLabel(app, labelName);
                 captionLabel.NumberStyle =
                     Word.WdCaptionNumberStyle.wdCaptionNumberStyleArabic;
-                captionLabel.IncludeChapterNumber = true;
-                captionLabel.ChapterStyleLevel = 1;
                 captionLabel.Separator = Word.WdSeparatorType.wdSeparatorPeriod;
                 captionLabel.Position = position;
 
                 currentStep = "Xác định vị trí chèn";
                 selection = app.Selection;
+
+                // Word's chapter prefix is a STYLEREF to Heading 1.
+                // Disable it when no Heading 1 precedes this caption, otherwise
+                // Word displays "Error! No text of specified style in document."
+                bool hasPrecedingHeading1 =
+                    HasPrecedingHeading1(document, selection.Range.Start);
+                captionLabel.IncludeChapterNumber = hasPrecedingHeading1;
+                if (hasPrecedingHeading1)
+                    captionLabel.ChapterStyleLevel = 1;
 
                 // InsertCaption uses Word's native SEQ/STYLEREF fields.
                 // This keeps numbering updateable when captions or chapters move.
@@ -88,7 +96,8 @@ namespace WordFontConverterAddin.Features.Captions
                 captionParagraph = captionParagraphs[1];
                 sourceCaptionRange = captionParagraph.Range;
                 captionRange = sourceCaptionRange.Duplicate;
-                object styleObject = styleName;
+                captionStyle = GetOrCreateCaptionParagraphStyle(document, styleName);
+                object styleObject = captionStyle;
                 captionRange.set_Style(ref styleObject);
 
                 currentStep = "Cập nhật trường số thứ tự";
@@ -120,6 +129,8 @@ namespace WordFontConverterAddin.Features.Captions
             {
                 if (captionFields != null)
                     Marshal.ReleaseComObject(captionFields);
+                if (captionStyle != null)
+                    Marshal.ReleaseComObject(captionStyle);
                 if (captionRange != null)
                     Marshal.ReleaseComObject(captionRange);
                 if (sourceCaptionRange != null)
@@ -134,6 +145,110 @@ namespace WordFontConverterAddin.Features.Captions
                     Marshal.ReleaseComObject(selection);
                 if (document != null)
                     Marshal.ReleaseComObject(document);
+            }
+        }
+
+
+        private static Word.Style GetOrCreateCaptionParagraphStyle(
+            Word.Document document,
+            string styleName)
+        {
+            Word.Styles styles = null;
+            try
+            {
+                styles = document.Styles;
+                for (int i = 1; i <= styles.Count; i++)
+                {
+                    Word.Style candidate = null;
+                    try
+                    {
+                        candidate = styles[i];
+                        if (string.Equals(candidate.NameLocal, styleName,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            Word.Style result = candidate;
+                            candidate = null;
+                            return result;
+                        }
+                    }
+                    finally
+                    {
+                        if (candidate != null)
+                            Marshal.ReleaseComObject(candidate);
+                    }
+                }
+
+                Word.Style created = styles.Add(
+                    Name: styleName,
+                    Type: Word.WdStyleType.wdStyleTypeParagraph);
+                try
+                {
+                    created.BaseStyle = Word.WdBuiltinStyle.wdStyleCaption;
+                    return created;
+                }
+                catch
+                {
+                    Marshal.ReleaseComObject(created);
+                    throw;
+                }
+            }
+            finally
+            {
+                if (styles != null)
+                    Marshal.ReleaseComObject(styles);
+            }
+        }
+
+        private static bool HasPrecedingHeading1(
+            Word.Document document,
+            int insertionPosition)
+        {
+            Word.Paragraphs paragraphs = null;
+            Word.Style heading1Style = null;
+            try
+            {
+                heading1Style = document.Styles[
+                    Word.WdBuiltinStyle.wdStyleHeading1];
+                string heading1Name = heading1Style.NameLocal;
+                paragraphs = document.Paragraphs;
+
+                for (int i = 1; i <= paragraphs.Count; i++)
+                {
+                    Word.Paragraph paragraph = null;
+                    Word.Range range = null;
+                    Word.Style paragraphStyle = null;
+                    try
+                    {
+                        paragraph = paragraphs[i];
+                        range = paragraph.Range;
+                        if (range.Start >= insertionPosition)
+                            break;
+
+                        object styleObject = range.get_Style();
+                        paragraphStyle = styleObject as Word.Style;
+                        if (paragraphStyle != null &&
+                            string.Equals(paragraphStyle.NameLocal, heading1Name,
+                                StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                    finally
+                    {
+                        if (paragraphStyle != null)
+                            Marshal.ReleaseComObject(paragraphStyle);
+                        if (range != null)
+                            Marshal.ReleaseComObject(range);
+                        if (paragraph != null)
+                            Marshal.ReleaseComObject(paragraph);
+                    }
+                }
+                return false;
+            }
+            finally
+            {
+                if (paragraphs != null)
+                    Marshal.ReleaseComObject(paragraphs);
+                if (heading1Style != null)
+                    Marshal.ReleaseComObject(heading1Style);
             }
         }
 

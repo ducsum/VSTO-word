@@ -116,13 +116,43 @@ namespace WordFontConverterAddin.Helper
             Word.Application app,
             string labelName)
         {
+            Word.CaptionLabels labels = null;
             try
             {
-                return app.CaptionLabels[labelName];
+                labels = app.CaptionLabels;
+
+                // Inspect the collection instead of treating every COM exception
+                // as "label not found". Permission or automation failures must
+                // propagate to the caller unchanged.
+                for (int i = 1; i <= labels.Count; i++)
+                {
+                    Word.CaptionLabel candidate = null;
+                    try
+                    {
+                        candidate = labels[i];
+                        if (string.Equals(
+                            candidate.Name,
+                            labelName,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            Word.CaptionLabel result = candidate;
+                            candidate = null; // transfer ownership to caller
+                            return result;
+                        }
+                    }
+                    finally
+                    {
+                        if (candidate != null)
+                            Marshal.ReleaseComObject(candidate);
+                    }
+                }
+
+                return labels.Add(labelName);
             }
-            catch
+            finally
             {
-                return app.CaptionLabels.Add(labelName);
+                if (labels != null)
+                    Marshal.ReleaseComObject(labels);
             }
         }
 

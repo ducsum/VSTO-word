@@ -188,7 +188,7 @@
             // 
             this.btnSpace1.Label = "Dãn dòng 1";
             this.btnSpace1.Name = "btnSpace1";
-            this.btnSpace1.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnSpace1.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnSpace1.Image = ((System.Drawing.Image)(resources.GetObject("btnSpace1.Image")));
             this.btnSpace1.ShowImage = true;
             this.btnSpace1.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnSpace1_Click);
@@ -197,7 +197,7 @@
             // 
             this.btnSpacing1_15.Label = "Dãn dòng 1,15";
             this.btnSpacing1_15.Name = "btnSpacing1_15";
-            this.btnSpacing1_15.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnSpacing1_15.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnSpacing1_15.Image = ((System.Drawing.Image)(resources.GetObject("btnSpacing1_15.Image")));
             this.btnSpacing1_15.ShowImage = true;
             this.btnSpacing1_15.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnSpacing1_15_Click);
@@ -206,7 +206,7 @@
             // 
             this.btnSpacingUser.Label = "Dãn dòng nhập vào (đuôi)";
             this.btnSpacingUser.Name = "btnSpacingUser";
-            this.btnSpacingUser.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnSpacingUser.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnSpacingUser.Image = ((System.Drawing.Image)(resources.GetObject("btnSpacingUser.Image")));
             this.btnSpacingUser.ShowImage = true;
             this.btnSpacingUser.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnSpacingUser_Click);
@@ -215,7 +215,7 @@
             // 
             this.btnL0_R0.Label = "Trái 0 Phải 0";
             this.btnL0_R0.Name = "btnL0_R0";
-            this.btnL0_R0.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnL0_R0.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnL0_R0.Image = ((System.Drawing.Image)(resources.GetObject("btnL0_R0.Image")));
             this.btnL0_R0.ShowImage = true;
             this.btnL0_R0.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnL0_R0_Click);
@@ -224,7 +224,7 @@
             // 
             this.btnL10_R0.Label = "Trái 12,7 Phải 0";
             this.btnL10_R0.Name = "btnL10_R0";
-            this.btnL10_R0.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnL10_R0.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnL10_R0.Image = ((System.Drawing.Image)(resources.GetObject("btnL10_R0.Image")));
             this.btnL10_R0.ShowImage = true;
             this.btnL10_R0.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnL10_R0_Click);
@@ -233,7 +233,7 @@
             // 
             this.btnHN_DMY.Label = "HN, ngày tháng năm";
             this.btnHN_DMY.Name = "btnHN_DMY";
-            this.btnHN_DMY.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnHN_DMY.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnHN_DMY.Image = ((System.Drawing.Image)(resources.GetObject("btnHN_DMY.Image")));
             this.btnHN_DMY.ShowImage = true;
             this.btnHN_DMY.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnHN_DMY_Click);
@@ -242,7 +242,7 @@
             // 
             this.btnDMY.Label = "Ngày tháng năm";
             this.btnDMY.Name = "btnDMY";
-            this.btnDMY.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnDMY.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnDMY.Image = ((System.Drawing.Image)(resources.GetObject("btnDMY.Image")));
             this.btnDMY.ShowImage = true;
             this.btnDMY.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnDMY_Click);
@@ -251,7 +251,7 @@
             // 
             this.btnshort_DMY.Label = "DD/MM/YYYY";
             this.btnshort_DMY.Name = "btnshort_DMY";
-            this.btnshort_DMY.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnshort_DMY.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnshort_DMY.Image = ((System.Drawing.Image)(resources.GetObject("btnshort_DMY.Image")));
             this.btnshort_DMY.ShowImage = true;
             this.btnshort_DMY.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnshort_DMY_Click);
@@ -260,7 +260,7 @@
             // 
             this.btnTP_B8.Label = "Anh Tăng (TP)";
             this.btnTP_B8.Name = "btnTP_B8";
-            this.btnTP_B8.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnTP_B8.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnTP_B8.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnTP_B8.ShowImage = true;
             this.btnTP_B8.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnTP_B8_Click);
@@ -269,7 +269,7 @@
             // 
             this.btnPP_B8.Label = "Anh Hào (PP)";
             this.btnPP_B8.Name = "btnPP_B8";
-            this.btnPP_B8.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnPP_B8.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnPP_B8.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnPP_B8.ShowImage = true;
             this.btnPP_B8.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnPP_B8_Click);
@@ -278,7 +278,7 @@
             // 
             this.btnKTCN_Tang.Label = "Anh Tăng (KTCN)";
             this.btnKTCN_Tang.Name = "btnKTCN_Tang";
-            this.btnKTCN_Tang.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnKTCN_Tang.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnKTCN_Tang.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnKTCN_Tang.ShowImage = true;
             this.btnKTCN_Tang.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnKTCN_Tang_Click);
@@ -287,7 +287,7 @@
             // 
             this.btnKTCN_Hao.Label = "Anh Hào (KTCN)";
             this.btnKTCN_Hao.Name = "btnKTCN_Hao";
-            this.btnKTCN_Hao.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnKTCN_Hao.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnKTCN_Hao.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnKTCN_Hao.ShowImage = true;
             this.btnKTCN_Hao.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnKTCN_Hao_Click);
@@ -296,7 +296,7 @@
             // 
             this.btnGiamdoc.Label = "Giám đốc";
             this.btnGiamdoc.Name = "btnGiamdoc";
-            this.btnGiamdoc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnGiamdoc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnGiamdoc.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnGiamdoc.ShowImage = true;
             this.btnGiamdoc.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnGiamdoc_Click);
@@ -305,7 +305,7 @@
             // 
             this.btnThoDuc.Label = "TT Đức";
             this.btnThoDuc.Name = "btnThoDuc";
-            this.btnThoDuc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnThoDuc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnThoDuc.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnThoDuc.ShowImage = true;
             this.btnThoDuc.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnThoDuc_Click);
@@ -314,7 +314,7 @@
             // 
             this.btnKhuatDung.Label = "TT K. Dũng";
             this.btnKhuatDung.Name = "btnKhuatDung";
-            this.btnKhuatDung.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnKhuatDung.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnKhuatDung.Image = ((System.Drawing.Image)(resources.GetObject("signature.Image")));
             this.btnKhuatDung.ShowImage = true;
             this.btnKhuatDung.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnKhuatDung_Click);
@@ -323,7 +323,7 @@
             // 
             this.btnLayout.Label = "A4 đứng";
             this.btnLayout.Name = "btnLayout";
-            this.btnLayout.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnLayout.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnLayout.Image = ((System.Drawing.Image)(resources.GetObject("btnLayout.Image")));
             this.btnLayout.ShowImage = true;
             this.btnLayout.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnLayout_Click);
@@ -332,7 +332,7 @@
             // 
             this.btnPageNumber.Label = "Số trang";
             this.btnPageNumber.Name = "btnPageNumber";
-            this.btnPageNumber.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnPageNumber.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnPageNumber.Image = ((System.Drawing.Image)(resources.GetObject("btnPageNumber.Image")));
             this.btnPageNumber.ShowImage = true;
             this.btnPageNumber.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnPageNumber_Click);
@@ -341,7 +341,7 @@
             // 
             this.btnA4ngang.Label = "A4 ngang";
             this.btnA4ngang.Name = "btnA4ngang";
-            this.btnA4ngang.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnA4ngang.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnA4ngang.Image = ((System.Drawing.Image)(resources.GetObject("btnA4ngang.Image")));
             this.btnA4ngang.ShowImage = true;
             this.btnA4ngang.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnA4ngang_Click);
@@ -350,7 +350,7 @@
             // 
             this.btnSetAll.Label = "Set All";
             this.btnSetAll.Name = "btnSetAll";
-            this.btnSetAll.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnSetAll.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnSetAll.Image = ((System.Drawing.Image)(resources.GetObject("btnSetAll.Image")));
             this.btnSetAll.ShowImage = true;
             this.btnSetAll.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnSetAll_Click);
@@ -359,7 +359,7 @@
             // 
             this.btnOneRowSign.Label = "tbl 1 row";
             this.btnOneRowSign.Name = "btnOneRowSign";
-            this.btnOneRowSign.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnOneRowSign.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnOneRowSign.Image = ((System.Drawing.Image)(resources.GetObject("btnOneRowSign.Image")));
             this.btnOneRowSign.ShowImage = true;
             this.btnOneRowSign.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnOneRowSign_Click);
@@ -368,7 +368,7 @@
             // 
             this.btnNormal.Label = "Normal";
             this.btnNormal.Name = "btnNormal";
-            this.btnNormal.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnNormal.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnNormal.Image = ((System.Drawing.Image)(resources.GetObject("btnNormal.Image")));
             this.btnNormal.ShowImage = true;
             this.btnNormal.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnNormal_Click);
@@ -377,7 +377,7 @@
             // 
             this.btnTieuDe.Label = "Tiêu đề";
             this.btnTieuDe.Name = "btnTieuDe";
-            this.btnTieuDe.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnTieuDe.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnTieuDe.Image = ((System.Drawing.Image)(resources.GetObject("btnTieuDe.Image")));
             this.btnTieuDe.ShowImage = true;
             this.btnTieuDe.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnTieuDe_Click);
@@ -386,7 +386,7 @@
             // 
             this.btnStyleBCTK.Label = "StyleBCTK";
             this.btnStyleBCTK.Name = "btnStyleBCTK";
-            this.btnStyleBCTK.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnStyleBCTK.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnStyleBCTK.Image = ((System.Drawing.Image)(resources.GetObject("btnStyleBCTK.Image")));
             this.btnStyleBCTK.ShowImage = true;
             this.btnStyleBCTK.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnStyleBCTK_Click);
@@ -395,14 +395,14 @@
             // 
             this.btnSetFirgure.Label = "Cài firgure";
             this.btnSetFirgure.Name = "btnSetFirgure";
-            this.btnSetFirgure.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnSetFirgure.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnSetFirgure.Image = ((System.Drawing.Image)(resources.GetObject("btnSetFirgure.Image")));
             this.btnSetFirgure.ShowImage = true;
             this.btnSetFirgure.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnSetFirgure_Click);
             // 
             // btnCreateToc
             // 
-            this.btnCreateToc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeNormal;
+            this.btnCreateToc.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
             this.btnCreateToc.Image = ((System.Drawing.Image)(resources.GetObject("btnCreateToc.Image")));
             this.btnCreateToc.Label = "Tạo / cập nhật";
             this.btnCreateToc.Name = "btnCreateToc";

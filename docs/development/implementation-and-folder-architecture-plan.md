@@ -118,6 +118,7 @@ This is a target, not a demand to create empty abstractions. Create a service on
 
 ## 4. Work already applied on the branch
 
+- Folder restructuring has started in parallel with code work: `FigureCaptionHelper.cs` moved from `Helper/` to `Features/Captions/`; its namespace, Ribbon import and explicit project Compile entry were updated together. The Ribbon designer/generated files were not moved. See `folder-structure.md` for migration order and future development plan.
 - Signature insertion writes once and formats title and name through separate ranges; defaults are title 13 pt and name 14 pt. The five blank paragraphs are preserved.
 - One Row Sign removes redundant per-border and repeated font-formatting COM calls while retaining the same table dimensions, appearance, and cursor destination.
 - TieuDeHelper now reports the operation stage when an exception escapes, no longer silently suppresses COM failures while creating the two anchored underline Shapes, and attempts to delete the newly created table if a later operation fails so the document is not left with a partial title block. The Shape technique and its positioning logic are intentionally retained.
@@ -134,6 +135,12 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Each implementation commit lists files, rationale, risk, tests performed/pending, and owner-side test steps.
 
 ## 6. Later enhancements (tracked, not required now)
+- Versioned official-document `.dotx` template with page setup, semantic styles, numbering, headers/footers, page-number policy, caption labels and TOC defaults.
+- Document preflight/inspector for heading hierarchy, paragraphs without semantic styles, stale fields, broken references and inconsistent captions.
+- Caption manager for List of Figures/Tables regeneration and cross-reference audit.
+- Configurable profiles for different official-document standards.
+- Office.js companion feasibility study for portable features only; no assumption of parity for complex VSTO layout/numbering.
+- Release packaging, update/uninstall validation, versioning, diagnostics export and owner-approved signing procedure.
 - One-click official-document template (.dotx) with styles, headers, page numbering, TOC and caption labels.
 - Document inspector for paragraphs without semantic styles, heading-level gaps, broken fields, and inconsistent caption numbering.
 - Dedicated Navigation/TOC panel or Ribbon group for long documents.

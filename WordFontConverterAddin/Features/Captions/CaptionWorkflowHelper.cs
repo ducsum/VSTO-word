@@ -230,31 +230,59 @@ namespace WordFontConverterAddin.Features.Captions
         }
 
         /// <summary>
-        /// Applies the document's TOC 1 paragraph style to generated caption lists
-        /// when a real table of contents exists; otherwise follows the Normal style.
-        /// This keeps List of Figures/Tables visually consistent with the document.
+        /// Copies character/font formatting from TOC 1 (when a TOC exists), or
+        /// Normal otherwise. Deliberately does not apply the source paragraph
+        /// style: Word's generated TOF paragraph tabs, dot leaders and page-number
+        /// alignment must remain intact.
         /// </summary>
         private static void ApplyCaptionListStyle(
             Word.Document document,
             Word.Range listRange)
         {
             Word.TablesOfContents tablesOfContents = null;
-            Word.Style listStyle = null;
+            Word.Style sourceStyle = null;
+            Word.Font sourceFont = null;
+            Word.Font targetFont = null;
             try
             {
                 tablesOfContents = document.TablesOfContents;
-                Word.WdBuiltinStyle styleToApply =
+                Word.WdBuiltinStyle styleToRead =
                     tablesOfContents.Count > 0
                         ? Word.WdBuiltinStyle.wdStyleTOC1
                         : Word.WdBuiltinStyle.wdStyleNormal;
 
-                listStyle = document.Styles[styleToApply];
-                object styleObject = listStyle;
-                listRange.set_Style(ref styleObject);
+                sourceStyle = document.Styles[styleToRead];
+                sourceFont = sourceStyle.Font;
+                targetFont = listRange.Font;
+
+                // Copy character formatting only. Do not assign listRange.Style
+                // or ParagraphFormat, which would overwrite native TOF layout.
+                targetFont.Name = sourceFont.Name;
+                targetFont.Size = sourceFont.Size;
+                targetFont.Bold = sourceFont.Bold;
+                targetFont.Italic = sourceFont.Italic;
+                targetFont.Underline = sourceFont.Underline;
+                targetFont.Color = sourceFont.Color;
+                targetFont.AllCaps = sourceFont.AllCaps;
+                targetFont.SmallCaps = sourceFont.SmallCaps;
+                targetFont.StrikeThrough = sourceFont.StrikeThrough;
+                targetFont.DoubleStrikeThrough = sourceFont.DoubleStrikeThrough;
+                targetFont.Superscript = sourceFont.Superscript;
+                targetFont.Subscript = sourceFont.Subscript;
+                targetFont.Scaling = sourceFont.Scaling;
+                targetFont.Spacing = sourceFont.Spacing;
+                targetFont.Position = sourceFont.Position;
+                targetFont.Kerning = sourceFont.Kerning;
+                targetFont.Emboss = sourceFont.Emboss;
+                targetFont.Engrave = sourceFont.Engrave;
+                targetFont.Shadow = sourceFont.Shadow;
+                targetFont.Outline = sourceFont.Outline;
             }
             finally
             {
-                if (listStyle != null) Marshal.ReleaseComObject(listStyle);
+                if (targetFont != null) Marshal.ReleaseComObject(targetFont);
+                if (sourceFont != null) Marshal.ReleaseComObject(sourceFont);
+                if (sourceStyle != null) Marshal.ReleaseComObject(sourceStyle);
                 if (tablesOfContents != null) Marshal.ReleaseComObject(tablesOfContents);
             }
         }

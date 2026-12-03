@@ -240,10 +240,12 @@ namespace WordFontConverterAddin.Features.Captions
             int insertionPosition)
         {
             Word.Paragraphs paragraphs = null;
+            Word.Styles styles = null;
             Word.Style heading1Style = null;
             try
             {
-                heading1Style = document.Styles[
+                styles = document.Styles;
+                heading1Style = styles[
                     Word.WdBuiltinStyle.wdStyleHeading1];
                 string heading1Name = heading1Style.NameLocal;
                 paragraphs = document.Paragraphs;
@@ -285,6 +287,8 @@ namespace WordFontConverterAddin.Features.Captions
                     Marshal.ReleaseComObject(paragraphs);
                 if (heading1Style != null)
                     Marshal.ReleaseComObject(heading1Style);
+                if (styles != null)
+                    Marshal.ReleaseComObject(styles);
             }
         }
 

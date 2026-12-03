@@ -514,19 +514,33 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 Marshal.ReleaseComObject(title12Line2ForShape);
 
                 // =====================================================
-                // 12. ĐƯA CON TRỎ VỀ Ô 2 - HÀNG 2
+                // 12. ĐƯA CON TRỎ RA DẤU ENTER NGAY SAU BẢNG
                 // =====================================================
 
-                currentStep = "Đặt con trỏ vào ô ngày tháng";
-                Word.Range cursorRange =
-                    GetParagraphInsertionRange(table.Cell(2, 2), 2);
+                currentStep = "Đặt con trỏ tại dấu Enter sau bảng tiêu đề";
+                Word.Range tableEndRange = null;
+                Word.Range cursorRange = null;
 
-                cursorRange.Select();
+                try
+                {
+                    tableEndRange = table.Range;
+                    int positionAfterTable = tableEndRange.End;
 
-                app.Selection.Collapse(
-                    Word.WdCollapseDirection.wdCollapseStart);
-
-                Marshal.ReleaseComObject(cursorRange);
+                    // Word giữ một paragraph mark ngay sau bảng.
+                    // Đặt con trỏ tại vị trí này để người dùng nhập tiếp nội dung,
+                    // không để con trỏ nằm trước dòng "Hà Nội".
+                    cursorRange = document.Range(
+                        positionAfterTable,
+                        positionAfterTable);
+                    cursorRange.Select();
+                }
+                finally
+                {
+                    if (cursorRange != null)
+                        Marshal.ReleaseComObject(cursorRange);
+                    if (tableEndRange != null)
+                        Marshal.ReleaseComObject(tableEndRange);
+                }
             }
             catch (Exception ex)
             {

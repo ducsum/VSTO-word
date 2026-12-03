@@ -653,5 +653,113 @@ namespace WordFontConverterAddin
         {
             CaptionWorkflowHelper.ShowMenu();
         }
+
+        private void btnCreateToc_Click(object sender, RibbonControlEventArgs e)
+        {
+            Word.Document document = null;
+            Word.TablesOfContents tablesOfContents = null;
+            Word.TableOfContents createdOrUpdatedToc = null;
+            Word.Range selectionRange = null;
+            Word.Range insertionRange = null;
+
+            try
+            {
+                Word.Application app = Globals.ThisAddIn.Application;
+                document = app.ActiveDocument;
+                if (document == null)
+                {
+                    MessageBox.Show("Không có tài liệu Word đang mở.");
+                    return;
+                }
+
+                tablesOfContents = document.TablesOfContents;
+                if (tablesOfContents.Count > 0)
+                {
+                    for (int i = 1; i <= tablesOfContents.Count; i++)
+                    {
+                        Word.TableOfContents existingToc = null;
+                        try
+                        {
+                            existingToc = tablesOfContents[i];
+                            existingToc.UseHeadingStyles = true;
+                            existingToc.UpperHeadingLevel = 1;
+                            existingToc.LowerHeadingLevel = 6;
+                            existingToc.UseFields = false;
+                            existingToc.UseOutlineLevels = false;
+                            existingToc.RightAlignPageNumbers = true;
+                            existingToc.IncludePageNumbers = true;
+                            existingToc.UseHyperlinks = true;
+                            existingToc.TabLeader = Word.WdTabLeader.wdTabLeaderDots;
+                            existingToc.Update();
+                        }
+                        finally
+                        {
+                            if (existingToc != null)
+                                Marshal.ReleaseComObject(existingToc);
+                        }
+                    }
+
+                    MessageBox.Show(
+                        "Đã cập nhật mục lục hiện có. Nếu nội dung chưa đầy đủ, hãy kiểm tra các tiêu đề đã được gán Heading 1–6.");
+                    return;
+                }
+
+                Word.Selection selection = app.Selection; // Host-owned.
+                selectionRange = selection.Range;
+                insertionRange = selectionRange.Duplicate;
+                if (insertionRange.Start != insertionRange.End)
+                    insertionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                object useHeadingStyles = true;
+                object upperHeadingLevel = 1;
+                object lowerHeadingLevel = 6;
+                object useFields = false;
+                object tableId = Type.Missing;
+                object rightAlignPageNumbers = true;
+                object includePageNumbers = true;
+                object addedStyles = Type.Missing;
+                object useHyperlinks = true;
+                object hidePageNumbersInWeb = false;
+                object useOutlineLevels = false;
+
+                createdOrUpdatedToc = tablesOfContents.Add(
+                    insertionRange,
+                    ref useHeadingStyles,
+                    ref upperHeadingLevel,
+                    ref lowerHeadingLevel,
+                    ref useFields,
+                    ref tableId,
+                    ref rightAlignPageNumbers,
+                    ref includePageNumbers,
+                    ref addedStyles,
+                    ref useHyperlinks,
+                    ref hidePageNumbersInWeb,
+                    ref useOutlineLevels);
+                createdOrUpdatedToc.TabLeader = Word.WdTabLeader.wdTabLeaderDots;
+
+                MessageBox.Show(
+                    "Đã tạo mục lục tự động từ Heading 1–6. Khi nội dung thay đổi, nhấn nút này lần nữa để cập nhật.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Không thể tạo hoặc cập nhật mục lục. Hãy kiểm tra tài liệu có sử dụng Heading 1–6.\n\n" + ex.Message,
+                    "Word Font Converter",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (createdOrUpdatedToc != null)
+                    Marshal.ReleaseComObject(createdOrUpdatedToc);
+                if (insertionRange != null)
+                    Marshal.ReleaseComObject(insertionRange);
+                if (selectionRange != null)
+                    Marshal.ReleaseComObject(selectionRange);
+                if (tablesOfContents != null)
+                    Marshal.ReleaseComObject(tablesOfContents);
+                // ActiveDocument is host-owned; do not release it here.
+            }
+        }
     }
 }

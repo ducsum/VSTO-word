@@ -39,6 +39,7 @@ Editable SVG masters for the Word VSTO Ribbon icon set.
 | `btnTieuDe` | `icons/document-title.svg` | Official document title |
 | `btnStyleBCTK` | `concepts/report-style.svg` | Report style / heading hierarchy |
 | `btnSetFirgure` | `icons/figure-caption.svg` | Figure/table caption workflow |
+| `btnCreateToc` | `icons/table-of-contents.svg` | Create/update native Word TOC |
 
 The seven signatory controls intentionally share one recognizable signature symbol; their button captions distinguish the individual roles. The three date controls use related calendar symbols with distinct visual density.
 
@@ -61,15 +62,26 @@ The original representative concept files remain in `concepts/`:
 
 The additional button-specific masters are in `icons/`.
 
-## Import / QA boundary
+## Runtime integration
 
-This commit adds editable artwork and mapping only. It does **not** change `Ribbon1.Designer.cs`, `Ribbon1.resx`, callback code, or runtime image assignment.
+The icon set is now integrated into the Word VSTO Ribbon:
+- 24 previously unillustrated buttons have image assignments.
+- The seven signatory controls share the same signature resource.
+- The newly added TOC button has its own table-of-contents icon.
+- The four existing owner-designed images remain unchanged.
+- All new icons are embedded as 16 × 16 PNG resources in `Ribbon1.resx`, rasterized from the editable 32 × 32 SVG masters.
+- New image-bearing controls use the normal/small Ribbon size; no existing control size was enlarged.
 
-Before runtime import:
-1. Rasterize the 32 × 32 masters to 16 × 16 PNG assets using high-quality downsampling.
-2. Inspect every result at actual 16 × 16 size against Word's Bold / Italic / Underline controls.
-3. Check transparent edges, stroke clarity, contrast, and visual consistency on the Word Ribbon.
-4. Add resources and assign images while keeping the 24 controls at normal/small size with image display enabled.
-5. Preserve the four existing images and all control names/callbacks.
+The runtime resource keys follow the Ribbon control names (for example, `btnSpace1.Image`); the shared signatory resource is `signature.Image`.
 
-No build, NUnit, or Word Desktop test is claimed by this artwork-only change.
+## QA
+
+On Windows with Word Desktop:
+1. Rebuild the full VSTO solution in Debug and Release.
+2. Confirm all icons load with no missing-resource or Ribbon initialization errors.
+3. Compare the new icons at actual Ribbon size with Word's Bold / Italic / Underline controls.
+4. Confirm the four pre-existing icons are unchanged.
+5. Test each new button callback, including the native TOC create/update action.
+6. Check at 100%, 125%, and 150% Windows display scaling.
+
+No Word Desktop visual verification is claimed until the owner tests the updated build.

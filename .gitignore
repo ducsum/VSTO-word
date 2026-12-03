@@ -37,3 +37,6 @@ packages/
 
 # ReSharper
 _ReSharper*/
+
+# Local NUnit result artifacts
+**/TestResults/word-addin-tests.trx

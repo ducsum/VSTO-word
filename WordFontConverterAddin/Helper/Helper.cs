@@ -136,8 +136,17 @@ namespace WordFontConverterAddin.Helper
             if (rng == null)
                 throw new ArgumentNullException(nameof(rng));
 
+            // Word uses a single carriage return as its paragraph mark.
+            // Normalize incoming CRLF/LF sequences before calculating Range offsets.
+            string normalizedTitle = (title ?? string.Empty)
+                .Replace("\r\n", "\r")
+                .Replace("\n", "\r");
+            string normalizedName = (name ?? string.Empty)
+                .Replace("\r\n", "\r")
+                .Replace("\n", "\r");
+
             // Preserve the approved layout: title, five blank paragraphs, name.
-            string fullText = title + "\r\r\r\r\r\r" + name;
+            string fullText = normalizedTitle + "\r\r\r\r\r\r" + normalizedName;
 
             Word.Range insertionRange = null;
             Word.Range insertedRange = null;
@@ -150,11 +159,11 @@ namespace WordFontConverterAddin.Helper
 
             try
             {
+                // A non-empty selection is intentionally replaced by the signature.
+                // A collapsed selection inserts at the current caret position.
                 insertionRange = rng.Duplicate;
-                insertionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
-
                 int insertionStart = insertionRange.Start;
-                insertionRange.InsertAfter(fullText);
+                insertionRange.Text = fullText;
 
                 insertedRange = insertionRange.Duplicate;
                 insertedRange.SetRange(insertionStart, insertionStart + fullText.Length);
@@ -163,6 +172,7 @@ namespace WordFontConverterAddin.Helper
                 // applied by segment because title and signatory name can differ.
                 insertedFont = insertedRange.Font;
                 insertedFont.Name = fontName;
+                insertedFont.Bold = bold ? 1 : 0;
 
                 insertedParagraphFormat = insertedRange.ParagraphFormat;
                 insertedParagraphFormat.Alignment = alignment;
@@ -173,7 +183,7 @@ namespace WordFontConverterAddin.Helper
                 insertedParagraphFormat.SpaceBeforeAuto = 0;
                 insertedParagraphFormat.SpaceAfterAuto = 0;
 
-                int titleLength = title == null ? 0 : title.Length;
+                int titleLength = normalizedTitle.Length;
                 int nameStart = titleLength + 6; // six Word paragraph marks = five blank paragraphs
 
                 if (titleLength > 0)
@@ -187,11 +197,11 @@ namespace WordFontConverterAddin.Helper
                     titleFont.Italic = italic ? 1 : 0;
                 }
 
-                if (!string.IsNullOrEmpty(name))
+                if (!string.IsNullOrEmpty(normalizedName))
                 {
                     nameRange = insertedRange.Duplicate;
                     nameRange.SetRange(insertionStart + nameStart,
-                        insertionStart + nameStart + name.Length);
+                        insertionStart + nameStart + normalizedName.Length);
                     nameFont = nameRange.Font;
                     nameFont.Name = fontName;
                     nameFont.Size = nameFontSize;

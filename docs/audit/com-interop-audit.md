@@ -131,3 +131,10 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - `CaptionWorkflowHelper.InsertCrossReference` likewise retains the host-owned ActiveDocument and Selection wrappers and releases only its locally created Range.
 - Ownership rule: a wrapper obtained from the live VSTO host (`Application`, `ActiveDocument`, or `Selection`) is not released by these feature helpers. Locally created ranges, collections, styles, fields and other short-lived wrappers remain explicitly scoped where owned.
 - Static review only. Repeated invocation, switching active documents, and cross-reference insertion must still be exercised in Word Desktop to detect host interaction regressions.
+
+
+### Document-title host ownership correction — follow-up
+
+- `TieuDeHelper.CreateTieuDe` no longer explicitly releases the `Application.ActiveDocument` wrapper in its `finally` block. Locally created insertion/current-selection Ranges and the locally created Table remain explicitly released.
+- This is an ownership correction only; the 2x2 title layout, anchored underline Shapes, insertion position, rollback behavior and formatting are unchanged.
+- Static review only. Validate title insertion in blank and populated documents, repeated use, and switching between active documents in Word Desktop.

@@ -276,6 +276,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Range listRange)
         {
             Word.TablesOfContents tablesOfContents = null;
+            Word.Styles styles = null;
             Word.Style sourceStyle = null;
             Word.Font sourceFont = null;
             Word.Font targetFont = null;
@@ -287,7 +288,8 @@ namespace WordFontConverterAddin.Features.Captions
                         ? Word.WdBuiltinStyle.wdStyleTOC1
                         : Word.WdBuiltinStyle.wdStyleNormal;
 
-                sourceStyle = document.Styles[styleToRead];
+                styles = document.Styles;
+                sourceStyle = styles[styleToRead];
                 sourceFont = sourceStyle.Font;
                 targetFont = listRange.Font;
 
@@ -319,6 +321,7 @@ namespace WordFontConverterAddin.Features.Captions
                 if (targetFont != null) Marshal.ReleaseComObject(targetFont);
                 if (sourceFont != null) Marshal.ReleaseComObject(sourceFont);
                 if (sourceStyle != null) Marshal.ReleaseComObject(sourceStyle);
+                if (styles != null) Marshal.ReleaseComObject(styles);
                 if (tablesOfContents != null) Marshal.ReleaseComObject(tablesOfContents);
             }
         }

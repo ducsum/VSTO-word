@@ -1,4 +1,5 @@
 ﻿using System;
+using WordFontConverterAddin.Features.TextConversion;
 using static System.Net.Mime.MediaTypeNames;
 using Word = Microsoft.Office.Interop.Word;
 

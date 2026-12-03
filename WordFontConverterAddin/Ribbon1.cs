@@ -685,7 +685,6 @@ namespace WordFontConverterAddin
                             existingToc.UpperHeadingLevel = 1;
                             existingToc.LowerHeadingLevel = 6;
                             existingToc.UseFields = false;
-                            existingToc.UseOutlineLevels = false;
                             existingToc.RightAlignPageNumbers = true;
                             existingToc.IncludePageNumbers = true;
                             existingToc.UseHyperlinks = true;

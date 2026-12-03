@@ -80,7 +80,7 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 ### Confirmed business behavior
 
 - **Style BCTK:** intentionally normalizes the entire active document's style system, regardless of selection. Preserve this document-wide scope. Optimize implementation for repeatability (idempotence), controlled Word COM access, and clear failure reporting; do not narrow it to the selection.
-- **Two-line signature:** preserve the intended title/name content and the five blank paragraphs between them. The button must insert exactly once. Refactor the current double-write path so content is inserted once and formatting is applied to the inserted range; verify selection and paragraph-boundary behavior in Word before accepting.
+- **Two-line signature:** preserve title/name content and five blank paragraphs; insert exactly once. Title and name are separate formatting segments (13 pt / 14 pt defaults). Verify selected/collapsed ranges and mixed formatting in Word.
 - **One Row Sign:** preserve the 1x2 equal-width, borderless table, Times New Roman 13 bold formatting, cursor in cell 2, and insertion at the end of a non-empty selection without deleting selected text.
 - **Signing material:** add deny-by-default `.gitignore` rules for PFX/P12/private-key files. This has been implemented in PR-01. The currently tracked PFX is intentionally not untracked or deleted yet; ignore rules do not remove already tracked files. Certificate disposition and any Git history cleanup remain deferred to the owner.
 
@@ -89,7 +89,7 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 1. **Build and test baseline:** capture supported Windows/Visual Studio/VSTO prerequisites; build Debug and Release; record existing warnings and confirm whether an NUnit/test project exists. Do not mix baseline failures with code changes.
 2. **Regression harness and test documents:** prepare controlled DOCX fixtures for blank documents, selected text, collapsed insertion points, multi-section documents, tables, shapes, headers/footers, protected/read-only documents, and repeated button execution.
 3. **Signature insertion:** remove the redundant write, preserve the five blank paragraphs, and validate one-time insertion and formatting.
-4. **Style BCTK:** split configuration into focused internal methods only where it improves maintainability; make repeated invocation stable, especially multilevel numbering/list templates; preserve document-wide effects.
+4. **Style BCTK:** split configuration into focused internal methods only where useful; reuse the ListTemplate already linked to Heading 1 and the independent list styles instead of creating new templates on every click; verify repeated invocation and preserve document-wide effects.
 5. **COM lifetime and helper hardening:** address ownership scopes in OneRowSign, PageNumber, TieuDe, FigureCaption, FontSpacing and StyleBCTK. Avoid blanket `FinalReleaseComObject`; release only locally-owned RCWs and avoid releasing shared application/selection objects without a clear ownership contract.
 6. **Error handling and diagnostics:** replace broad silent catches in touched paths with specific exception handling and user-safe contextual messages. Preserve graceful handling only for explicitly optional operations.
 7. **Ribbon cleanup and formatting deduplication:** consolidate duplicate Times/B&W workflows after regression baselines; verify Ribbon2 and root Ribbon.cs before any deletion.

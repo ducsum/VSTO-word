@@ -846,6 +846,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
             Word.Style heading6)
         {
             Word.ListTemplate listTemplate = null;
+            Word.ListTemplates listTemplates = null;
 
             try
             {
@@ -855,7 +856,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 listTemplate = heading1.ListTemplate;
                 if (listTemplate == null)
                 {
-                    listTemplate = document.ListTemplates.Add(OutlineNumbered: true);
+                    listTemplates = document.ListTemplates;
+                    listTemplate = listTemplates.Add(OutlineNumbered: true);
                 }
 
                 ConfigureListLevel(listTemplate,
@@ -900,6 +902,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
             {
                 if (listTemplate != null)
                     Marshal.ReleaseComObject(listTemplate);
+                if (listTemplates != null)
+                    Marshal.ReleaseComObject(listTemplates);
             }
         }
 
@@ -915,9 +919,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
             float textPositionMm)
         {
             Word.ListLevel listLevel = null;
+            Word.ListLevels listLevels = null;
             try
             {
-                listLevel = template.ListLevels[levelIndex];
+                listLevels = template.ListLevels;
+                listLevel = listLevels[levelIndex];
                 listLevel.NumberStyle = numberStyle;
                 listLevel.NumberFormat = numberFormat;
                 listLevel.TrailingCharacter = Word.WdTrailingCharacter.wdTrailingSpace;
@@ -931,6 +937,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
             {
                 if (listLevel != null)
                     Marshal.ReleaseComObject(listLevel);
+                if (listLevels != null)
+                    Marshal.ReleaseComObject(listLevels);
             }
         }
 
@@ -941,8 +949,10 @@ namespace WordFontConverterAddin.Features.ReportStyles
             string numberFormat)
         {
             Word.ListTemplate template = null;
+            Word.ListLevels listLevels = null;
             Word.ListLevel level = null;
             Word.Font levelFont = null;
+            Word.ListTemplates listTemplates = null;
 
             try
             {
@@ -950,9 +960,13 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 // This makes repeated Style BCTK runs idempotent.
                 template = style.ListTemplate;
                 if (template == null)
-                    template = document.ListTemplates.Add(OutlineNumbered: false);
+                {
+                    listTemplates = document.ListTemplates;
+                    template = listTemplates.Add(OutlineNumbered: false);
+                }
 
-                level = template.ListLevels[1];
+                listLevels = template.ListLevels;
+                level = listLevels[1];
 
                 level.NumberStyle = numberStyle;
                 level.NumberFormat = numberFormat;
@@ -983,10 +997,22 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     level = null;
                 }
 
+                if (listLevels != null)
+                {
+                    Marshal.ReleaseComObject(listLevels);
+                    listLevels = null;
+                }
+
                 if (template != null)
                 {
                     Marshal.ReleaseComObject(template);
                     template = null;
+                }
+
+                if (listTemplates != null)
+                {
+                    Marshal.ReleaseComObject(listTemplates);
+                    listTemplates = null;
                 }
             }
         }

@@ -386,7 +386,6 @@ namespace WordFontConverterAddin.Helper
             Word.Style heading6)
         {
             Word.ListTemplate listTemplate = null;
-            bool ownsListTemplate = false;
 
             try
             {
@@ -397,7 +396,6 @@ namespace WordFontConverterAddin.Helper
                 if (listTemplate == null)
                 {
                     listTemplate = document.ListTemplates.Add(OutlineNumbered: true);
-                    ownsListTemplate = true;
                 }
 
                 ConfigureListLevel(listTemplate,

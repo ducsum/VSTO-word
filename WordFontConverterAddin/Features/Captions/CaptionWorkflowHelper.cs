@@ -225,7 +225,8 @@ namespace WordFontConverterAddin.Features.Captions
                 // be included by Word in some existing caption bookmarks; remove
                 // that trailing period from this inserted reference only.
                 int insertionEnd = selection.End;
-                if (insertionEnd > insertionStart)
+                if (kind == CrossReferenceKind.LabelAndNumber &&
+                    insertionEnd > insertionStart)
                 {
                     insertedReferenceRange = document.Range(
                         insertionStart,

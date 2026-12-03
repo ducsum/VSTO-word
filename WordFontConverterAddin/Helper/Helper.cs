@@ -137,7 +137,7 @@ namespace WordFontConverterAddin.Helper
                 throw new ArgumentNullException(nameof(rng));
 
             // Preserve the approved layout: title, five blank paragraphs, name.
-            string fullText = title + "\\r\\r\\r\\r\\r\\r" + name;
+            string fullText = title + "\r\r\r\r\r\r" + name;
 
             Word.Range insertionRange = null;
             Word.Range insertedRange = null;

@@ -129,9 +129,19 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // 3. KÍCH THƯỚC BẢNG
                 // =====================================================
 
-                float col1Width = MmToPoint(82.5f);
-                float col2Width = MmToPoint(77.5f);
+                // Use the available text width of the current section. A fixed
+                // 160 mm title does not fit A5 portrait pages and can make
+                // Word.GetPoint fail while positioning the underline Shapes.
+                float availableWidth = GetAvailableTextWidth(insertRange);
+                float requestedCol1Width = MmToPoint(82.5f);
+                float requestedCol2Width = MmToPoint(77.5f);
+                float requestedTotalWidth = requestedCol1Width + requestedCol2Width;
+                float scale = availableWidth > 0 && availableWidth < requestedTotalWidth
+                    ? availableWidth / requestedTotalWidth
+                    : 1f;
 
+                float col1Width = requestedCol1Width * scale;
+                float col2Width = requestedCol2Width * scale;
                 float totalWidth = col1Width + col2Width;
 
                 table.PreferredWidthType =
@@ -544,15 +554,24 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             }
             catch (Exception ex)
             {
-                // Avoid leaving a half-built title block when a later Word operation fails.
+                // Do not delete a partially-created title. The user may want to
+                // adjust the table manually after a layout/Shape operation fails.
                 if (table != null)
                 {
-                    try { table.Delete(); }
-                    catch { /* Keep the original failure as the primary diagnostic. */ }
+                    try
+                    {
+                        Word.Range partialTitleRange = table.Range;
+                        partialTitleRange.Select();
+                        Marshal.ReleaseComObject(partialTitleRange);
+                    }
+                    catch
+                    {
+                        // Preserve the original failure as the primary diagnostic.
+                    }
                 }
 
                 System.Windows.Forms.MessageBox.Show(
-                    "Không thể tạo Tiêu đề.\n\n" +
+                    "Không thể hoàn tất Tiêu đề. Phần đã tạo được giữ nguyên để bạn chỉnh sửa thủ công nếu cần.\n\n" +
                     "Công đoạn: " + currentStep + "\n" +
                     "Chi tiết: " + ex.Message,
                     "Word Font Converter",
@@ -584,6 +603,37 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     Marshal.ReleaseComObject(document);
                     document = null;
                 }
+            }
+        }
+
+        private static float GetAvailableTextWidth(Word.Range insertionRange)
+        {
+            Word.Sections sections = null;
+            Word.Section section = null;
+            Word.PageSetup pageSetup = null;
+
+            try
+            {
+                sections = insertionRange.Sections;
+                if (sections == null || sections.Count == 0)
+                    return 0;
+
+                section = sections[1];
+                pageSetup = section.PageSetup;
+
+                float width = pageSetup.PageWidth
+                    - pageSetup.LeftMargin
+                    - pageSetup.RightMargin
+                    - pageSetup.Gutter;
+
+                // Leave a small safety allowance for table cell margins.
+                return Math.Max(0, width - MmToPoint(2f));
+            }
+            finally
+            {
+                if (pageSetup != null) Marshal.ReleaseComObject(pageSetup);
+                if (section != null) Marshal.ReleaseComObject(section);
+                if (sections != null) Marshal.ReleaseComObject(sections);
             }
         }
 
@@ -817,12 +867,37 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 object rangeObject = anchorRange;
 
-                window.GetPoint(
-                    out screenLeft,
-                    out screenTop,
-                    out screenWidth,
-                    out screenHeight,
-                    rangeObject);
+                try
+                {
+                    window.GetPoint(
+                        out screenLeft,
+                        out screenTop,
+                        out screenWidth,
+                        out screenHeight,
+                        rangeObject);
+                }
+                catch (COMException)
+                {
+                    // GetPoint may reject ranges that are clipped or wrapped
+                    // across pages (common on A5). Fall back to the containing
+                    // cell width instead of aborting title creation.
+                    Word.Cells cells = null;
+                    Word.Cell cell = null;
+                    try
+                    {
+                        cells = anchorRange.Cells;
+                        if (cells != null && cells.Count > 0)
+                        {
+                            cell = cells[1];
+                            screenWidth = (int)(cell.Width * 96f / 72f);
+                        }
+                    }
+                    finally
+                    {
+                        if (cell != null) Marshal.ReleaseComObject(cell);
+                        if (cells != null) Marshal.ReleaseComObject(cells);
+                    }
+                }
 
                 if (screenWidth <= 0)
                     return;

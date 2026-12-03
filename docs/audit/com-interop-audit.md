@@ -69,13 +69,13 @@ These are source-level ownership improvements only. They are not considered runt
 
 ### TieuDeHelper — source findings
 
-- The approved 2x2 table, fixed 82.5/77.5 mm columns, typography, date insertion, two Shape underline lines and rollback-on-failure are business behavior and must remain unchanged. Cursor destination is now explicitly the paragraph mark immediately after the title table, rather than the start of the Hà Nội date paragraph.
+- The approved 2x2 table, fixed 82.5/77.5 mm columns, typography, date insertion, two Shape underline lines and partial-title preservation on failure are business behavior and must remain unchanged. Cursor destination is now explicitly the paragraph mark immediately after the title table, rather than the start of the Hà Nội date paragraph.
 - `GetCellContentRange`, `GetParagraphContent` and `GetParagraphInsertionRange` return independently duplicated Ranges. The returned Range is caller-owned; several call sites release it only on the success path, so a COM exception during formatting can bypass release.
 - `CreateTieuDe` creates many Cell/Range wrappers inline or in local variables with manual release. This is a real cleanup-coverage gap, but a broad rewrite of the 800+ line workflow is too risky without the owner's Word regression run.
 - `AddUnderlineShape` now explicitly tracks and releases its locally acquired `Window`, `WrapFormat` and `LineFormat` wrappers in `finally`. Application and the incoming `textRange` remain caller/host-owned. The `GetPoint` + DPI geometry algorithm is intentionally unchanged.
 - Follow-up on 2026-12-03: added a `GetParagraphContent(Word.Table, row, column, paragraph)` overload that owns/releases its temporary `Cell` wrapper in `finally`; six title-line lookups now use it instead of creating inline `table.Cell(...)` wrappers. Returned duplicated Ranges remain caller-owned.
 - Follow-up: SetCellText(Word.Table, row, column, text) now owns/releases its temporary Cell and duplicated Range in finally. The title workflow uses it for all four cell text assignments; table-based overloads for cell-content and paragraph-insertion ranges similarly own/release temporary Cell wrappers. This removes several exception-path leaks without changing title text, layout, Shape geometry, or cursor placement.
-- Remaining: formatting Ranges returned to the main workflow are still released after successful operations rather than in local finally scopes. Shape ColorFormat and remaining helper call-site ownership also need review. Preserve rollback and cursor semantics.
+- Remaining: formatting Ranges returned to the main workflow are still released after successful operations rather than in local finally scopes. Shape ColorFormat and remaining helper call-site ownership also need review. Preserve partial-title recovery and cursor semantics.
 
 ### StyleBCTKHelper — source findings
 
@@ -136,12 +136,12 @@ Recent changes now include automatic table/image paragraph styling and moving th
 ### Document-title host ownership correction — follow-up
 
 - `TieuDeHelper.CreateTieuDe` no longer explicitly releases the `Application.ActiveDocument` wrapper in its `finally` block. Locally created insertion/current-selection Ranges and the locally created Table remain explicitly released.
-- This is an ownership correction only; the 2x2 title layout, anchored underline Shapes, insertion position, rollback behavior and formatting are unchanged.
+- This is an ownership correction only; the 2x2 title layout, anchored underline Shapes, insertion position, partial-title recovery behavior and formatting are unchanged.
 - Static review only. Validate title insertion in blank and populated documents, repeated use, and switching between active documents in Word Desktop.
 
 
 ### Underline Shape failure propagation — follow-up
 
 - `TieuDeHelper.AddUnderlineShape` no longer swallows exceptions from Shape creation or positioning. It attempts to delete a partially-created Shape, preserves the original exception, and rethrows it.
-- `CreateTieuDe` can therefore show the failing operation stage and run its existing partial-title-table rollback instead of reporting success with a missing underline.
-- This is source-level behavior only. Validate both underline lines in blank and populated documents and confirm that a deliberately induced Shape failure produces an actionable error without leaving a partial title table.
+- `CreateTieuDe` can therefore show the failing operation stage and select the partial title table for manual repair instead of reporting success with a missing underline.
+- This is source-level behavior only. Validate both underline lines in blank and populated documents and confirm that a deliberately induced Shape failure produces an actionable error while preserving the partial title table for manual repair.

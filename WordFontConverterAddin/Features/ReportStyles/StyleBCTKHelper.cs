@@ -242,16 +242,75 @@ namespace WordFontConverterAddin.Features.ReportStyles
             Word.Style tableStyle,
             Word.Style imageStyle)
         {
-            Word.Tables tables = null;
-            Word.InlineShapes inlineShapes = null;
-            Word.Shapes shapes = null;
+            Word.StoryRanges storyRanges = null;
 
             try
             {
-                // Apply table_normal to all paragraphs in every main-story table.
-                // Paragraph-style assignment does not clear direct character
-                // formatting, so manually bold/italic text remains emphasized.
-                tables = document.Tables;
+                // Word stores the main body, headers, footers, footnotes,
+                // comments and text-box text in separate stories. Process
+                // every available story instead of document.Tables alone.
+                storyRanges = document.StoryRanges;
+
+                for (int storyTypeValue = 1; storyTypeValue <= 17; storyTypeValue++)
+                {
+                    Word.Range story = null;
+                    try
+                    {
+                        try
+                        {
+                            story = storyRanges[(Word.WdStoryType)storyTypeValue];
+                        }
+                        catch (COMException)
+                        {
+                            // This document does not contain this story type.
+                            continue;
+                        }
+
+                        while (story != null)
+                        {
+                            ApplyStoryRangeStyles(story, tableStyle, imageStyle);
+
+                            Word.Range nextStory = null;
+                            try
+                            {
+                                nextStory = story.NextStoryRange;
+                            }
+                            catch (COMException)
+                            {
+                                // Some story types do not expose a next range.
+                            }
+
+                            Marshal.ReleaseComObject(story);
+                            story = nextStory;
+                        }
+                    }
+                    finally
+                    {
+                        if (story != null) Marshal.ReleaseComObject(story);
+                    }
+                }
+            }
+            finally
+            {
+                if (storyRanges != null) Marshal.ReleaseComObject(storyRanges);
+            }
+        }
+
+        private static void ApplyStoryRangeStyles(
+            Word.Range story,
+            Word.Style tableStyle,
+            Word.Style imageStyle)
+        {
+            Word.Tables tables = null;
+            Word.InlineShapes inlineShapes = null;
+            Word.ShapeRange shapeRange = null;
+
+            try
+            {
+                // Tables in this story: explicitly clear paragraph indents
+                // after applying the style. This also overrides inherited
+                // Normal first-line indentation (12.7 mm).
+                tables = story.Tables;
                 for (int i = 1; i <= tables.Count; i++)
                 {
                     Word.Table table = null;
@@ -261,6 +320,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
                         table = tables[i];
                         tableRange = table.Range;
                         ApplyParagraphStyle(tableRange, tableStyle);
+                        ResetRangeParagraphIndents(tableRange);
                     }
                     finally
                     {
@@ -269,9 +329,9 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     }
                 }
 
-                // Inline pictures: apply image_normal to the paragraph that
-                // contains the picture, without changing picture dimensions.
-                inlineShapes = document.InlineShapes;
+                // Inline pictures in the current story, including header,
+                // footer and text-box stories.
+                inlineShapes = story.InlineShapes;
                 for (int i = 1; i <= inlineShapes.Count; i++)
                 {
                     Word.InlineShape inlineShape = null;
@@ -285,6 +345,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                         imageRange = inlineShape.Range;
                         ApplyParagraphStyle(imageRange, imageStyle);
+                        ResetRangeParagraphIndents(imageRange);
                     }
                     finally
                     {
@@ -293,35 +354,63 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     }
                 }
 
-                // Floating pictures: only picture shapes are included. Other
-                // shapes (including title underline lines) are left untouched.
-                shapes = document.Shapes;
-                for (int i = 1; i <= shapes.Count; i++)
+                // Floating picture shapes anchored in this story. Text boxes
+                // and decorative/title-line shapes are deliberately excluded.
+                try
                 {
-                    Word.Shape shape = null;
-                    Word.Range anchorRange = null;
-                    try
-                    {
-                        shape = shapes[i];
-                        if (shape.Type != Office.MsoShapeType.msoPicture &&
-                            shape.Type != Office.MsoShapeType.msoLinkedPicture)
-                            continue;
+                    shapeRange = story.ShapeRange;
+                }
+                catch (COMException)
+                {
+                    // Most stories have no floating shapes.
+                }
 
-                        anchorRange = shape.Anchor;
-                        ApplyParagraphStyle(anchorRange, imageStyle);
-                    }
-                    finally
+                if (shapeRange != null)
+                {
+                    for (int i = 1; i <= shapeRange.Count; i++)
                     {
-                        if (anchorRange != null) Marshal.ReleaseComObject(anchorRange);
-                        if (shape != null) Marshal.ReleaseComObject(shape);
+                        Word.Shape shape = null;
+                        Word.Range anchorRange = null;
+                        try
+                        {
+                            shape = shapeRange[i];
+                            if (shape.Type != Office.MsoShapeType.msoPicture &&
+                                shape.Type != Office.MsoShapeType.msoLinkedPicture)
+                                continue;
+
+                            anchorRange = shape.Anchor;
+                            ApplyParagraphStyle(anchorRange, imageStyle);
+                            ResetRangeParagraphIndents(anchorRange);
+                        }
+                        finally
+                        {
+                            if (anchorRange != null) Marshal.ReleaseComObject(anchorRange);
+                            if (shape != null) Marshal.ReleaseComObject(shape);
+                        }
                     }
                 }
             }
             finally
             {
-                if (shapes != null) Marshal.ReleaseComObject(shapes);
+                if (shapeRange != null) Marshal.ReleaseComObject(shapeRange);
                 if (inlineShapes != null) Marshal.ReleaseComObject(inlineShapes);
                 if (tables != null) Marshal.ReleaseComObject(tables);
+            }
+        }
+
+        private static void ResetRangeParagraphIndents(Word.Range range)
+        {
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                paragraphFormat = range.ParagraphFormat;
+                paragraphFormat.LeftIndent = 0;
+                paragraphFormat.RightIndent = 0;
+                paragraphFormat.FirstLineIndent = 0;
+            }
+            finally
+            {
+                if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
             }
         }
 

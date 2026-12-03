@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using WordFontConverterAddin.Diagnostics;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace WordFontConverterAddin.Features.Captions
@@ -120,6 +121,7 @@ namespace WordFontConverterAddin.Features.Captions
             }
             catch (Exception ex)
             {
+                string diagnosticId = DiagnosticLogger.LogException("Chèn chú thích hình/bảng - " + currentStep, ex);
                 System.Windows.Forms.MessageBox.Show(
                     "Không thể chèn chú thích hình/bảng.\n\n" +
                     "Công đoạn: " + currentStep + "\n" +
@@ -128,7 +130,8 @@ namespace WordFontConverterAddin.Features.Captions
                         ? "\nMã lỗi: 0x" + ((COMException)ex).ErrorCode.ToString("X8")
                         : "") +
                     "\n\nKiểm tra: tài liệu đang mở, vị trí con trỏ nằm trong phần nội dung chính " +
-                    "và đã chọn hình/bảng nếu muốn chèn chú thích sát đối tượng.",
+                    "và đã chọn hình/bảng nếu muốn chèn chú thích sát đối tượng." +
+                    "\nMã chẩn đoán: " + diagnosticId,
                     "Chú thích hình/bảng",
                     System.Windows.Forms.MessageBoxButtons.OK,
                     System.Windows.Forms.MessageBoxIcon.Error);

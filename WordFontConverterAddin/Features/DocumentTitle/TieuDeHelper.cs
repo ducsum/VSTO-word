@@ -1090,17 +1090,19 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 line.Rotation = 0f;
             }
-            catch (Exception)
+            catch
             {
-                // Shape is optional and must never be replaced with character
-                // underline. If creation/positioning fails, remove any partial
-                // Shape and keep the title text/table intact for manual editing.
+                // Do not silently report success when an approved underline
+                // could not be created. Remove a partially-created Shape, then
+                // propagate the original failure so CreateTieuDe can report the
+                // exact operation stage and roll back the incomplete title table.
                 if (line != null)
                 {
                     try { line.Delete(); }
-                    catch { /* Best-effort cleanup of a partially-created Shape. */ }
+                    catch { /* Preserve the original Shape creation/formatting failure. */ }
                 }
-                return;
+
+                throw;
             }
             finally
             {

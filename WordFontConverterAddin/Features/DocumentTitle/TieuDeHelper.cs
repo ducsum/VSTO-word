@@ -284,7 +284,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // Dòng 1
                 Word.Range title11Line1 =
-                    GetParagraphContent(table.Cell(1, 1), 1);
+                    GetParagraphContent(table, 1, 1, 1);
 
                 SetFont(
                     title11Line1,
@@ -301,7 +301,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // Dòng 2
                 Word.Range title11Line2 =
-                    GetParagraphContent(table.Cell(1, 1), 2);
+                    GetParagraphContent(table, 1, 1, 2);
 
                 SetFont(
                     title11Line2,
@@ -339,7 +339,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // Dòng 1
                 Word.Range title12Line1 =
-                    GetParagraphContent(table.Cell(1, 2), 1);
+                    GetParagraphContent(table, 1, 2, 1);
 
                 SetFont(
                     title12Line1,
@@ -356,7 +356,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // Dòng 2
                 Word.Range title12Line2 =
-                    GetParagraphContent(table.Cell(1, 2), 2);
+                    GetParagraphContent(table, 1, 2, 2);
 
                 SetFont(
                     title12Line2,
@@ -762,6 +762,27 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         // ============================================================
         // LẤY NỘI DUNG PARAGRAPH THỨ N
         // ============================================================
+
+        // Table overload owns and releases the temporary Cell wrapper.
+        // The returned duplicated Range remains caller-owned.
+        private static Word.Range GetParagraphContent(
+            Word.Table table,
+            int rowIndex,
+            int columnIndex,
+            int paragraphIndex)
+        {
+            Word.Cell cell = null;
+            try
+            {
+                cell = table.Cell(rowIndex, columnIndex);
+                return GetParagraphContent(cell, paragraphIndex);
+            }
+            finally
+            {
+                if (cell != null)
+                    Marshal.ReleaseComObject(cell);
+            }
+        }
 
         private static Word.Range GetParagraphContent(
             Word.Cell cell,

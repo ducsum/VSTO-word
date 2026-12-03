@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using WordFontConverterAddin.Helper;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace WordFontConverterAddin.Features.DocumentTitle

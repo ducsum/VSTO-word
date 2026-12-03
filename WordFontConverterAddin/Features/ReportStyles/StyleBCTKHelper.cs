@@ -224,6 +224,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
             Word.Document document)
         {
             Word.Sections sections = null;
+            Word.Fields documentFields = null;
 
             try
             {
@@ -235,30 +236,47 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     Word.HeadersFooters headers = null;
                     Word.HeadersFooters footers = null;
 
+                    Word.HeaderFooter headerPrimary = null;
+                    Word.HeaderFooter headerFirst = null;
+                    Word.HeaderFooter headerEven = null;
+                    Word.HeaderFooter footerPrimary = null;
+                    Word.HeaderFooter footerFirst = null;
+                    Word.HeaderFooter footerEven = null;
+
                     try
                     {
                         section = sections[i];
                         headers = section.Headers;
                         footers = section.Footers;
 
-                        // The page-number setting belongs to each header/footer.
-                        // Apply to primary, first-page, and even-page variants.
-                        ConfigureHeaderFooterPageNumber(
-                            headers[Word.WdHeaderFooterIndex.wdHeaderFooterPrimary]);
-                        ConfigureHeaderFooterPageNumber(
-                            headers[Word.WdHeaderFooterIndex.wdHeaderFooterFirstPage]);
-                        ConfigureHeaderFooterPageNumber(
-                            headers[Word.WdHeaderFooterIndex.wdHeaderFooterEvenPages]);
+                        // Acquire each HeaderFooter explicitly so its locally owned
+                        // RCW is released even if a later variant fails.
+                        headerPrimary = headers[Word.WdHeaderFooterIndex.wdHeaderFooterPrimary];
+                        ConfigureHeaderFooterPageNumber(headerPrimary);
 
-                        ConfigureHeaderFooterPageNumber(
-                            footers[Word.WdHeaderFooterIndex.wdHeaderFooterPrimary]);
-                        ConfigureHeaderFooterPageNumber(
-                            footers[Word.WdHeaderFooterIndex.wdHeaderFooterFirstPage]);
-                        ConfigureHeaderFooterPageNumber(
-                            footers[Word.WdHeaderFooterIndex.wdHeaderFooterEvenPages]);
+                        headerFirst = headers[Word.WdHeaderFooterIndex.wdHeaderFooterFirstPage];
+                        ConfigureHeaderFooterPageNumber(headerFirst);
+
+                        headerEven = headers[Word.WdHeaderFooterIndex.wdHeaderFooterEvenPages];
+                        ConfigureHeaderFooterPageNumber(headerEven);
+
+                        footerPrimary = footers[Word.WdHeaderFooterIndex.wdHeaderFooterPrimary];
+                        ConfigureHeaderFooterPageNumber(footerPrimary);
+
+                        footerFirst = footers[Word.WdHeaderFooterIndex.wdHeaderFooterFirstPage];
+                        ConfigureHeaderFooterPageNumber(footerFirst);
+
+                        footerEven = footers[Word.WdHeaderFooterIndex.wdHeaderFooterEvenPages];
+                        ConfigureHeaderFooterPageNumber(footerEven);
                     }
                     finally
                     {
+                        if (footerEven != null) Marshal.ReleaseComObject(footerEven);
+                        if (footerFirst != null) Marshal.ReleaseComObject(footerFirst);
+                        if (footerPrimary != null) Marshal.ReleaseComObject(footerPrimary);
+                        if (headerEven != null) Marshal.ReleaseComObject(headerEven);
+                        if (headerFirst != null) Marshal.ReleaseComObject(headerFirst);
+                        if (headerPrimary != null) Marshal.ReleaseComObject(headerPrimary);
                         if (footers != null) Marshal.ReleaseComObject(footers);
                         if (headers != null) Marshal.ReleaseComObject(headers);
                         if (section != null) Marshal.ReleaseComObject(section);
@@ -266,10 +284,12 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 }
 
                 // Refresh fields so displayed page numbers reflect the settings.
-                document.Fields.Update();
+                documentFields = document.Fields;
+                documentFields.Update();
             }
             finally
             {
+                if (documentFields != null) Marshal.ReleaseComObject(documentFields);
                 if (sections != null) Marshal.ReleaseComObject(sections);
             }
         }

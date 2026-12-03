@@ -122,9 +122,6 @@ namespace WordFontConverterAddin.Features.Signatures
 
                 // Reuse the second-cell range for alignment and cursor placement.
                 cellRange = cellFormattingRange.Duplicate;
-                cellParagraphFormat = cellRange.ParagraphFormat;
-                cellParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
 
                 // Exclude the end-of-cell marker before collapsing to the input point.
                 if (cellRange.End > cellRange.Start)

@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Word = Microsoft.Office.Interop.Word;
+using Office = Microsoft.Office.Core;
 
 namespace WordFontConverterAddin.Features.ReportStyles
 {
@@ -107,6 +108,14 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 // Ensure Left = 0 and Special = None.
                 ResetStyleIndents(tableNormal);
 
+                currentStep = "Cấu hình image_normal";
+                Word.Style imageNormal = TrackStyle(ownedStyles, GetOrCreateStyle(document, "image_normal"));
+                ConfigureStyle(imageNormal, FONT_SIZE, false, false,
+                    Word.WdParagraphAlignment.wdAlignParagraphCenter,
+                    0, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
+                    Word.WdOutlineLevel.wdOutlineLevelBodyText, app);
+                ResetStyleIndents(imageNormal);
+
                 currentStep = "Cấu hình Firgure_table";
                 Word.Style figureTable = TrackStyle(ownedStyles, ConfigureCaptionStyle(
                     document, "Firgure_table", app));
@@ -175,6 +184,12 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     Word.WdListNumberStyle.wdListNumberStyleArabic,
                     "+");
 
+                // Automatically normalize paragraph styles inside tables and
+                // paragraphs that contain pictures. Applying paragraph styles
+                // preserves direct character formatting such as bold/italic.
+                currentStep = "Áp Style cho nội dung bảng và hình ảnh";
+                ApplyDocumentContentStyles(document, tableNormal, imageNormal);
+
                 System.Windows.Forms.MessageBox.Show(
                     "Đã tạo/cập nhật các Style báo cáo.\n\n" +
                     "Bao gồm:\n" +
@@ -215,6 +230,106 @@ namespace WordFontConverterAddin.Features.ReportStyles
             }
         }
 
+
+        // ==========================================================
+        // TỰ ĐỘNG ÁP STYLE CHO BẢNG VÀ HÌNH ẢNH
+        // ==========================================================
+
+        private static void ApplyDocumentContentStyles(
+            Word.Document document,
+            Word.Style tableStyle,
+            Word.Style imageStyle)
+        {
+            Word.Tables tables = null;
+            Word.InlineShapes inlineShapes = null;
+            Word.Shapes shapes = null;
+
+            try
+            {
+                // Apply table_normal to all paragraphs in every main-story table.
+                // Paragraph-style assignment does not clear direct character
+                // formatting, so manually bold/italic text remains emphasized.
+                tables = document.Tables;
+                for (int i = 1; i <= tables.Count; i++)
+                {
+                    Word.Table table = null;
+                    Word.Range tableRange = null;
+                    try
+                    {
+                        table = tables[i];
+                        tableRange = table.Range;
+                        ApplyParagraphStyle(tableRange, tableStyle);
+                    }
+                    finally
+                    {
+                        if (tableRange != null) Marshal.ReleaseComObject(tableRange);
+                        if (table != null) Marshal.ReleaseComObject(table);
+                    }
+                }
+
+                // Inline pictures: apply image_normal to the paragraph that
+                // contains the picture, without changing picture dimensions.
+                inlineShapes = document.InlineShapes;
+                for (int i = 1; i <= inlineShapes.Count; i++)
+                {
+                    Word.InlineShape inlineShape = null;
+                    Word.Range imageRange = null;
+                    try
+                    {
+                        inlineShape = inlineShapes[i];
+                        if (inlineShape.Type != Word.WdInlineShapeType.wdInlineShapePicture &&
+                            inlineShape.Type != Word.WdInlineShapeType.wdInlineShapeLinkedPicture)
+                            continue;
+
+                        imageRange = inlineShape.Range;
+                        ApplyParagraphStyle(imageRange, imageStyle);
+                    }
+                    finally
+                    {
+                        if (imageRange != null) Marshal.ReleaseComObject(imageRange);
+                        if (inlineShape != null) Marshal.ReleaseComObject(inlineShape);
+                    }
+                }
+
+                // Floating pictures: only picture shapes are included. Other
+                // shapes (including title underline lines) are left untouched.
+                shapes = document.Shapes;
+                for (int i = 1; i <= shapes.Count; i++)
+                {
+                    Word.Shape shape = null;
+                    Word.Range anchorRange = null;
+                    try
+                    {
+                        shape = shapes[i];
+                        if (shape.Type != Office.MsoShapeType.msoPicture &&
+                            shape.Type != Office.MsoShapeType.msoLinkedPicture)
+                            continue;
+
+                        anchorRange = shape.Anchor;
+                        ApplyParagraphStyle(anchorRange, imageStyle);
+                    }
+                    finally
+                    {
+                        if (anchorRange != null) Marshal.ReleaseComObject(anchorRange);
+                        if (shape != null) Marshal.ReleaseComObject(shape);
+                    }
+                }
+            }
+            finally
+            {
+                if (shapes != null) Marshal.ReleaseComObject(shapes);
+                if (inlineShapes != null) Marshal.ReleaseComObject(inlineShapes);
+                if (tables != null) Marshal.ReleaseComObject(tables);
+            }
+        }
+
+        private static void ApplyParagraphStyle(
+            Word.Range range,
+            Word.Style style)
+        {
+            object styleObject = style;
+            range.set_Style(ref styleObject);
+        }
 
         // ==========================================================
         // SỐ TRANG: 1, 2, 3... KHÔNG KÈM SỐ CHƯƠNG

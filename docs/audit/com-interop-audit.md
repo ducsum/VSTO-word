@@ -115,3 +115,11 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - During this pass, a malformed contextual exception expression in the three selection-formatting helpers was corrected to three compile-valid, operation-specific messages. This removes the undefined `method` reference and JavaScript-style `===` operators that would otherwise prevent C# compilation.
 - Runtime validation required: test all three date formats and both signature insertion paths in a normal document and in a header/footer story where Word permits the operation; confirm text and formatting remain unchanged.
 
+
+
+### Caption cross-reference COM ownership — follow-up
+
+- `CaptionWorkflowHelper.InsertCrossReference` now releases only the locally created inserted-reference `Range`.
+- The `Application.ActiveDocument` and `Application.Selection` wrappers are host-owned and are deliberately not explicitly released. This aligns cross-reference cleanup with the caption-list workflow and the VSTO shared-object ownership rule.
+- The trailing-period cleanup remains limited to the inserted label-and-number reference when Word includes the caption separator in the selected reference text. It does not append punctuation to references.
+- Static source review only; validate both cross-reference display modes, insertion at collapsed and non-empty selections, and repeated insertion in Word Desktop.

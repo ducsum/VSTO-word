@@ -226,8 +226,6 @@ namespace WordFontConverterAddin.Features.Captions
             }
             finally
             {
-                if (selection != null) Marshal.ReleaseComObject(selection);
-                if (document != null) Marshal.ReleaseComObject(document);
             }
         }
 

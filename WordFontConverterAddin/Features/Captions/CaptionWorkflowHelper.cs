@@ -1,0 +1,337 @@
+using System;
+using System.Collections;
+using System.Runtime.InteropServices;
+using Word = Microsoft.Office.Interop.Word;
+
+namespace WordFontConverterAddin.Features.Captions
+{
+    /// <summary>
+    /// Word-native workflow for caption insertion, caption lists and cross-references.
+    /// All Word Interop calls run synchronously on Word's main STA thread.
+    /// </summary>
+    public static class CaptionWorkflowHelper
+    {
+        private const string FIGURE_LABEL = "Hình";
+        private const string TABLE_LABEL = "Bảng";
+
+        public static void ShowMenu()
+        {
+            WorkflowAction action = AskWorkflowAction();
+            switch (action)
+            {
+                case WorkflowAction.InsertCaption:
+                    FigureCaptionHelper.InsertCaption();
+                    break;
+                case WorkflowAction.InsertFigureList:
+                    InsertCaptionList(FIGURE_LABEL);
+                    break;
+                case WorkflowAction.InsertTableList:
+                    InsertCaptionList(TABLE_LABEL);
+                    break;
+                case WorkflowAction.InsertCrossReference:
+                    InsertCrossReference();
+                    break;
+            }
+        }
+
+        private static void InsertCaptionList(string labelName)
+        {
+            Word.Application app = null;
+            Word.Document document = null;
+            Word.Selection selection = null;
+            Word.Range insertionRange = null;
+            Word.TablesOfFigures tablesOfFigures = null;
+            Word.TableOfFigures tableOfFigures = null;
+            string currentStep = "Khởi tạo";
+            try
+            {
+                app = Globals.ThisAddIn.Application;
+                document = app.ActiveDocument;
+                if (document == null)
+                {
+                    ShowWarning("Vui lòng mở tài liệu Word trước.");
+                    return;
+                }
+
+                selection = app.Selection;
+                insertionRange = selection.Range.Duplicate;
+                insertionRange.Collapse(Word.WdCollapseDirection.wdCollapseStart);
+
+                object caption = labelName;
+                object includeLabel = true;
+                object useHeadingStyles = false;
+                object upperHeadingLevel = 1;
+                object lowerHeadingLevel = 9;
+                object useFields = false;
+                object tableId = Type.Missing;
+                object rightAlignPageNumbers = true;
+                object includePageNumbers = true;
+                object addedStyles = Type.Missing;
+                object useHyperlinks = true;
+                object hidePageNumbersInWeb = true;
+
+                currentStep = "Tạo danh mục " + labelName;
+                tablesOfFigures = document.TablesOfFigures;
+                tableOfFigures = tablesOfFigures.Add(
+                    insertionRange,
+                    ref caption,
+                    ref includeLabel,
+                    ref useHeadingStyles,
+                    ref upperHeadingLevel,
+                    ref lowerHeadingLevel,
+                    ref useFields,
+                    ref tableId,
+                    ref rightAlignPageNumbers,
+                    ref includePageNumbers,
+                    ref addedStyles,
+                    ref useHyperlinks,
+                    ref hidePageNumbersInWeb);
+
+                currentStep = "Cập nhật danh mục " + labelName;
+                tableOfFigures.Update();
+                tableOfFigures.Range.Select();
+            }
+            catch (Exception ex)
+            {
+                ShowError("Không thể tạo danh mục " + labelName + ".", currentStep, ex);
+            }
+            finally
+            {
+                if (tableOfFigures != null) Marshal.ReleaseComObject(tableOfFigures);
+                if (tablesOfFigures != null) Marshal.ReleaseComObject(tablesOfFigures);
+                if (insertionRange != null) Marshal.ReleaseComObject(insertionRange);
+                if (selection != null) Marshal.ReleaseComObject(selection);
+                if (document != null) Marshal.ReleaseComObject(document);
+            }
+        }
+
+        private static void InsertCrossReference()
+        {
+            Word.Application app = null;
+            Word.Document document = null;
+            Word.Selection selection = null;
+            object referenceItems = null;
+            string currentStep = "Khởi tạo";
+            try
+            {
+                app = Globals.ThisAddIn.Application;
+                document = app.ActiveDocument;
+                if (document == null)
+                {
+                    ShowWarning("Vui lòng mở tài liệu Word trước.");
+                    return;
+                }
+
+                string labelName = AskCaptionLabel();
+                if (string.IsNullOrEmpty(labelName))
+                    return;
+
+                currentStep = "Đọc danh sách chú thích " + labelName;
+                object referenceType = labelName;
+                referenceItems = document.GetCrossReferenceItems(ref referenceType);
+                Array items = referenceItems as Array;
+                if (items == null || items.Length == 0)
+                {
+                    ShowWarning("Chưa có chú thích " + labelName +
+                        " nào trong tài liệu. Hãy chèn chú thích trước khi tạo tham chiếu.");
+                    return;
+                }
+
+                int lowerBound = items.GetLowerBound(0);
+                int upperBound = items.GetUpperBound(0);
+                var displayItems = new System.Collections.Generic.List<string>();
+                for (int i = lowerBound; i <= upperBound; i++)
+                    displayItems.Add(Convert.ToString(items.GetValue(i)));
+
+                int selectedIndex = AskCrossReferenceItem(displayItems);
+                if (selectedIndex < 0)
+                    return;
+
+                CrossReferenceKind kind = AskCrossReferenceKind();
+                if (kind == CrossReferenceKind.Cancel)
+                    return;
+
+                // Word expects the 1-based item index returned by GetCrossReferenceItems.
+                object referenceItem = selectedIndex + lowerBound;
+                object insertAsHyperlink = true;
+                object includePosition = false;
+                object separateNumbers = false;
+                object separatorString = Type.Missing;
+                Word.WdReferenceKind referenceKind =
+                    kind == CrossReferenceKind.EntireCaption
+                        ? Word.WdReferenceKind.wdEntireCaption
+                        : Word.WdReferenceKind.wdOnlyLabelAndNumber;
+
+                selection = app.Selection;
+                currentStep = "Chèn tham chiếu chéo " + labelName;
+                selection.InsertCrossReference(
+                    ref referenceType,
+                    referenceKind,
+                    ref referenceItem,
+                    ref insertAsHyperlink,
+                    ref includePosition,
+                    ref separateNumbers,
+                    ref separatorString);
+            }
+            catch (Exception ex)
+            {
+                ShowError("Không thể chèn tham chiếu chéo.", currentStep, ex);
+            }
+            finally
+            {
+                if (selection != null) Marshal.ReleaseComObject(selection);
+                if (document != null) Marshal.ReleaseComObject(document);
+            }
+        }
+
+        private enum WorkflowAction
+        {
+            Cancel,
+            InsertCaption,
+            InsertFigureList,
+            InsertTableList,
+            InsertCrossReference
+        }
+
+        private enum CrossReferenceKind
+        {
+            Cancel,
+            LabelAndNumber,
+            EntireCaption
+        }
+
+        private static WorkflowAction AskWorkflowAction()
+        {
+            using (var form = CreateDialog("Công cụ chú thích", 390, 235))
+            using (var caption = CreateButton("Chèn chú thích Hình/Bảng", 16, 18, 350, 32, System.Windows.Forms.DialogResult.Yes))
+            using (var figureList = CreateButton("Tạo danh mục hình", 16, 58, 350, 32, System.Windows.Forms.DialogResult.No))
+            using (var tableList = CreateButton("Tạo danh mục bảng", 16, 98, 350, 32, System.Windows.Forms.DialogResult.OK))
+            using (var crossReference = CreateButton("Chèn tham chiếu chéo", 16, 138, 350, 32, System.Windows.Forms.DialogResult.Retry))
+            using (var cancel = CreateButton("Hủy", 281, 184, 85, 30, System.Windows.Forms.DialogResult.Cancel))
+            {
+                form.Controls.Add(caption);
+                form.Controls.Add(figureList);
+                form.Controls.Add(tableList);
+                form.Controls.Add(crossReference);
+                form.Controls.Add(cancel);
+                form.CancelButton = cancel;
+                System.Windows.Forms.DialogResult result = form.ShowDialog();
+                if (result == System.Windows.Forms.DialogResult.Yes) return WorkflowAction.InsertCaption;
+                if (result == System.Windows.Forms.DialogResult.No) return WorkflowAction.InsertFigureList;
+                if (result == System.Windows.Forms.DialogResult.OK) return WorkflowAction.InsertTableList;
+                if (result == System.Windows.Forms.DialogResult.Retry) return WorkflowAction.InsertCrossReference;
+                return WorkflowAction.Cancel;
+            }
+        }
+
+        private static string AskCaptionLabel()
+        {
+            using (var form = CreateDialog("Chọn loại tham chiếu", 330, 135))
+            using (var figure = CreateButton("Hình", 25, 25, 120, 35, System.Windows.Forms.DialogResult.Yes))
+            using (var table = CreateButton("Bảng", 160, 25, 120, 35, System.Windows.Forms.DialogResult.No))
+            using (var cancel = CreateButton("Hủy", 195, 80, 85, 28, System.Windows.Forms.DialogResult.Cancel))
+            {
+                form.Controls.Add(figure);
+                form.Controls.Add(table);
+                form.Controls.Add(cancel);
+                form.CancelButton = cancel;
+                System.Windows.Forms.DialogResult result = form.ShowDialog();
+                if (result == System.Windows.Forms.DialogResult.Yes) return FIGURE_LABEL;
+                if (result == System.Windows.Forms.DialogResult.No) return TABLE_LABEL;
+                return null;
+            }
+        }
+
+        private static int AskCrossReferenceItem(System.Collections.Generic.List<string> items)
+        {
+            using (var form = CreateDialog("Chọn chú thích cần tham chiếu", 520, 155))
+            using (var combo = new System.Windows.Forms.ComboBox())
+            using (var insert = CreateButton("Chèn", 326, 75, 85, 30, System.Windows.Forms.DialogResult.OK))
+            using (var cancel = CreateButton("Hủy", 421, 75, 75, 30, System.Windows.Forms.DialogResult.Cancel))
+            {
+                combo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+                combo.Left = 16;
+                combo.Top = 22;
+                combo.Width = 480;
+                foreach (string item in items) combo.Items.Add(item);
+                if (combo.Items.Count > 0) combo.SelectedIndex = 0;
+                form.Controls.Add(combo);
+                form.Controls.Add(insert);
+                form.Controls.Add(cancel);
+                form.AcceptButton = insert;
+                form.CancelButton = cancel;
+                if (form.ShowDialog() != System.Windows.Forms.DialogResult.OK)
+                    return -1;
+                return combo.SelectedIndex;
+            }
+        }
+
+        private static CrossReferenceKind AskCrossReferenceKind()
+        {
+            using (var form = CreateDialog("Nội dung tham chiếu", 390, 145))
+            using (var labelNumber = CreateButton("Chỉ nhãn và số (Hình 1.1)", 16, 20, 350, 32, System.Windows.Forms.DialogResult.Yes))
+            using (var entireCaption = CreateButton("Toàn bộ nội dung chú thích", 16, 60, 350, 32, System.Windows.Forms.DialogResult.No))
+            using (var cancel = CreateButton("Hủy", 281, 100, 85, 28, System.Windows.Forms.DialogResult.Cancel))
+            {
+                form.Controls.Add(labelNumber);
+                form.Controls.Add(entireCaption);
+                form.Controls.Add(cancel);
+                form.CancelButton = cancel;
+                System.Windows.Forms.DialogResult result = form.ShowDialog();
+                if (result == System.Windows.Forms.DialogResult.Yes) return CrossReferenceKind.LabelAndNumber;
+                if (result == System.Windows.Forms.DialogResult.No) return CrossReferenceKind.EntireCaption;
+                return CrossReferenceKind.Cancel;
+            }
+        }
+
+        private static System.Windows.Forms.Form CreateDialog(string title, int width, int height)
+        {
+            return new System.Windows.Forms.Form
+            {
+                Text = title,
+                FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog,
+                StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen,
+                MinimizeBox = false,
+                MaximizeBox = false,
+                ShowInTaskbar = false,
+                ClientSize = new System.Drawing.Size(width, height)
+            };
+        }
+
+        private static System.Windows.Forms.Button CreateButton(
+            string text, int left, int top, int width, int height,
+            System.Windows.Forms.DialogResult result)
+        {
+            return new System.Windows.Forms.Button
+            {
+                Text = text,
+                Left = left,
+                Top = top,
+                Width = width,
+                Height = height,
+                DialogResult = result
+            };
+        }
+
+        private static void ShowWarning(string message)
+        {
+            System.Windows.Forms.MessageBox.Show(
+                message, "Chú thích hình/bảng",
+                System.Windows.Forms.MessageBoxButtons.OK,
+                System.Windows.Forms.MessageBoxIcon.Warning);
+        }
+
+        private static void ShowError(string message, string step, Exception ex)
+        {
+            System.Windows.Forms.MessageBox.Show(
+                message + "\n\nCông đoạn: " + step +
+                "\nChi tiết: " + ex.Message +
+                (ex is COMException
+                    ? "\nMã lỗi: 0x" + ((COMException)ex).ErrorCode.ToString("X8")
+                    : ""),
+                "Chú thích hình/bảng",
+                System.Windows.Forms.MessageBoxButtons.OK,
+                System.Windows.Forms.MessageBoxIcon.Error);
+        }
+    }
+}

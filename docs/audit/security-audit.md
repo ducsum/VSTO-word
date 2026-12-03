@@ -13,7 +13,7 @@ A check of `ducsum/VSTO-excel` explains the likely source of the confusion:
 - The Excel repository's root `.gitignore` explicitly ignores `*.pfx`, `*.p12`, `*.key`, `*.pem`, and `*.snk`.
 - Its project file still declares `Sum_01_2026_TemporaryKey.pfx` as a non-compiled project item and references it through `ManifestKeyFile`, with manifest signing enabled.
 - The Excel repository's audit documentation states that `Sum_01_2026_TemporaryKey.pfx` is not present in the committed file list and that the signing key is expected to be supplied locally.
-- In contrast, the Word repository's `.gitignore` does **not** contain a PFX/key exclusion, and its Git tree confirms that `WordFontConverterAddin_TemporaryKey.pfx` is committed.
+- At the time of the original audit, the Word repository's `.gitignore` did **not** contain a PFX/key exclusion, and its Git tree confirmed that `WordFontConverterAddin_TemporaryKey.pfx` was committed. A later PR-01 commit adds deny-by-default ignore patterns for signing material.
 - The configured certificate thumbprints differ between the two project files. Therefore, the available evidence does **not** establish that the Word PFX is the same certificate/private key previously used by the Excel add-in.
 
 This distinction is important: listing a PFX in a `.csproj` as `<None Include="..."/>` does not make Git ignore it. Git ignore behavior is controlled by `.gitignore` (and repository/index state). A file can be a non-compiled project item and still be tracked by Git.
@@ -26,7 +26,7 @@ No certificate is being removed, replaced, or configured as part of this audit u
 |---|---|---:|---|---|---|
 | SEC-001 | Confirmed issue | High | Public Word repository Git tree contains `WordFontConverterAddin_TemporaryKey.pfx`; `.csproj` sets `SignManifests=true` and `ManifestKeyFile` to that file | Potential private signing key exposure; actual private-key usability and certificate use are not established. | Keep signing out of the current feature work. Before any future signing/release, establish whether this key was used elsewhere; if it was used beyond disposable local testing, replace/revoke as appropriate. Do not assume it is the Excel key. Any removal/history cleanup requires a separate owner-approved operation. |
 | SEC-002 | Confirmed issue | Medium | `ManifestCertificateThumbprint` is committed in project configuration | Hard-couples the build to one certificate and can cause signing failures after key rotation. | When signing becomes necessary, parameterize signing configuration for local/dev/release and document trust installation. Defer until a signing/release task is approved. |
-| SEC-003 | Confirmed issue | Medium | Word repository `.gitignore` does not exclude PFX/P12/private-key files; Excel repository `.gitignore` does. | Future signing artifacts may be accidentally committed; the currently tracked Word PFX is not protected by ignore rules. | Add deny-by-default signing-material patterns to the Word repository `.gitignore` in an approved change. Note: adding an ignore rule alone does not untrack the existing PFX. |
+| SEC-003 | Remediated for future files; existing tracked artifact remains | Medium | PR-01 adds `*.pfx`, `*.p12`, `*.key`, `*.pem`, and `*.snk` patterns to the Word `.gitignore`. | New local signing material is protected from accidental addition, but Git continues tracking the existing PFX until it is explicitly removed from the index in a separately approved operation. | Ignore rules added in PR-01. Defer untracking/removal/history cleanup until the owner handles the certificate. |
 | SEC-004 | Improvement opportunity | Low | `AssemblyInfo.cs` has blank company/description/product metadata | Release provenance and identification are weak. | Fill metadata and establish versioning before release. |
 | SEC-005 | Improvement opportunity | Low | No license or contribution/security policy observed | Public repository reuse and disclosure expectations are unclear. | Decide repository visibility/license and add policy documents if appropriate. |
 
@@ -36,7 +36,7 @@ The owner has confirmed that a temporary signing certificate has been used in th
 
 No immediate signing change is required for the current Word feature work. Before signing or distribution is reintroduced, confirm whether the Word PFX was copied from another project or generated independently, and whether it was ever used to distribute a Word add-in.
 
-This audit update intentionally does not delete, replace, decode, or export the PFX. It also does not rewrite Git history.
+The owner has now requested that signing-material extensions be added to `.gitignore`; this has been done in PR-01. The existing tracked PFX has deliberately not been untracked, deleted, replaced, decoded, or exported. Git ignore rules do not affect files already in the index. History cleanup remains a separate owner-approved operation.
 
 ## 4. Other security checks
 

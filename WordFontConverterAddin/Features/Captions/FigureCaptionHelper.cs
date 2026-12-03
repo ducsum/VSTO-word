@@ -183,7 +183,8 @@ namespace WordFontConverterAddin.Features.Captions
                     Type: Word.WdStyleType.wdStyleTypeParagraph);
                 try
                 {
-                    created.BaseStyle = Word.WdBuiltinStyle.wdStyleCaption;
+                    object baseStyle = Word.WdBuiltinStyle.wdStyleCaption;
+                    created.set_BaseStyle(ref baseStyle);
                     return created;
                 }
                 catch

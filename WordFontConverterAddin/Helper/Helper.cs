@@ -37,12 +37,24 @@ namespace WordFontConverterAddin.Helper
             //    return;
             //}
 
-            Word.Range r = sel.Range;
-            Word.ParagraphFormat pf = r.ParagraphFormat;
+            Word.Range r = null;
+            Word.ParagraphFormat pf = null;
+            try
+            {
+                r = sel.Range;
+                pf = r.ParagraphFormat;
 
-            pf.LeftIndent = UnitHelper.MmToPoint(leftMm);
-            pf.RightIndent = UnitHelper.MmToPoint(rightMm);
-            pf.FirstLineIndent = UnitHelper.MmToPoint(FirstLineIndentmm);
+                pf.LeftIndent = UnitHelper.MmToPoint(leftMm);
+                pf.RightIndent = UnitHelper.MmToPoint(rightMm);
+                pf.FirstLineIndent = UnitHelper.MmToPoint(FirstLineIndentmm);
+            }
+            finally
+            {
+                if (pf != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(pf);
+                if (r != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(r);
+            }
         }
 
         /// <summary>
@@ -57,24 +69,38 @@ namespace WordFontConverterAddin.Helper
             bool italic = true,
             Word.WdParagraphAlignment alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter)
         {
-            // Ghi nội dung
-            rng.Text = text;
+            Word.Font font = null;
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                // Ghi nội dung
+                rng.Text = text;
 
-            // Định dạng ký tự
-            rng.Font.Name = fontName;
-            rng.Font.Size = fontSize;
-            rng.Font.Bold = bold ? 1 : 0;
-            rng.Font.Italic = italic ? 1 : 0;
+                // Định dạng ký tự
+                font = rng.Font;
+                font.Name = fontName;
+                font.Size = fontSize;
+                font.Bold = bold ? 1 : 0;
+                font.Italic = italic ? 1 : 0;
 
-            // Định dạng paragraph
-            rng.ParagraphFormat.Alignment = alignment;
+                // Định dạng paragraph
+                paragraphFormat = rng.ParagraphFormat;
+                paragraphFormat.Alignment = alignment;
 
-            // --- BỔ SUNG GIÃN DÒNG THEO YÊU CẦU ---
-            rng.ParagraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceSingle; // 1.0
-            rng.ParagraphFormat.SpaceBefore = 1f; // 1pt
-            rng.ParagraphFormat.SpaceAfter = 1f;  // 1pt
-            rng.ParagraphFormat.SpaceBeforeAuto = 0;
-            rng.ParagraphFormat.SpaceAfterAuto = 0;
+                // Giữ nguyên giãn dòng và khoảng cách đoạn đã thiết lập.
+                paragraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceSingle;
+                paragraphFormat.SpaceBefore = 1f;
+                paragraphFormat.SpaceAfter = 1f;
+                paragraphFormat.SpaceBeforeAuto = 0;
+                paragraphFormat.SpaceAfterAuto = 0;
+            }
+            finally
+            {
+                if (paragraphFormat != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraphFormat);
+                if (font != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(font);
+            }
         }
 
         /// <summary>

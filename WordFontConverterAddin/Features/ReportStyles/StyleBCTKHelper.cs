@@ -120,10 +120,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 Word.Style tableNormal = TrackStyle(ownedStyles, GetOrCreateStyle(document, "table_normal"));
                 SetBaseStyle(tableNormal, normal);
 
-                // Keep the document's existing Normal base style. Word may reject
-                // wdStyleNormalTable as a BaseStyle in documents where that built-in
-                // style is not exposed as a valid base style (0x800A1432).
-                // Explicit paragraph indents are configured below.
+                // table_normal inherits from the finalized Normal style; its
+                // paragraph properties below explicitly override Normal indents.
                 tableNormal.AutomaticallyUpdate = false;
 
                 ConfigureStyle(tableNormal, FONT_SIZE, false, false,
@@ -206,11 +204,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     Word.WdListNumberStyle.wdListNumberStyleArabic,
                     "+");
 
-                // Normal is configured after table_normal because it is the
-                // document's body-text base style. Reassert table_normal's
-                // paragraph indents after Normal is finalized; otherwise Word
-                // can surface Normal's inherited 0.5-inch first-line indent
-                // in the linked-style Paragraph dialog.
+                // Reassert table_normal after list-template linking, which can
+                // cause Word to copy numbering indents into paragraph styles.
                 currentStep = "Chốt indent table_normal";
                 ResetStyleIndents(tableNormal);
 

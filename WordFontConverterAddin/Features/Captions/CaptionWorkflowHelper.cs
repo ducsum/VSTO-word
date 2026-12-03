@@ -256,12 +256,12 @@ namespace WordFontConverterAddin.Features.Captions
             }
             finally
             {
+                // Application.ActiveDocument and Application.Selection are
+                // host-owned Word objects. Do not release their RCWs here:
+                // VSTO and other callbacks may still be using the same wrappers.
+                // Only the Range created locally by Document.Range is owned here.
                 if (insertedReferenceRange != null)
                     Marshal.ReleaseComObject(insertedReferenceRange);
-                if (selection != null)
-                    Marshal.ReleaseComObject(selection);
-                if (document != null)
-                    Marshal.ReleaseComObject(document);
             }
         }
 

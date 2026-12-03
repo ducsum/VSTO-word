@@ -90,13 +90,7 @@ namespace WordFontConverterAddin.Helper
         {
             DateTime now = DateTime.Now;
 
-            // Day: pad with leading zero if 1..9
-            string dayStr = now.Day < 10 ? ("0" + now.Day) : now.Day.ToString();
-
-            // Month: per request, only pad months 1 and 2 with leading zero; others remain as-is
-            string monthStr = (now.Month == 1 || now.Month == 2) ? ("0" + now.Month) : now.Month.ToString();
-
-            string text = string.Format(format, dayStr, monthStr, now.Year);
+            string text = DateTextFormatter.FormatVietnamese(now, format);
 
             InsertStyledText(rng, text, fontName, fontSize, bold, italic, alignment);
         }

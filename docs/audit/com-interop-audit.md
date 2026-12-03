@@ -73,7 +73,8 @@ These are source-level ownership improvements only. They are not considered runt
 - `GetCellContentRange`, `GetParagraphContent` and `GetParagraphInsertionRange` return independently duplicated Ranges. The returned Range is caller-owned; several call sites release it only on the success path, so a COM exception during formatting can bypass release.
 - `CreateTieuDe` creates many Cell/Range wrappers inline or in local variables with manual release. This is a real cleanup-coverage gap, but a broad rewrite of the 800+ line workflow is too risky without the owner's Word regression run.
 - `AddUnderlineShape` now explicitly tracks and releases its locally acquired `Window`, `WrapFormat` and `LineFormat` wrappers in `finally`. Application and the incoming `textRange` remain caller/host-owned. The `GetPoint` + DPI geometry algorithm is intentionally unchanged.
-- Remaining: the main workflow still has success-path-only cleanup for numerous Cell/Range wrappers and inline `table.Cell(...)` calls. These are the next priority. Shape ColorFormat and helper call-site ownership also need review. Preserve rollback and cursor semantics.
+- Follow-up on 2026-12-03: added a `GetParagraphContent(Word.Table, row, column, paragraph)` overload that owns/releases its temporary `Cell` wrapper in `finally`; four title-line lookups now use it instead of creating inline `table.Cell(...)` wrappers. Returned duplicated Ranges remain caller-owned.
+- Remaining: the main workflow still has success-path-only cleanup for several Cell/Range wrappers. These are the next priority. Shape ColorFormat and helper call-site ownership also need review. Preserve rollback and cursor semantics.
 
 ### StyleBCTKHelper — source findings
 

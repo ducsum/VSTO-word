@@ -42,6 +42,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Range insertionRange = null;
             Word.TablesOfFigures tablesOfFigures = null;
             Word.TableOfFigures tableOfFigures = null;
+            Word.Range generatedListRange = null;
             string currentStep = "Khởi tạo";
             try
             {
@@ -89,7 +90,8 @@ namespace WordFontConverterAddin.Features.Captions
 
                 currentStep = "Cập nhật danh mục " + labelName;
                 tableOfFigures.Update();
-                tableOfFigures.Range.Select();
+                generatedListRange = tableOfFigures.Range;
+                generatedListRange.Select();
             }
             catch (Exception ex)
             {
@@ -97,6 +99,7 @@ namespace WordFontConverterAddin.Features.Captions
             }
             finally
             {
+                if (generatedListRange != null) Marshal.ReleaseComObject(generatedListRange);
                 if (tableOfFigures != null) Marshal.ReleaseComObject(tableOfFigures);
                 if (tablesOfFigures != null) Marshal.ReleaseComObject(tablesOfFigures);
                 if (insertionRange != null) Marshal.ReleaseComObject(insertionRange);
@@ -152,7 +155,7 @@ namespace WordFontConverterAddin.Features.Captions
                     return;
 
                 // Word expects the 1-based item index returned by GetCrossReferenceItems.
-                object referenceItem = selectedIndex + lowerBound;
+                object referenceItem = selectedIndex + 1;
                 object insertAsHyperlink = true;
                 object includePosition = false;
                 object separateNumbers = false;

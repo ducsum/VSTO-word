@@ -736,8 +736,7 @@ namespace WordFontConverterAddin
                     Marshal.ReleaseComObject(selectionRange);
                 if (tablesOfContents != null)
                     Marshal.ReleaseComObject(tablesOfContents);
-                if (document != null)
-                    Marshal.ReleaseComObject(document);
+                // ActiveDocument is host-owned; do not release it here.
             }
         }
     }

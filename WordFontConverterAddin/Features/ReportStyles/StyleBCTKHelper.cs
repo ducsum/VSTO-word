@@ -107,7 +107,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 // setting even after point/character indent setters are applied.
                 // Base table_normal on Word's dedicated Normal (applied within a table)
                 // style so it does not inherit the body-text first-line indent.
-                tableNormal.BaseStyle = Word.WdBuiltinStyle.wdStyleNormalTable;
+                object tableBaseStyle = Word.WdBuiltinStyle.wdStyleNormalTable;
+                tableNormal.set_BaseStyle(ref tableBaseStyle);
                 tableNormal.AutomaticallyUpdate = false;
 
                 ConfigureStyle(tableNormal, FONT_SIZE, false, false,

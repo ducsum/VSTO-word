@@ -46,8 +46,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         /// <summary>
         /// Tạo bảng tiêu đề 2 hàng x 2 cột.
         ///
-        /// Cột 1 = 82.5 mm
-        /// Cột 2 = 77.5 mm
+        /// Cột 1 = 79.5 mm
+        /// Cột 2 = 80.5 mm
         ///
         /// Tất cả nội dung:
         /// - Căn giữa ngang
@@ -133,8 +133,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     // 160 mm title does not fit A5 portrait pages and can make
                     // Word.GetPoint fail while positioning the underline Shapes.
                     float availableWidth = GetAvailableTextWidth(insertRange);
-                    float requestedCol1Width = MmToPoint(82.5f);
-                    float requestedCol2Width = MmToPoint(77.5f);
+                    float requestedCol1Width = MmToPoint(79.5f);
+                    float requestedCol2Width = MmToPoint(80.5f);
                     float requestedTotalWidth = requestedCol1Width + requestedCol2Width;
                     float scale = availableWidth > 0 && availableWidth < requestedTotalWidth
                         ? availableWidth / requestedTotalWidth

@@ -102,7 +102,7 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Define caption placement defaults and button flow; preserve Vietnamese labels.
 - Test insert, delete, reorder, move across chapters, update fields/lists, save/reopen, and cross-reference navigation.
 
-Implementation update (2026-12-03): the Ribbon caption command now opens a workflow menu for native caption insertion, List of Figures, List of Tables, and caption cross-references. Cross-references are inserted as hyperlinks and offer label+number or entire-caption display. The list actions use Word's native TablesOfFigures collection. Word Desktop validation for DOC-15–DOC-18 is pending; do not mark Phase 5 complete until those cases pass.
+Implementation update (2026-12-03): the Ribbon caption command provides native caption insertion, List of Figures, List of Tables, and caption cross-references. Caption paragraph styles are shared with Style BCTK. List actions use Word's native TablesOfFigures collection; invoking a list command again updates matching existing lists instead of adding duplicates. Cross-references use Word's native InsertCrossReference API, hyperlink mode, and support label+number or entire-caption display. The selected item index preserves the SAFEARRAY lower bound. Word Desktop validation for DOC-15–DOC-18 remains pending; do not mark Phase 5 complete until those cases pass.
 
 ### Phase 6 – Ribbon and diagnostics
 - Make Ribbon callbacks orchestration-only.

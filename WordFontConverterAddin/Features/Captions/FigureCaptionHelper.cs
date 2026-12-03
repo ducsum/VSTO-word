@@ -261,7 +261,7 @@ namespace WordFontConverterAddin.Features.Captions
                 {
                     Word.Paragraph paragraph = null;
                     Word.Range range = null;
-                    Word.Style paragraphStyle = null;
+                    object styleObject = null;
                     try
                     {
                         paragraph = paragraphs[i];
@@ -269,8 +269,12 @@ namespace WordFontConverterAddin.Features.Captions
                         if (range.Start >= insertionPosition)
                             break;
 
-                        object styleObject = range.get_Style();
-                        paragraphStyle = styleObject as Word.Style;
+                        // Range.get_Style() is declared as object by Interop. It
+                        // can return a Word Style RCW; keep the raw object so that
+                        // any locally acquired COM wrapper is released exactly once,
+                        // even if the runtime value cannot be cast to Word.Style.
+                        styleObject = range.get_Style();
+                        Word.Style paragraphStyle = styleObject as Word.Style;
                         if (paragraphStyle != null &&
                             string.Equals(paragraphStyle.NameLocal, heading1Name,
                                 StringComparison.OrdinalIgnoreCase))
@@ -278,8 +282,8 @@ namespace WordFontConverterAddin.Features.Captions
                     }
                     finally
                     {
-                        if (paragraphStyle != null)
-                            Marshal.ReleaseComObject(paragraphStyle);
+                        if (styleObject != null && Marshal.IsComObject(styleObject))
+                            Marshal.ReleaseComObject(styleObject);
                         if (range != null)
                             Marshal.ReleaseComObject(range);
                         if (paragraph != null)

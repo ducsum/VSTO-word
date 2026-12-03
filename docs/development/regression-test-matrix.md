@@ -1,0 +1,30 @@
+# Word Add-in Regression Test Matrix
+
+Run on a disposable copy of each DOCX. Record Word version/build, Office bitness, Windows display scaling, document page size/margins, and exact button sequence.
+
+| ID | Scenario | Features | Expected result |
+|---|---|---|---|
+| DOC-01 | New blank document | Title, signatures, One Row Sign, Style BCTK, captions | No exceptions; expected structure inserted once |
+| DOC-02 | Existing body text; cursor at paragraph start/middle/end | Title, signatures, One Row Sign | Existing text preserved; insertion point behavior is deterministic |
+| DOC-03 | Non-empty selected text | Signatures, One Row Sign, title | Selection is preserved or insertion occurs at approved end; no accidental deletion |
+| DOC-04 | Existing 2x2 and multi-column tables | Title, signatures, One Row Sign, captions | No invalid-range exception or unintended nested table |
+| DOC-05 | Mixed formatting within one table cell | Signatures | Entire inserted signature has consistent TNR/size/bold/italic/alignment |
+| DOC-06 | Long document (100–500 pages), multiple Heading 1–6 | Style BCTK, TOC, captions | Navigation Pane hierarchy and TOC are correct; numbering stable |
+| DOC-07 | Heading numbering already exists | Style BCTK | No unexpected renumbering or duplicate list definitions |
+| DOC-08 | Repeated Style BCTK invocation (1, 2, 5 times) | Style BCTK | No duplicate numbering templates or formatting drift |
+| DOC-09 | Figures/tables across multiple chapters | Captions, lists, cross-references | Chapter-based numbering, lists and links update correctly |
+| DOC-10 | Insert/delete/move figure or table | Captions, cross-references | SEQ/cross-reference fields update without stale hard-coded numbers |
+| DOC-11 | Multiple sections, different first page, linked headers/footers | Page numbering, Style BCTK | Explicitly verified numbering policy; no silent policy override |
+| DOC-12 | Protected/read-only document | All modifying features | Clear actionable error; no partial destructive modification |
+| DOC-13 | DPI 100%, 125%, 150%, Word zoom 80%, 100%, 150% | Title | Line placement/length and table layout remain stable |
+| DOC-14 | Repeated feature use in one Word session | All | No progressive slowdown, orphan WINWORD process, or formatting drift |
+
+## Required evidence per run
+- Screenshot before/after for layout-sensitive cases.
+- DOCX copy before and after.
+- Exact button sequence and cursor/selection location.
+- Error dialog text and operation stage if a failure occurs.
+- Build configuration and build output; do not report only “build succeeded”.
+
+## Current execution status
+Not yet executed. These cases are acceptance criteria for owner-side Word Desktop validation.

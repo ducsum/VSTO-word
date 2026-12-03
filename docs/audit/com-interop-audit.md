@@ -170,3 +170,11 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - The helper captures the selected Range and ShapeRange once, uses indexed Shape access instead of COM `foreach` enumeration, and releases each Shape, TextFrame, TextRange and collection wrapper.
 - The main selected Range failure remains visible through the callback warning; unsupported optional Shape text targets are skipped individually. ScreenUpdating and cursor state are restored in nested `finally` blocks.
 - Runtime validation remains required for mixed selections and unsupported Shapes.
+
+
+### Property-chain ownership follow-up
+
+- `TieuDeHelper` now captures the source Cell Range, Paragraphs collection and source Paragraph Range before duplicating them; each intermediate wrapper is released in `finally` in both paragraph-content and insertion-range factories.
+- `FigureCaptionHelper.InsertCaption` captures/releases the insertion Selection Range used to determine the preceding Heading 1 position. `HasPrecedingHeading1` now also captures/releases the document Styles collection.
+- `CaptionWorkflowHelper.ApplyCaptionListStyle` captures/releases the document Styles collection used to retrieve TOC 1 or Normal.
+- These changes remove additional untracked collection/range wrappers without changing caption placement, chapter numbering or list font-copy behavior.

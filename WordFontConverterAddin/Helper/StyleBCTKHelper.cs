@@ -314,17 +314,48 @@ namespace WordFontConverterAddin.Helper
             }
         }
 
-        private static Word.Style GetOrCreateStyle(Word.Document document, string styleName)
+        private static Word.Style GetOrCreateStyle(
+            Word.Document document,
+            string styleName)
         {
+            Word.Styles styles = null;
             try
             {
-                return document.Styles[styleName];
-            }
-            catch
-            {
-                return document.Styles.Add(
+                styles = document.Styles;
+
+                // Enumerate names so an unrelated COM failure is never
+                // misinterpreted as a missing style.
+                for (int i = 1; i <= styles.Count; i++)
+                {
+                    Word.Style candidate = null;
+                    try
+                    {
+                        candidate = styles[i];
+                        if (string.Equals(
+                            candidate.NameLocal,
+                            styleName,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            Word.Style result = candidate;
+                            candidate = null; // transfer ownership to caller
+                            return result;
+                        }
+                    }
+                    finally
+                    {
+                        if (candidate != null)
+                            Marshal.ReleaseComObject(candidate);
+                    }
+                }
+
+                return styles.Add(
                     Name: styleName,
                     Type: Word.WdStyleType.wdStyleTypeParagraph);
+            }
+            finally
+            {
+                if (styles != null)
+                    Marshal.ReleaseComObject(styles);
             }
         }
 

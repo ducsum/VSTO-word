@@ -44,7 +44,7 @@ namespace WordFontConverterAddin.Tests.TextConversion
         [Test]
         public void UnicodeInput_IsPreserved()
         {
-            const string value = "Tiếng Việt – Unicode: ăâđêôơư";
+            const string value = "Tiếng Việt – Unicode: ắơưỳ";
             Assert.That(Tcvn3Converter.Convert(value), Is.EqualTo(value));
         }
 

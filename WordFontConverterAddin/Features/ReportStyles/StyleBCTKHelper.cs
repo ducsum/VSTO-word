@@ -101,6 +101,15 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 currentStep = "Cấu hình table_normal";
                 Word.Style tableNormal = TrackStyle(ownedStyles, GetOrCreateStyle(document, "table_normal"));
+
+                // Normal can carry a 0.5-inch first-line indent in the user's
+                // document. A child style may continue to inherit that paragraph
+                // setting even after point/character indent setters are applied.
+                // Base table_normal on Word's dedicated Normal (applied within a table)
+                // style so it does not inherit the body-text first-line indent.
+                tableNormal.BaseStyle = Word.WdBuiltinStyle.wdStyleNormalTable;
+                tableNormal.AutomaticallyUpdate = false;
+
                 ConfigureStyle(tableNormal, FONT_SIZE, false, false,
                     Word.WdParagraphAlignment.wdAlignParagraphCenter,
                     0, 0, TABLE_BEFORE, TABLE_AFTER, 1f,

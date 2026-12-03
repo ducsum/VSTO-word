@@ -621,12 +621,34 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 section = sections[1];
                 pageSetup = section.PageSetup;
 
-                float width = pageSetup.PageWidth
-                    - pageSetup.LeftMargin
-                    - pageSetup.RightMargin
-                    - pageSetup.Gutter;
+                // In a multi-column section, the title must fit inside the
+                // active text column, not across the full page text area.
+                float width;
+                Word.TextColumns textColumns = null;
+                Word.TextColumn firstTextColumn = null;
+                try
+                {
+                    textColumns = pageSetup.TextColumns;
+                    if (textColumns != null && textColumns.Count > 1)
+                    {
+                        firstTextColumn = textColumns[1];
+                        width = firstTextColumn.Width;
+                    }
+                    else
+                    {
+                        width = pageSetup.PageWidth
+                            - pageSetup.LeftMargin
+                            - pageSetup.RightMargin
+                            - pageSetup.Gutter;
+                    }
+                }
+                finally
+                {
+                    if (firstTextColumn != null) Marshal.ReleaseComObject(firstTextColumn);
+                    if (textColumns != null) Marshal.ReleaseComObject(textColumns);
+                }
 
-                // Leave a small safety allowance for table cell margins.
+                // Keep a small safety allowance for cell margins and rounding.
                 return Math.Max(0, width - MmToPoint(2f));
             }
             finally
@@ -1003,6 +1025,32 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             }
             catch (COMException ex)
             {
+                // Word can deny floating-shape insertion/positioning in some
+                // multi-column layouts (E_ACCESSDENIED). The title table and
+                // text are already valid; preserve the visual underline using
+                // native text formatting rather than failing the whole command.
+                if (ex.HResult == unchecked((int)0x80070005))
+                {
+                    if (line != null)
+                    {
+                        try { line.Delete(); }
+                        catch { /* Keep the original text-underline fallback. */ }
+                    }
+
+                    Word.Font fallbackFont = null;
+                    try
+                    {
+                        fallbackFont = textRange.Font;
+                        fallbackFont.Underline = Word.WdUnderline.wdUnderlineSingle;
+                    }
+                    finally
+                    {
+                        if (fallbackFont != null)
+                            Marshal.ReleaseComObject(fallbackFont);
+                    }
+                    return;
+                }
+
                 throw new InvalidOperationException(
                     "Không thể tạo đường gạch dưới '" + name + "'. " + ex.Message, ex);
             }

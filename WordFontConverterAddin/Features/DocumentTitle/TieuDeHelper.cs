@@ -272,15 +272,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Condensed 1 pt
                 // =====================================================
 
-                Word.Cell cell11 = table.Cell(1, 1);
-                Word.Range cell11Range = GetCellContentRange(cell11);
-
-                cell11Range.Text =
+                SetCellText(
+                    table, 1, 1,
                     "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\r" +
-                    "NHÀ MÁY Z199";
-
-                Marshal.ReleaseComObject(cell11Range);
-                Marshal.ReleaseComObject(cell11);
+                    "NHÀ MÁY Z199");
 
                 // Dòng 1
                 Word.Range title11Line1 =
@@ -327,15 +322,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Condensed 1 pt
                 // =====================================================
 
-                Word.Cell cell12 = table.Cell(1, 2);
-                Word.Range cell12Range = GetCellContentRange(cell12);
-
-                cell12Range.Text =
+                SetCellText(
+                    table, 1, 2,
                     "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\r" +
-                    "Độc lập - Tự do - Hạnh phúc";
-
-                Marshal.ReleaseComObject(cell12Range);
-                Marshal.ReleaseComObject(cell12);
+                    "Độc lập - Tự do - Hạnh phúc");
 
                 // Dòng 1
                 Word.Range title12Line1 =
@@ -379,21 +369,15 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Dòng 3: V/v
                 // =====================================================
 
-                Word.Cell cell21 = table.Cell(2, 1);
-
-                Word.Range cell21Range =
-                    GetCellContentRange(cell21);
-
-                cell21Range.Text =
+                SetCellText(
+                    table, 2, 1,
                     "\r" +
                     "Số:      /Z199-KTCN\r" +
-                    "V/v";
-
-                Marshal.ReleaseComObject(cell21Range);
+                    "V/v");
 
                 // Toàn bộ cell.
                 Word.Range full21 =
-                    GetCellContentRange(cell21);
+                    GetCellContentRange(table, 2, 1);
 
                 SetBasicFont(
                     full21,
@@ -410,7 +394,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // -----------------------------------------------------
 
                 Word.Range soRange =
-                    GetParagraphContent(cell21, 2);
+                    GetParagraphContent(table, 2, 1, 2);
 
                 SetFont(
                     soRange,
@@ -430,7 +414,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // -----------------------------------------------------
 
                 Word.Range vvRange =
-                    GetParagraphContent(cell21, 3);
+                    GetParagraphContent(table, 2, 1, 3);
 
                 SetFont(
                     vvRange,
@@ -444,8 +428,6 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 SetParagraphAlignment(vvRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(vvRange);
-                Marshal.ReleaseComObject(cell21);
-
                 // =====================================================
                 // 9. Ô 2 - HÀNG 2
                 //
@@ -453,21 +435,14 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Dòng 2: Hà Nội, ngày ... tháng ... năm ...
                 // =====================================================
 
-                Word.Cell cell22 = table.Cell(2, 2);
-
-                Word.Range cell22Range =
-                    GetCellContentRange(cell22);
-
-                cell22Range.Text = "\r";
-
-                Marshal.ReleaseComObject(cell22Range);
+                SetCellText(table, 2, 2, "\r");
 
                 // -----------------------------------------------------
                 // Dùng chính InsertDateVN của bạn.
                 // -----------------------------------------------------
 
                 Word.Range dateRange =
-                    GetParagraphInsertionRange(cell22, 2);
+                    GetParagraphInsertionRange(table, 2, 2, 2);
 
                 IndentHelper.InsertDateVN(
                     dateRange,
@@ -481,7 +456,6 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                             .wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(dateRange);
-                Marshal.ReleaseComObject(cell22);
 
                 // =====================================================
                 // 10. TẠO LINE DƯỚI "NHÀ MÁY Z199"
@@ -735,6 +709,46 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         // LẤY RANGE NỘI DUNG CELL
         // ============================================================
 
+        // Acquires and releases the temporary Cell and duplicated Range.
+        private static void SetCellText(
+            Word.Table table,
+            int rowIndex,
+            int columnIndex,
+            string text)
+        {
+            Word.Cell cell = null;
+            Word.Range range = null;
+            try
+            {
+                cell = table.Cell(rowIndex, columnIndex);
+                range = GetCellContentRange(cell);
+                range.Text = text;
+            }
+            finally
+            {
+                if (range != null) Marshal.ReleaseComObject(range);
+                if (cell != null) Marshal.ReleaseComObject(cell);
+            }
+        }
+
+        // Table overload owns the temporary Cell wrapper; returned Range is caller-owned.
+        private static Word.Range GetCellContentRange(
+            Word.Table table,
+            int rowIndex,
+            int columnIndex)
+        {
+            Word.Cell cell = null;
+            try
+            {
+                cell = table.Cell(rowIndex, columnIndex);
+                return GetCellContentRange(cell);
+            }
+            finally
+            {
+                if (cell != null) Marshal.ReleaseComObject(cell);
+            }
+        }
+
         private static Word.Range GetCellContentRange(
             Word.Cell cell)
         {
@@ -820,6 +834,26 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         // ============================================================
         // LẤY VỊ TRÍ ĐẦU PARAGRAPH
         // ============================================================
+
+        // Table overload owns the temporary Cell wrapper; returned Range is caller-owned.
+        private static Word.Range GetParagraphInsertionRange(
+            Word.Table table,
+            int rowIndex,
+            int columnIndex,
+            int paragraphIndex)
+        {
+            Word.Cell cell = null;
+            try
+            {
+                cell = table.Cell(rowIndex, columnIndex);
+                return GetParagraphInsertionRange(cell, paragraphIndex);
+            }
+            finally
+            {
+                if (cell != null)
+                    Marshal.ReleaseComObject(cell);
+            }
+        }
 
         private static Word.Range GetParagraphInsertionRange(
             Word.Cell cell,

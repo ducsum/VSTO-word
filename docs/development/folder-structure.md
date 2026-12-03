@@ -5,11 +5,12 @@ Runtime constraint: .NET Framework 4.8 + VSTO; classic non-SDK project with expl
 
 ## 1. Current structural baseline
 
-The project currently keeps VSTO entry points, Ribbon designer files, resources, and most feature helpers under the legacy `Helper/` folder. The first behavior-neutral extraction has moved the caption workflow to:
+The project currently keeps VSTO entry points, Ribbon designer files, resources, and most feature helpers under the legacy `Helper/` folder. Two behavior-neutral feature extractions have moved:
 
-`WordFontConverterAddin/Features/Captions/FigureCaptionHelper.cs`
+- `WordFontConverterAddin/Features/Captions/FigureCaptionHelper.cs`
+- `WordFontConverterAddin/Features/ReportStyles/StyleBCTKHelper.cs`
 
-The project file and Ribbon namespace import were updated in the same change. No generated Ribbon or ThisAddIn files were moved.
+For both moves, the namespace, Ribbon import and explicit `.csproj` Compile entry were updated; the legacy source paths were removed. No generated Ribbon or ThisAddIn files were moved. No generated Ribbon or ThisAddIn files were moved.
 
 ## 2. Target layout
 
@@ -32,7 +33,7 @@ WordFontConverterAddin/
     DocumentTitle/
       TieuDeHelper.cs                  # move in a separate behavior-neutral step
     ReportStyles/
-      StyleBCTKHelper.cs               # move in a separate behavior-neutral step
+      StyleBCTKHelper.cs               # moved on PR-01 branch
       HeadingNumberingService.cs       # extract only when needed
       TableOfContentsService.cs        # planned
     Signatures/
@@ -69,6 +70,7 @@ docs/
   audit/
   development/
     folder-structure.md
+    ribbon-icon-design-plan.md
     implementation-and-folder-architecture-plan.md
     regression-test-matrix.md
     word-feature-specifications/
@@ -93,7 +95,7 @@ This is a responsibility map, not a requirement to create empty classes or folde
 | Order | Move/extraction | Preconditions | Verification |
 |---:|---|---|---|
 | 1 | Captions helper (completed on PR-01 branch) | No generated files; one Ribbon call site | .csproj include, namespace import, reference search, Debug/Release build |
-| 2 | Style BCTK helper -> Features/ReportStyles | Confirm all call sites and namespace dependencies | .csproj, Ribbon call, build, repeated Word style run |
+| 2 | Style BCTK helper -> Features/ReportStyles (completed on PR-01 branch) | One Ribbon call site; no generated files | .csproj Compile entry and Ribbon namespace import updated; Debug/Release build and repeated Word style run still pending |
 | 3 | Title helper -> Features/DocumentTitle | Confirm call sites and dependencies | .csproj, Ribbon call, blank/populated document test |
 | 4 | One Row Sign -> Features/Signatures | Confirm call sites | .csproj, Ribbon call, insertion/cursor regression |
 | 5 | Font spacing -> Features/Typography | Confirm call sites | .csproj, Ribbon call, selected/current paragraph regression |
@@ -109,8 +111,10 @@ This is a responsibility map, not a requirement to create empty classes or folde
 - Complete semantic Heading 1–6 behavior, Navigation Pane, automatic TOC, and stable multilevel numbering.
 - Complete native Caption/SEQ/REF workflow, List of Figures/Tables, and cross-reference navigation.
 - Add contextual diagnostics and review COM ownership in layout-heavy helpers.
+- Establish the Ribbon icon inventory and visual style board; preserve existing owner-designed artwork and render approved icon batches under `ribbon-icon-design-plan.md`.
 
 ### Medium term – improve authoring workflow
+- Complete the Ribbon icon family for current controls after the owner approves representative concepts; add future TOC/reference/preflight icons only when those commands are implemented.
 - Add a controlled official-document `.dotx` template containing page setup, Normal/Heading styles, numbering, headers/footers, page-number policy, caption labels and TOC defaults.
 - Add a document preflight/inspector: missing semantic styles, heading-level gaps, stale fields, duplicate/broken captions and references.
 - Add a caption manager to update lists, inspect references and detect captions not attached to expected objects.

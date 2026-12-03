@@ -193,8 +193,9 @@ namespace WordFontConverterAddin.Features.Captions
                 if (kind == CrossReferenceKind.Cancel)
                     return;
 
-                // Preserve the SAFEARRAY lower bound: Word's reference item index is 1-based.
-                object referenceItem = lowerBound + selectedIndex;
+                // Pass the exact item returned by GetCrossReferenceItems.
+                // Word documents that this returned item can be used directly as ReferenceItem.
+                object referenceItem = items.GetValue(lowerBound + selectedIndex);
                 object insertAsHyperlink = true;
                 object includePosition = false;
                 object separateNumbers = false;

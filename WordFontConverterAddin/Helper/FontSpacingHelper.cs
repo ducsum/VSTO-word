@@ -9,73 +9,56 @@ namespace WordFontConverterAddin.Helper
         /// <summary>
         /// Đưa Character Spacing của vùng văn bản về trạng thái Normal.
         ///
-        /// - Có text được chọn:
-        ///     Chỉ xử lý vùng được chọn.
+        /// - Có text được chọn: chỉ xử lý vùng được chọn.
+        /// - Không có text được chọn: xử lý paragraph chứa con trỏ.
         ///
-        /// - Không có text được chọn:
-        ///     Xử lý paragraph chứa con trỏ.
-        ///
-        /// Chỉ thay đổi:
-        ///     Scale    = 100%
-        ///     Spacing  = Normal
-        ///     Position  = Normal
-        ///     Kerning  = 0
-        ///
-        /// Không thay đổi:
-        ///     Font Name, Size, Bold, Italic, Underline,
-        ///     Font Color, Highlight...
+        /// Chỉ thay đổi Scale, Spacing, Position và Kerning.
+        /// Không thay đổi Font Name, Size, Bold, Italic, Underline,
+        /// Font Color hoặc Highlight.
         /// </summary>
         public static void SetNormalCharacterSpacing()
         {
+            Word.Range selectionRange = null;
+            Word.Range paragraphRange = null;
             Word.Range range = null;
+            Word.Paragraphs paragraphs = null;
+            Word.Paragraph paragraph = null;
+            Word.Font font = null;
 
             try
             {
                 Word.Application app = Globals.ThisAddIn.Application;
-                Word.Selection selection = app.Selection;
+                Word.Selection selection = app.Selection; // Host-owned; do not release.
 
-                // =====================================================
-                // 1. XÁC ĐỊNH VÙNG CẦN XỬ LÝ
-                // =====================================================
+                // Capture the live selection range once. Selection itself remains
+                // owned by the Word host and is deliberately not released.
+                selectionRange = selection.Range;
 
-                if (selection.Range.Start != selection.Range.End)
+                if (selectionRange.Start != selectionRange.End)
                 {
-                    // -------------------------------------------------
-                    // Có text đang được chọn
-                    // → Chỉ xử lý vùng được chọn
-                    // -------------------------------------------------
-                    range = selection.Range.Duplicate;
+                    // A non-empty selection: format only the selected text.
+                    range = selectionRange.Duplicate;
                 }
                 else
                 {
-                    // -------------------------------------------------
-                    // Không có text được chọn
-                    // → Xử lý paragraph chứa con trỏ
-                    // -------------------------------------------------
-                    range = selection.Paragraphs[1].Range.Duplicate;
+                    // A collapsed cursor: format its containing paragraph.
+                    paragraphs = selection.Paragraphs;
+                    paragraph = paragraphs[1];
+                    paragraphRange = paragraph.Range;
+                    range = paragraphRange.Duplicate;
 
-                    // Bỏ ký tự kết thúc paragraph
+                    // Exclude the paragraph mark, preserving the original scope.
                     if (range.End > range.Start)
-                    {
                         range.End--;
-                    }
                 }
 
-                // =====================================================
-                // 2. ĐƯA CHARACTER SPACING VỀ NORMAL
-                // =====================================================
-
-                // Scale = 100%
-                range.Font.Scaling = 100;
-
-                // Spacing = Normal
-                range.Font.Spacing = 0;
-
-                // Position = Normal
-                range.Font.Position = 0;
-
-                // Kerning = 0
-                range.Font.Kerning = 0;
+                // Capture the Font wrapper once rather than acquiring it through
+                // four untracked property-chain calls.
+                font = range.Font;
+                font.Scaling = 100;
+                font.Spacing = 0;
+                font.Position = 0;
+                font.Kerning = 0;
             }
             catch (Exception ex)
             {
@@ -88,12 +71,18 @@ namespace WordFontConverterAddin.Helper
             }
             finally
             {
-                // Giải phóng Range COM object
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
                 if (range != null)
-                {
                     Marshal.ReleaseComObject(range);
-                    range = null;
-                }
+                if (paragraphRange != null)
+                    Marshal.ReleaseComObject(paragraphRange);
+                if (paragraph != null)
+                    Marshal.ReleaseComObject(paragraph);
+                if (paragraphs != null)
+                    Marshal.ReleaseComObject(paragraphs);
+                if (selectionRange != null)
+                    Marshal.ReleaseComObject(selectionRange);
             }
         }
     }

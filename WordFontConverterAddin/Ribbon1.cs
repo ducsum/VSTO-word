@@ -289,22 +289,34 @@ namespace WordFontConverterAddin
                 return;
             }
 
-            Word.Range r = sel.Range;
-            Word.ParagraphFormat pf = r.ParagraphFormat;
+            Word.Range range = null;
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                range = sel.Range;
+                paragraphFormat = range.ParagraphFormat;
 
-            // Rule giãn dòng
-            pf.LineSpacingRule = lineRule;
+                // Rule giãn dòng
+                paragraphFormat.LineSpacingRule = lineRule;
 
-            if (lineRule == Word.WdLineSpacing.wdLineSpaceMultiple)
-                pf.LineSpacing = lineSpacing;
+                if (lineRule == Word.WdLineSpacing.wdLineSpaceMultiple)
+                    paragraphFormat.LineSpacing = lineSpacing;
 
-            // Before / After
-            pf.SpaceBefore = before;
-            pf.SpaceAfter = after;
+                // Before / After
+                paragraphFormat.SpaceBefore = before;
+                paragraphFormat.SpaceAfter = after;
 
-            // Tắt auto spacing
-            pf.SpaceBeforeAuto = 0;
-            pf.SpaceAfterAuto = 0;
+                // Tắt auto spacing
+                paragraphFormat.SpaceBeforeAuto = 0;
+                paragraphFormat.SpaceAfterAuto = 0;
+            }
+            finally
+            {
+                if (paragraphFormat != null)
+                    Marshal.ReleaseComObject(paragraphFormat);
+                if (range != null)
+                    Marshal.ReleaseComObject(range);
+            }
         }
 
 

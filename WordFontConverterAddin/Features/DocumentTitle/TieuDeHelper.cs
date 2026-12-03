@@ -137,18 +137,29 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // Thiết lập giãn dòng và khoảng trước/sau cho toàn bộ các paragraph trong bảng
                 // Line spacing = single (1.0), SpaceBefore = 1pt, SpaceAfter = 1pt
+                Word.Range tableRange = null;
+                Word.ParagraphFormat tableParagraphFormat = null;
                 try
                 {
-                    table.Range.ParagraphFormat.LineSpacingRule =
+                    tableRange = table.Range;
+                    tableParagraphFormat = tableRange.ParagraphFormat;
+                    tableParagraphFormat.LineSpacingRule =
                         Word.WdLineSpacing.wdLineSpaceSingle;
-                    table.Range.ParagraphFormat.SpaceBefore = 1f;
-                    table.Range.ParagraphFormat.SpaceAfter = 1f;
-                    table.Range.ParagraphFormat.SpaceBeforeAuto = 0;
-                    table.Range.ParagraphFormat.SpaceAfterAuto = 0;
+                    tableParagraphFormat.SpaceBefore = 1f;
+                    tableParagraphFormat.SpaceAfter = 1f;
+                    tableParagraphFormat.SpaceBeforeAuto = 0;
+                    tableParagraphFormat.SpaceAfterAuto = 0;
                 }
                 catch
                 {
-                    // ignore if cannot set
+                    // Preserve the existing best-effort formatting behavior.
+                }
+                finally
+                {
+                    if (tableParagraphFormat != null)
+                        Marshal.ReleaseComObject(tableParagraphFormat);
+                    if (tableRange != null)
+                        Marshal.ReleaseComObject(tableRange);
                 }
 
                 // Hai cột chính xác theo yêu cầu.

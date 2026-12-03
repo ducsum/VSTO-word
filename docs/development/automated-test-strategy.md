@@ -27,7 +27,7 @@ dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj -
 dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj -c Release --filter "Category=Performance"
 ```
 
-The NUnit project targets .NET Framework 4.8 and links only pure production code that has no Word COM dependency. This deliberately avoids launching Word or automating Office from generic CI.
+The NUnit project targets .NET Framework 4.8 and links only pure production code that has no Word COM dependency. This deliberately avoids launching Word or automating Office from automated tests. NUnit is run locally by the project owner; this repository does not use GitHub Actions for test execution.
 
 Current automated coverage:
 - TCVN3-to-Unicode mapping: every mapping pair, mixed text, ASCII and non-overlapping Unicode passthrough, empty input and null input. Legacy TCVN3 byte values decoded through Windows code pages can overlap Unicode code points; the converter preserves its existing character-by-character mapping behavior and cannot infer the source font/encoding from text alone.
@@ -61,4 +61,4 @@ NUnit success does not prove Word Interop correctness, Ribbon loading, COM lifet
 
 - The current NUnit slice tests extracted pure text-conversion, measurement-conversion and date-formatting logic.
 - Word-dependent features (Style BCTK, captions, title Shapes, signatures and page numbering) remain Stage 2 integration/manual tests until a safe Word-hosted integration harness is designed.
-- The VSTO solution build still requires Visual Studio with Office/VSTO tooling and a local signing certificate configuration. CI currently validates the NUnit test project only; it does not claim to build or run the VSTO add-in.
+- The VSTO solution build still requires Visual Studio with Office/VSTO tooling and a local signing certificate configuration. The NUnit project is intended to be run locally; there is no GitHub Actions test workflow. No automated test claims to build or run the VSTO add-in.

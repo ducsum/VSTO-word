@@ -158,7 +158,7 @@ namespace WordFontConverterAddin.Features.Captions
         {
             Word.Field sequenceField = null;
             Word.Range resultRange = null;
-            Word.Range followingCharacter = null;
+            Word.Range followingCharacters = null;
             try
             {
                 for (int i = 1; i <= fields.Count; i++)
@@ -190,25 +190,31 @@ namespace WordFontConverterAddin.Features.Captions
 
                 resultRange = sequenceField.Result;
                 int insertionPosition = resultRange.End;
-                followingCharacter = captionRange.Duplicate;
-                followingCharacter.SetRange(
+                followingCharacters = captionRange.Duplicate;
+                followingCharacters.SetRange(
                     insertionPosition,
-                    Math.Min(insertionPosition + 1, captionRange.End));
+                    Math.Min(insertionPosition + 2, captionRange.End));
 
-                if (!string.Equals(
-                    followingCharacter.Text,
-                    ".",
-                    StringComparison.Ordinal))
+                // The required separator is exactly period + one space.
+                // Repair a period-only separator without duplicating the period.
+                string separator = followingCharacters.Text ?? string.Empty;
+                if (!separator.StartsWith(". ", StringComparison.Ordinal))
                 {
-                    followingCharacter.Collapse(
+                    followingCharacters.Collapse(
                         Word.WdCollapseDirection.wdCollapseStart);
-                    followingCharacter.InsertAfter(".");
+                    if (separator.StartsWith(".", StringComparison.Ordinal))
+                        followingCharacters.MoveEnd(
+                            Word.WdUnits.wdCharacter, 1);
+                    followingCharacters.InsertAfter(
+                        separator.StartsWith(".", StringComparison.Ordinal)
+                            ? " "
+                            : ". ");
                 }
             }
             finally
             {
-                if (followingCharacter != null)
-                    Marshal.ReleaseComObject(followingCharacter);
+                if (followingCharacters != null)
+                    Marshal.ReleaseComObject(followingCharacters);
                 if (resultRange != null)
                     Marshal.ReleaseComObject(resultRange);
                 if (sequenceField != null)

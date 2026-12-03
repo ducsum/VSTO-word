@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using WordFontConverterAddin.Diagnostics;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace WordFontConverterAddin.Features.Signatures
@@ -135,10 +136,11 @@ namespace WordFontConverterAddin.Features.Signatures
             }
             catch (Exception ex)
             {
+                string diagnosticId = DiagnosticLogger.LogException("Tạo chữ ký một hàng - " + currentStep, ex);
                 System.Windows.Forms.MessageBox.Show(
                     "Không thể tạo bảng One Row Sign.\n\n" +
                     "Công đoạn: " + currentStep + "\n" +
-                    "Chi tiết:\n" + ex.Message,
+                    "Chi tiết:\n" + ex.Message + "\nMã chẩn đoán: " + diagnosticId,
                     "Word Font Converter",
                     System.Windows.Forms.MessageBoxButtons.OK,
                     System.Windows.Forms.MessageBoxIcon.Error);

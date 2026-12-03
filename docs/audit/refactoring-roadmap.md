@@ -50,7 +50,8 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 - Branch naming: `audit/pr-01-...`, `fix/pr-03-...`, `refactor/pr-05-...`, `perf/pr-12-...`.
 - One PR = one coherent outcome.
 - Every PR description includes scope, out-of-scope items, changed files, build/test evidence, manual Word test steps, regression risks and rollback notes.
-- Do not merge a PR that has not passed the required build and feature-specific tests.
+- Merge completed PRs at owner-approved major milestones after the required build and feature-specific acceptance checks; do not treat all roadmap work as one long-lived PR.
+- Open a new focused PR for the next milestone, based on the updated `main` after the previous milestone is merged. Keep dependencies explicit in the PR description.
 - If a PR changes Word layout, require before/after DOCX and screenshots from a controlled test document.
 - Do not automatically delete branches until the owner confirms the merge and local sync.
 

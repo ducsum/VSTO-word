@@ -7,177 +7,135 @@ namespace WordFontConverterAddin.Features.Signatures
     public static class OneRowSignHelper
     {
         /// <summary>
-        /// Tạo bảng 1 hàng x 2 cột:
-        ///
-        /// - Chiều rộng = toàn bộ vùng soạn thảo giữa hai lề trái/phải.
-        /// - Hai cột bằng nhau.
-        /// - Bảng không có đường viền.
-        /// - Ô thứ 2:
-        ///     + Nội dung căn giữa theo chiều ngang.
-        ///     + Nội dung nằm trên cùng.
-        ///     + Font Times New Roman.
-        ///     + Size 13.
-        ///     + Bold.
-        ///     + Không Italic.
-        ///     + Không Underline.
-        /// - Con trỏ được đặt vào ô thứ 2.
+        /// Creates the approved 1x2 equal-width, borderless signature table.
+        /// Existing selected text is preserved; the table is inserted at the
+        /// selection end and the cursor finishes in the second cell.
         /// </summary>
         public static void CreateOneRowSign()
         {
-            Word.Table table = null;
+            Word.Application app = null;       // Shared VSTO host object: do not release.
+            Word.Document document = null;     // Active host document: do not release here.
+            Word.Selection selection = null;   // Live Word selection: do not release.
+            Word.Range selectedRange = null;
+            Word.Sections sections = null;
+            Word.Section section = null;
+            Word.PageSetup pageSetup = null;
             Word.Range insertRange = null;
+            Word.Table table = null;
+            Word.Columns columns = null;
+            Word.Column column1 = null;
+            Word.Column column2 = null;
+            Word.Borders borders = null;
+            Word.Range tableRange = null;
+            Word.Font tableFont = null;
+            Word.Cell cell2 = null;
             Word.Range cellRange = null;
-            Word.Application app = null;
+            string currentStep = "Khởi tạo";
 
             try
             {
                 app = Globals.ThisAddIn.Application;
+                document = app.ActiveDocument;
+                selection = app.Selection;
 
-                Word.Document document = app.ActiveDocument;
-                Word.Selection selection = app.Selection;
+                if (document == null)
+                {
+                    System.Windows.Forms.MessageBox.Show(
+                        "Vui lòng mở một tài liệu Word trước.",
+                        "Word Font Converter",
+                        System.Windows.Forms.MessageBoxButtons.OK,
+                        System.Windows.Forms.MessageBoxIcon.Warning);
+                    return;
+                }
 
-                // =====================================================
-                // 1. XÁC ĐỊNH SECTION HIỆN TẠI
-                // =====================================================
-
-                Word.PageSetup pageSetup =
-                    selection.Range.Sections[1].PageSetup;
-
-                // =====================================================
-                // 2. TÍNH CHIỀU RỘNG VÙNG SOẠN THẢO
-                // =====================================================
-                //
-                // PageWidth
-                //      - LeftMargin
-                //      - RightMargin
-                //
-                // Tất cả đều tính bằng point.
-                //
+                currentStep = "Xác định section và thiết lập trang";
+                selectedRange = selection.Range;
+                sections = selectedRange.Sections;
+                section = sections[1];
+                pageSetup = section.PageSetup;
 
                 float tableWidth =
                     pageSetup.PageWidth
                     - pageSetup.LeftMargin
                     - pageSetup.RightMargin;
 
-                // Đảm bảo không có giá trị âm do thiết lập trang bất thường
                 if (tableWidth <= 0)
                 {
                     throw new InvalidOperationException(
                         "Không xác định được chiều rộng vùng soạn thảo.");
                 }
 
-                // =====================================================
-                // 3. CHUẨN BỊ VỊ TRÍ CHÈN BẢNG
-                // =====================================================
+                currentStep = "Chuẩn bị vị trí chèn";
+                insertRange = selectedRange.Duplicate;
 
-                insertRange = selection.Range.Duplicate;
-
-                // Nếu người dùng đang bôi đen text,
-                // KHÔNG xóa text đó.
-                //
-                // Ta thu vùng chọn về cuối selection rồi chèn bảng.
+                // Preserve selected text: insert at its end, never replace it.
                 if (insertRange.Start != insertRange.End)
                 {
                     insertRange.Collapse(
                         Word.WdCollapseDirection.wdCollapseEnd);
                 }
 
-                // =====================================================
-                // 4. TẠO BẢNG 1 ROW x 2 COLUMN
-                // =====================================================
-
+                currentStep = "Tạo bảng 1 hàng, 2 cột";
                 table = document.Tables.Add(
                     Range: insertRange,
                     NumRows: 1,
                     NumColumns: 2);
 
-                // =====================================================
-                // 5. ĐẶT CHIỀU RỘNG TOÀN BỘ BẢNG
-                // =====================================================
-
-                // Dùng đơn vị point cho PreferredWidth.
+                currentStep = "Thiết lập chiều rộng và đường viền";
                 table.PreferredWidthType =
                     Word.WdPreferredWidthType.wdPreferredWidthPoints;
-
                 table.PreferredWidth = tableWidth;
-
-                // Không cho Word tự động thay đổi kích thước
-                // khi nhập nội dung.
                 table.AllowAutoFit = false;
-
                 table.AutoFitBehavior(
                     Word.WdAutoFitBehavior.wdAutoFitFixed);
 
-                // =====================================================
-                // 6. CHIA ĐỀU 2 CỘT
-                // =====================================================
-
+                columns = table.Columns;
+                column1 = columns[1];
+                column2 = columns[2];
                 float columnWidth = tableWidth / 2f;
+                column1.Width = columnWidth;
+                column2.Width = columnWidth;
 
-                table.Columns[1].Width = columnWidth;
-                table.Columns[2].Width = columnWidth;
+                borders = table.Borders;
+                borders.Enable = 0;
 
-                // =====================================================
-                // 7. ẨN TOÀN BỘ ĐƯỜNG VIỀN
-                // =====================================================
-
-                table.Borders.Enable = 0;
-
-                // Borders.Enable = 0 đã tắt toàn bộ border của bảng.
-                // Không gọi lại từng loại border để giảm các lượt COM dư thừa.
-
-                // =====================================================
-                // 8. LẤY CELL THỨ 2
-                // =====================================================
-
-                Word.Cell cell2 = table.Cell(1, 2);
-
-                // =====================================================
-                // 9. CĂN NỘI DUNG CELL 2
-                // =====================================================
-
-                // Căn giữa theo chiều ngang
+                currentStep = "Định dạng ô thứ hai";
+                cell2 = table.Cell(1, 2);
                 cell2.Range.ParagraphFormat.Alignment =
                     Word.WdParagraphAlignment.wdAlignParagraphCenter;
-
-                // Căn lên trên theo chiều dọc
                 cell2.VerticalAlignment =
                     Word.WdCellVerticalAlignment.wdCellAlignVerticalTop;
 
-                // =====================================================
-                // 10. ĐỊNH DẠNG BẢNG VÀ VỊ TRÍ NHẬP LIỆU
-                // =====================================================
-
-                // Một lần định dạng cho toàn bảng là đủ, bao gồm cả ô 2.
-                table.Range.Font.Name = "Times New Roman";
-                table.Range.Font.Size = 13;
-                table.Range.Font.Bold = -1;
-                table.Range.Font.Italic = 0;
-                table.Range.Font.Underline =
+                currentStep = "Định dạng bảng và đặt con trỏ";
+                tableRange = table.Range;
+                tableFont = tableRange.Font;
+                tableFont.Name = "Times New Roman";
+                tableFont.Size = 13;
+                tableFont.Bold = -1;
+                tableFont.Italic = 0;
+                tableFont.Underline =
                     Word.WdUnderline.wdUnderlineNone;
 
-                // Tái sử dụng Range của cell 2 cho căn lề và đặt con trỏ.
-                // Không format lại Font lần thứ hai trên cùng vùng.
+                // Reuse the second-cell range for alignment and cursor placement.
                 cellRange = cell2.Range.Duplicate;
                 cellRange.ParagraphFormat.Alignment =
                     Word.WdParagraphAlignment.wdAlignParagraphCenter;
 
-                // Bỏ ký tự kết thúc cell trước khi chọn vị trí nhập liệu.
+                // Exclude the end-of-cell marker before collapsing to the input point.
                 if (cellRange.End > cellRange.Start)
                     cellRange.End--;
 
                 cellRange.Collapse(
                     Word.WdCollapseDirection.wdCollapseStart);
                 cellRange.Select();
-
-                // Đặt con trỏ vào cell 2; định dạng được kế thừa từ table.Range.
-                app.Selection.Collapse(
+                selection.Collapse(
                     Word.WdCollapseDirection.wdCollapseStart);
             }
             catch (Exception ex)
             {
                 System.Windows.Forms.MessageBox.Show(
                     "Không thể tạo bảng One Row Sign.\n\n" +
+                    "Công đoạn: " + currentStep + "\n" +
                     "Chi tiết:\n" + ex.Message,
                     "Word Font Converter",
                     System.Windows.Forms.MessageBoxButtons.OK,
@@ -185,28 +143,27 @@ namespace WordFontConverterAddin.Features.Signatures
             }
             finally
             {
-                // =====================================================
-                // GIẢI PHÓNG COM OBJECTS
-                // =====================================================
-
-                if (cellRange != null)
-                {
-                    Marshal.ReleaseComObject(cellRange);
-                    cellRange = null;
-                }
-
-                if (insertRange != null)
-                {
-                    Marshal.ReleaseComObject(insertRange);
-                    insertRange = null;
-                }
-
-                if (table != null)
-                {
-                    Marshal.ReleaseComObject(table);
-                    table = null;
-                }
+                ReleaseCom(cellRange);
+                ReleaseCom(cell2);
+                ReleaseCom(tableFont);
+                ReleaseCom(tableRange);
+                ReleaseCom(borders);
+                ReleaseCom(column2);
+                ReleaseCom(column1);
+                ReleaseCom(columns);
+                ReleaseCom(table);
+                ReleaseCom(insertRange);
+                ReleaseCom(pageSetup);
+                ReleaseCom(section);
+                ReleaseCom(sections);
+                ReleaseCom(selectedRange);
             }
+        }
+
+        private static void ReleaseCom(object comObject)
+        {
+            if (comObject != null && Marshal.IsComObject(comObject))
+                Marshal.ReleaseComObject(comObject);
         }
     }
 }

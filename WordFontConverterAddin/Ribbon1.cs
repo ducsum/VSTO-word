@@ -10,6 +10,7 @@ using WordFontConverterAddin.Helper;
 using WordFontConverterAddin.Features.Captions;
 using WordFontConverterAddin.Features.ReportStyles;
 using WordFontConverterAddin.Features.DocumentTitle;
+using WordFontConverterAddin.Features.Signatures;
 
 namespace WordFontConverterAddin
 {

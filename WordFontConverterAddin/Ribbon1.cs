@@ -48,19 +48,32 @@ namespace WordFontConverterAddin
         private void button1_Click(object sender, RibbonControlEventArgs e)
         {
             var app = Globals.ThisAddIn.Application;
-            var sel = app.Selection;
+            var sel = app.Selection; // Host-owned; do not release.
+            Word.Range selectedRange = null;
+            Word.Font selectedFont = null;
 
-            if (sel != null && sel.Range != null && sel.Range.Text.Trim() != "")
+            try
             {
-                string originalText = sel.Range.Text;
-                string convertedText = Tcvn3Converter.Convert(originalText);
+                selectedRange = sel.Range;
+                if (selectedRange != null && selectedRange.Text.Trim() != "")
+                {
+                    string convertedText = Tcvn3Converter.Convert(selectedRange.Text);
+                    selectedRange.Text = convertedText;
 
-                sel.Range.Text = convertedText;
-                sel.Font.Name = "Times New Roman";
+                    selectedFont = selectedRange.Font;
+                    selectedFont.Name = "Times New Roman";
+                }
+                else
+                {
+                    System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen đoạn văn bản cần chuyển!");
+                }
             }
-            else
+            finally
             {
-                System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen đoạn văn bản cần chuyển!");
+                if (selectedFont != null)
+                    Marshal.ReleaseComObject(selectedFont);
+                if (selectedRange != null)
+                    Marshal.ReleaseComObject(selectedRange);
             }
         }
 
@@ -127,18 +140,17 @@ namespace WordFontConverterAddin
         {
             if (range == null) return;
 
+            Word.Font font = null;
+            Word.Shading shading = null;
             try
             {
-                // Đặt màu chữ về "Automatic"
-                // Nếu muốn dùng ColorIndex: range.Font.ColorIndex = Word.WdColorIndex.wdAuto;
-                range.Font.Color = Word.WdColor.wdColorAutomatic;
+                font = range.Font;
+                font.Color = Word.WdColor.wdColorAutomatic;
 
-                // Bỏ highlight (marker)
                 range.HighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
 
-                // Đặt shading (nền đoạn) thành trắng nếu có shading
-                range.Shading.BackgroundPatternColor = Word.WdColor.wdColorAutomatic;
-               
+                shading = range.Shading;
+                shading.BackgroundPatternColor = Word.WdColor.wdColorAutomatic;
             }
             catch (COMException ex)
             {
@@ -146,18 +158,25 @@ namespace WordFontConverterAddin
                     "Không thể áp dụng định dạng đen trắng cho vùng văn bản được chọn.",
                     ex);
             }
+            finally
+            {
+                if (shading != null)
+                    Marshal.ReleaseComObject(shading);
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
+            }
         }
 
         private void ApplyTimes14(Word.Range range)
         {
             if (range == null) return;
 
+            Word.Font font = null;
             try
             {
-                // Đặt màu chữ về "Automatic"
-                // Nếu muốn dùng ColorIndex: range.Font.ColorIndex = Word.WdColorIndex.wdAuto;
-                range.Font.Name = "Times New Roman";
-                range.Font.Size = 14;
+                font = range.Font;
+                font.Name = "Times New Roman";
+                font.Size = 14;
             }
             catch (COMException ex)
             {
@@ -165,24 +184,34 @@ namespace WordFontConverterAddin
                     "Không thể áp dụng Times New Roman 14 cho vùng văn bản được chọn.",
                     ex);
             }
+            finally
+            {
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
+            }
         }
 
         private void ApplyTimes13(Word.Range range)
         {
             if (range == null) return;
 
+            Word.Font font = null;
             try
             {
-                // Đặt màu chữ về "Automatic"
-                // Nếu muốn dùng ColorIndex: range.Font.ColorIndex = Word.WdColorIndex.wdAuto;
-                range.Font.Name = "Times New Roman";
-                range.Font.Size = 13;
+                font = range.Font;
+                font.Name = "Times New Roman";
+                font.Size = 13;
             }
             catch (COMException ex)
             {
                 throw new InvalidOperationException(
                     "Không thể áp dụng Times New Roman 13 cho vùng văn bản được chọn.",
                     ex);
+            }
+            finally
+            {
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
             }
         }
 

@@ -386,33 +386,42 @@ namespace WordFontConverterAddin.Helper
             Word.Style heading6)
         {
             Word.ListTemplate listTemplate = null;
+            bool ownsListTemplate = false;
 
             try
             {
-                listTemplate = document.ListTemplates.Add(OutlineNumbered: true);
+                // Reuse the template already linked to Heading 1. Creating a new
+                // template on every button click causes document-level list
+                // template accumulation and can destabilize heading numbering.
+                listTemplate = heading1.ListTemplate;
+                if (listTemplate == null)
+                {
+                    listTemplate = document.ListTemplates.Add(OutlineNumbered: true);
+                    ownsListTemplate = true;
+                }
 
-                ConfigureListLevel(listTemplate.ListLevels[1],
-                    Word.WdListNumberStyle.wdListNumberStyleArabic,
+                ConfigureListLevel(listTemplate,
+                    1, Word.WdListNumberStyle.wdListNumberStyleArabic,
                     "Phần %1.", 1, 0, heading1.NameLocal, 0, 12.7f);
 
-                ConfigureListLevel(listTemplate.ListLevels[2],
-                    Word.WdListNumberStyle.wdListNumberStyleUppercaseRoman,
+                ConfigureListLevel(listTemplate,
+                    2, Word.WdListNumberStyle.wdListNumberStyleUppercaseRoman,
                     "%2.", 2, 1, heading2.NameLocal, 12.7f, 25.4f);
 
-                ConfigureListLevel(listTemplate.ListLevels[3],
-                    Word.WdListNumberStyle.wdListNumberStyleLegal,
+                ConfigureListLevel(listTemplate,
+                    3, Word.WdListNumberStyle.wdListNumberStyleLegal,
                     "%1.%3.", 3, 2, heading3.NameLocal, 0, 12.7f);
 
-                ConfigureListLevel(listTemplate.ListLevels[4],
-                    Word.WdListNumberStyle.wdListNumberStyleLegal,
+                ConfigureListLevel(listTemplate,
+                    4, Word.WdListNumberStyle.wdListNumberStyleLegal,
                     "%1.%3.%4.", 4, 3, heading4.NameLocal, 0, 12.7f);
 
-                ConfigureListLevel(listTemplate.ListLevels[5],
-                    Word.WdListNumberStyle.wdListNumberStyleLegal,
+                ConfigureListLevel(listTemplate,
+                    5, Word.WdListNumberStyle.wdListNumberStyleLegal,
                     "%1.%3.%4.%5.", 5, 4, heading5.NameLocal, 0, 12.7f);
 
-                ConfigureListLevel(listTemplate.ListLevels[6],
-                    Word.WdListNumberStyle.wdListNumberStyleLegal,
+                ConfigureListLevel(listTemplate,
+                    6, Word.WdListNumberStyle.wdListNumberStyleLegal,
                     "%1.%3.%4.%5.%6.", 6, 5, heading6.NameLocal, 0, 12.7f);
 
                 LinkStyleToListLevel(heading1, listTemplate, 1);
@@ -422,8 +431,6 @@ namespace WordFontConverterAddin.Helper
                 LinkStyleToListLevel(heading5, listTemplate, 5);
                 LinkStyleToListLevel(heading6, listTemplate, 6);
 
-                // Restore the paragraph settings after linking the list.
-                // Word may copy the list's indents into the linked Heading styles.
                 RestoreParagraphSettings(heading1, 0, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
                 RestoreParagraphSettings(heading2, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
                 RestoreParagraphSettings(heading3, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
@@ -434,15 +441,13 @@ namespace WordFontConverterAddin.Helper
             finally
             {
                 if (listTemplate != null)
-                {
                     Marshal.ReleaseComObject(listTemplate);
-                    listTemplate = null;
-                }
             }
         }
 
         private static void ConfigureListLevel(
-            Word.ListLevel listLevel,
+            Word.ListTemplate template,
+            int levelIndex,
             Word.WdListNumberStyle numberStyle,
             string numberFormat,
             int level,
@@ -451,21 +456,24 @@ namespace WordFontConverterAddin.Helper
             float numberPositionMm,
             float textPositionMm)
         {
-            listLevel.NumberStyle = numberStyle;
-            listLevel.NumberFormat = numberFormat;
-
-            // One ordinary space after the number, not a tab.
-            listLevel.TrailingCharacter = Word.WdTrailingCharacter.wdTrailingSpace;
-
-            listLevel.NumberPosition = numberPositionMm * MM_TO_POINT;
-            listLevel.TextPosition = textPositionMm * MM_TO_POINT;
-            listLevel.TabPosition = textPositionMm * MM_TO_POINT;
-            listLevel.ResetOnHigher = restartAfter;
-            listLevel.LinkedStyle = linkedStyle;
-
-            // For Heading 3-6, use Word's Legal number style so referenced
-            // higher-level components are represented with Arabic numerals
-            // (for example, 1.1.1 rather than I.1.1).
+            Word.ListLevel listLevel = null;
+            try
+            {
+                listLevel = template.ListLevels[levelIndex];
+                listLevel.NumberStyle = numberStyle;
+                listLevel.NumberFormat = numberFormat;
+                listLevel.TrailingCharacter = Word.WdTrailingCharacter.wdTrailingSpace;
+                listLevel.NumberPosition = numberPositionMm * MM_TO_POINT;
+                listLevel.TextPosition = textPositionMm * MM_TO_POINT;
+                listLevel.TabPosition = textPositionMm * MM_TO_POINT;
+                listLevel.ResetOnHigher = restartAfter;
+                listLevel.LinkedStyle = linkedStyle;
+            }
+            finally
+            {
+                if (listLevel != null)
+                    Marshal.ReleaseComObject(listLevel);
+            }
         }
 
         private static void ConfigureIndependentListStyle(
@@ -479,7 +487,12 @@ namespace WordFontConverterAddin.Helper
 
             try
             {
-                template = document.ListTemplates.Add(OutlineNumbered: false);
+                // Reuse the list template already linked to this paragraph style.
+                // This makes repeated Style BCTK runs idempotent.
+                template = style.ListTemplate;
+                if (template == null)
+                    template = document.ListTemplates.Add(OutlineNumbered: false);
+
                 level = template.ListLevels[1];
 
                 level.NumberStyle = numberStyle;
@@ -488,8 +501,6 @@ namespace WordFontConverterAddin.Helper
                 level.NumberPosition = 0;
                 level.TextPosition = INDENT_MM * MM_TO_POINT;
                 level.TabPosition = INDENT_MM * MM_TO_POINT;
-
-                // Make marker font consistent with the document.
                 level.Font.Name = FONT_NAME;
 
                 object levelNumber = 1;

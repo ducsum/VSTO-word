@@ -144,8 +144,6 @@ namespace WordFontConverterAddin.Features.Captions
                 if (tablesOfFigures != null) Marshal.ReleaseComObject(tablesOfFigures);
                 if (insertionRange != null) Marshal.ReleaseComObject(insertionRange);
                 if (selectedRange != null) Marshal.ReleaseComObject(selectedRange);
-                if (selection != null) Marshal.ReleaseComObject(selection);
-                if (document != null) Marshal.ReleaseComObject(document);
             }
         }
 
@@ -220,22 +218,7 @@ namespace WordFontConverterAddin.Features.Captions
                     ref separateNumbers,
                     ref separatorString);
 
-                // Add sentence punctuation after the inserted REF field.
-                // Avoid producing ".." when the following character is already a period.
-                selection.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
-                Word.Range nextCharacterRange = null;
-                try
-                {
-                    nextCharacterRange = selection.Range;
-                    nextCharacterRange.MoveEnd(Word.WdUnits.wdCharacter, 1);
-                    if (!string.Equals(nextCharacterRange.Text, ".", StringComparison.Ordinal))
-                        selection.TypeText(".");
-                }
-                finally
-                {
-                    if (nextCharacterRange != null)
-                        Marshal.ReleaseComObject(nextCharacterRange);
-                }
+                // Cross-references intentionally do not append punctuation.
             }
             catch (Exception ex)
             {

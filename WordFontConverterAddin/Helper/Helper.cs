@@ -116,19 +116,60 @@ namespace WordFontConverterAddin.Helper
     Word.WdParagraphAlignment alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter
 )
         {
-            // 1. Chèn toàn bộ text vào một chuỗi duy nhất
+            if (rng == null)
+                throw new ArgumentNullException(nameof(rng));
+
+            // Preserve the established layout: title, five blank paragraphs, name.
             string fullText =
-                title + "\r\n" +   // dòng 1
-                "\r\n" +           // dòng 2
-                "\r\n" +           // dòng 3
-                "\r\n" +           // dòng 4
-                "\r\n" +           // dòng 5
-                "\r\n" +           // dòng 6
-                name;              // dòng 7
+                title + "\r\n" +
+                "\r\n" +
+                "\r\n" +
+                "\r\n" +
+                "\r\n" +
+                "\r\n" +
+                name;
 
-            rng.InsertAfter(fullText);
+            // Work on a private collapsed range so a selected text span is never
+            // replaced. The signature is inserted once, at the selection end.
+            Word.Range insertionRange = null;
+            Word.Range insertedRange = null;
 
-            InsertStyledText(rng, fullText, fontName, fontSize, bold, italic, alignment);
+            try
+            {
+                insertionRange = rng.Duplicate;
+                insertionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                int insertionStart = insertionRange.Start;
+                insertionRange.InsertAfter(fullText);
+
+                // Build an exact range over only the newly inserted content.
+                insertedRange = insertionRange.Duplicate;
+                insertedRange.SetRange(insertionStart, insertionStart + fullText.Length);
+
+                // Apply formatting to the inserted text only. This prevents the
+                // preceding paragraph/cell's mixed formatting from leaking into
+                // different parts of the same signature.
+                insertedRange.Font.Name = fontName;
+                insertedRange.Font.Size = fontSize;
+                insertedRange.Font.Bold = bold ? 1 : 0;
+                insertedRange.Font.Italic = italic ? 1 : 0;
+
+                insertedRange.ParagraphFormat.Alignment = alignment;
+                insertedRange.ParagraphFormat.LineSpacingRule =
+                    Word.WdLineSpacing.wdLineSpaceSingle;
+                insertedRange.ParagraphFormat.SpaceBefore = 1f;
+                insertedRange.ParagraphFormat.SpaceAfter = 1f;
+                insertedRange.ParagraphFormat.SpaceBeforeAuto = 0;
+                insertedRange.ParagraphFormat.SpaceAfterAuto = 0;
+            }
+            finally
+            {
+                if (insertedRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(insertedRange);
+
+                if (insertionRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(insertionRange);
+            }
 
         }
 

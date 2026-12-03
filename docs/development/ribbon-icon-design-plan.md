@@ -1,16 +1,16 @@
 # Ribbon Icon Design and Rendering Plan
 
-Status: planned; no existing icon artwork is replaced by this document.
+Status: concept draft prepared; no existing icon artwork or Ribbon resource assignment has been changed.
 Scope: visual refresh of the Word VSTO Ribbon while preserving the current control names, callbacks, layout behavior and user-authored icon concepts.
 
 ## 1. Source-backed baseline
 
 - The Ribbon currently declares 28 buttons in `Ribbon1.Designer.cs`.
 - The designer loads button images from `Ribbon1.resx` through strongly typed resource keys such as `btnConvert.Image`, `btnBnW.Image`, `btnTimes14.Image`, and `btnTimes13.Image`.
-- At least these four image resources are currently explicitly populated in `Ribbon1.resx`; the owner reports that several existing button icons were personally designed and should be retained as visual references, not casually replaced.
+- Exactly four image resources are currently assigned in `Ribbon1.resx` (`btnConvert.Image`, `btnBnW.Image`, `btnTimes14.Image`, `btnTimes13.Image`); the remaining 24 buttons have no assigned image. The four existing owner-designed images were inspected from the embedded resource data and are preserved as visual references, not casually replaced.
 - The current project uses classic VSTO / .NET Framework 4.8 and System.Drawing Bitmap resources. Keep that mechanism unless a separate compatibility-tested change is approved.
 
-Before rendering new icons, inventory every button's label, tooltip, group, size, current image key and callback. Export the existing four bitmaps from the actual resource file and inspect them at native and scaled sizes. Do not infer their appearance from resource key names.
+Completed for the first pass: all 28 buttons are inventoried in `resource/ribbon-icons/README.md`, including group, exact label, callback, image key and whether image/size/display properties are currently set. No ScreenTipText or SuperTip is assigned. The four existing images were visually inspected from their embedded resource data; final native/scaled comparison remains part of the Windows review. Do not infer icon appearance from resource key names.
 
 ## 2. Visual direction
 
@@ -65,8 +65,8 @@ The runtime assets should be imported as Bitmap resources into `Ribbon1.resx`; d
 
 ## 6. Future icon backlog
 
-- Create a complete 28-button inventory and icon coverage matrix.
-- Produce a small style board and get owner approval before the full icon batch.
+- Complete: create a 28-button inventory and icon coverage matrix in `resource/ribbon-icons/README.md`.
+- Drafted: produce five representative vector concepts and a style board; owner review is required before rendering the full icon batch.
 - Render missing icons for existing buttons.
 - Add icons for future TOC, List of Figures/Tables, Cross-reference, document preflight and diagnostics only when those features are implemented and their final command names are known.
 - Consider a consistent light/dark theme asset strategy only if actual Office theme testing shows a need.

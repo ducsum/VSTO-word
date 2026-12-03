@@ -145,3 +145,11 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - `TieuDeHelper.AddUnderlineShape` no longer swallows exceptions from Shape creation or positioning. It attempts to delete a partially-created Shape, preserves the original exception, and rethrows it.
 - `CreateTieuDe` can therefore show the failing operation stage and select the partial title table for manual repair instead of reporting success with a missing underline.
 - This is source-level behavior only. Validate both underline lines in blank and populated documents and confirm that a deliberately induced Shape failure produces an actionable error while preserving the partial title table for manual repair.
+
+
+### Follow-up — temporary Range and list collection ownership
+
+- `TieuDeHelper.CreateTieuDe` now routes ten locally-created paragraph/cell/insertion Ranges through `WithOwnedRange`. The Range is released in `finally`, including when font formatting, date insertion or underline Shape creation throws. The approved text, formatting values, insertion order, Shape geometry and partial-title recovery behavior are unchanged.
+- `StyleBCTKHelper` now explicitly captures and releases the `ListTemplates` collection used when creating a list template and the `ListLevels` collections used to access individual levels. The existing list-template reuse policy, six heading-level formats, independent style numbering and style links are unchanged.
+- `FigureCaptionHelper.AddCaptionNumberSeparator` now captures the SEQ field's Code Range explicitly and releases it for each candidate field, rather than acquiring it through an untracked property chain.
+- These are source-level COM ownership corrections. Build and Word Desktop regression tests remain required; no runtime result is implied.

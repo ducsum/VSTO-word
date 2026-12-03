@@ -123,24 +123,8 @@ namespace WordFontConverterAddin.Helper
 
                 table.Borders.Enable = 0;
 
-                // Đảm bảo các border riêng lẻ cũng không hiển thị.
-                table.Borders[Word.WdBorderType.wdBorderTop]
-                    .LineStyle = Word.WdLineStyle.wdLineStyleNone;
-
-                table.Borders[Word.WdBorderType.wdBorderBottom]
-                    .LineStyle = Word.WdLineStyle.wdLineStyleNone;
-
-                table.Borders[Word.WdBorderType.wdBorderLeft]
-                    .LineStyle = Word.WdLineStyle.wdLineStyleNone;
-
-                table.Borders[Word.WdBorderType.wdBorderRight]
-                    .LineStyle = Word.WdLineStyle.wdLineStyleNone;
-
-                table.Borders[Word.WdBorderType.wdBorderHorizontal]
-                    .LineStyle = Word.WdLineStyle.wdLineStyleNone;
-
-                table.Borders[Word.WdBorderType.wdBorderVertical]
-                    .LineStyle = Word.WdLineStyle.wdLineStyleNone;
+                // Borders.Enable = 0 đã tắt toàn bộ border của bảng.
+                // Không gọi lại từng loại border để giảm các lượt COM dư thừa.
 
                 // =====================================================
                 // 8. LẤY CELL THỨ 2
@@ -161,9 +145,10 @@ namespace WordFontConverterAddin.Helper
                     Word.WdCellVerticalAlignment.wdCellAlignVerticalTop;
 
                 // =====================================================
-                // 10. ĐẶT FONT CHO TOÀN BỘ TEXT TRONG BẢNG
+                // 10. ĐỊNH DẠNG BẢNG VÀ VỊ TRÍ NHẬP LIỆU
                 // =====================================================
 
+                // Một lần định dạng cho toàn bảng là đủ, bao gồm cả ô 2.
                 table.Range.Font.Name = "Times New Roman";
                 table.Range.Font.Size = 13;
                 table.Range.Font.Bold = -1;
@@ -171,53 +156,21 @@ namespace WordFontConverterAddin.Helper
                 table.Range.Font.Underline =
                     Word.WdUnderline.wdUnderlineNone;
 
-                // =====================================================
-                // 11. ĐẶT FONT CHO VỊ TRÍ NHẬP LIỆU TRONG CELL 2
-                // =====================================================
-                //
-                // Cell.Range bao gồm ký tự kết thúc cell.
-                // Đặt Font cho Range này giúp nội dung nhập tiếp theo
-                // kế thừa đúng định dạng.
-
+                // Tái sử dụng Range của cell 2 cho căn lề và đặt con trỏ.
+                // Không format lại Font lần thứ hai trên cùng vùng.
                 cellRange = cell2.Range.Duplicate;
-
-                cellRange.Font.Name = "Times New Roman";
-                cellRange.Font.Size = 13;
-                cellRange.Font.Bold = -1;
-                cellRange.Font.Italic = 0;
-                cellRange.Font.Underline =
-                    Word.WdUnderline.wdUnderlineNone;
-
-                // =====================================================
-                // 12. ĐƯA CON TRỎ VÀO CELL 2
-                // =====================================================
-
-                Word.Range cursorRange = cell2.Range.Duplicate;
-
-                // Bỏ ký tự kết thúc cell
-                if (cursorRange.End > cursorRange.Start)
-                {
-                    cursorRange.End--;
-                }
-
-                cursorRange.Collapse(
-                    Word.WdCollapseDirection.wdCollapseStart);
-
-                cursorRange.Select();
-
-                // Đảm bảo định dạng nhập liệu
-                app.Selection.Font.Name = "Times New Roman";
-                app.Selection.Font.Size = 13;
-                app.Selection.Font.Bold = -1;
-                app.Selection.Font.Italic = 0;
-                app.Selection.Font.Underline =
-                    Word.WdUnderline.wdUnderlineNone;
-
-                // Căn giữa ngang
-                app.Selection.ParagraphFormat.Alignment =
+                cellRange.ParagraphFormat.Alignment =
                     Word.WdParagraphAlignment.wdAlignParagraphCenter;
 
-                // Đặt con trỏ vào cell 2
+                // Bỏ ký tự kết thúc cell trước khi chọn vị trí nhập liệu.
+                if (cellRange.End > cellRange.Start)
+                    cellRange.End--;
+
+                cellRange.Collapse(
+                    Word.WdCollapseDirection.wdCollapseStart);
+                cellRange.Select();
+
+                // Đặt con trỏ vào cell 2; định dạng được kế thừa từ table.Range.
                 app.Selection.Collapse(
                     Word.WdCollapseDirection.wdCollapseStart);
             }

@@ -2,7 +2,7 @@
 
 ## 1. Dependency-aware PR sequence
 
-The earlier broad 15-PR outline is refined here based on source evidence. PRs must remain small, independently reviewable and branch from the latest `main`. No PR should combine unrelated feature refactors.
+The earlier broad 15-work-package outline is refined here based on source evidence. These rows are implementation work packages, not a requirement to open 15 GitHub PRs. The Project Owner has chosen to continue the work on the existing PR-01 branch; therefore, approved work packages may be delivered as separate, reviewable commits on that branch until the owner requests otherwise. Do not push directly to `main`, merge, or silently broaden an approved work package.
 
 | Order | Proposed PR | Scope | Depends on | Exit criteria |
 |---:|---|---|---|---|
@@ -75,9 +75,40 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 - Include baseline and candidate timing on same machine/documents.
 - Include correctness equivalence evidence; no speed-only acceptance.
 
-## 6. PR-01 completion criteria
+## 6. Project Owner decisions and implementation constraints
 
-- Seven documents exist under `docs/audit/`.
-- Only audit documentation changes are present.
-- Branch is separate from `main`.
-- PR remains open for owner review; do not merge until approved.
+### Confirmed business behavior
+
+- **Style BCTK:** intentionally normalizes the entire active document's style system, regardless of selection. Preserve this document-wide scope. Optimize implementation for repeatability (idempotence), controlled Word COM access, and clear failure reporting; do not narrow it to the selection.
+- **Two-line signature:** preserve the intended title/name content and the five blank paragraphs between them. The button must insert exactly once. Refactor the current double-write path so content is inserted once and formatting is applied to the inserted range; verify selection and paragraph-boundary behavior in Word before accepting.
+- **One Row Sign:** preserve the 1x2 equal-width, borderless table, Times New Roman 13 bold formatting, cursor in cell 2, and insertion at the end of a non-empty selection without deleting selected text.
+- **Signing material:** add deny-by-default `.gitignore` rules for PFX/P12/private-key files. This has been implemented in PR-01. The currently tracked PFX is intentionally not untracked or deleted yet; ignore rules do not remove already tracked files. Certificate disposition and any Git history cleanup remain deferred to the owner.
+
+### Recommended implementation sequence on the existing PR-01 branch
+
+1. **Build and test baseline:** capture supported Windows/Visual Studio/VSTO prerequisites; build Debug and Release; record existing warnings and confirm whether an NUnit/test project exists. Do not mix baseline failures with code changes.
+2. **Regression harness and test documents:** prepare controlled DOCX fixtures for blank documents, selected text, collapsed insertion points, multi-section documents, tables, shapes, headers/footers, protected/read-only documents, and repeated button execution.
+3. **Signature insertion:** remove the redundant write, preserve the five blank paragraphs, and validate one-time insertion and formatting.
+4. **Style BCTK:** split configuration into focused internal methods only where it improves maintainability; make repeated invocation stable, especially multilevel numbering/list templates; preserve document-wide effects.
+5. **COM lifetime and helper hardening:** address ownership scopes in OneRowSign, PageNumber, TieuDe, FigureCaption, FontSpacing and StyleBCTK. Avoid blanket `FinalReleaseComObject`; release only locally-owned RCWs and avoid releasing shared application/selection objects without a clear ownership contract.
+6. **Error handling and diagnostics:** replace broad silent catches in touched paths with specific exception handling and user-safe contextual messages. Preserve graceful handling only for explicitly optional operations.
+7. **Ribbon cleanup and formatting deduplication:** consolidate duplicate Times/B&W workflows after regression baselines; verify Ribbon2 and root Ribbon.cs before any deletion.
+8. **Performance and compatibility:** measure before optimizing; test supported Microsoft 365 Word builds and DPI/layout-sensitive title behavior.
+9. **Release/signing readiness:** only after owner resolves the certificate; verify clean install/update and signing configuration.
+
+### Additional source-review findings to carry into the plan
+
+- `TieuDeHelper.CreateTieuDe` builds a 2x2 table and many local ranges/cells; several objects are released manually, but some early COM operations and chained properties need a consistent `try/finally` ownership review. `AddUnderlineShape` silently suppresses `COMException`; its `GetPoint`/DPI-derived line width is display- and zoom-sensitive and needs Word tests at common DPI/scaling settings.
+- `FigureCaptionHelper.GetOrCreateCaptionLabel` uses a catch-all as an existence check. Replace with a narrow missing-label check if the Word COM error can be identified reliably. Its caption range/field update and placement need tests for Heading 1 chapter numbering and insertion location.
+- `OneRowSignHelper` follows the approved insertion behavior, but it creates intermediate `Document`, `Selection`, `PageSetup`, `Cell`, `Range`, `Columns`, and `Borders` COM wrappers that are not all explicitly scoped. Its cursor range is also a local RCW that should be released in a finally block.
+- `PageNumberHelper` currently documents that each section restarts at 1, while Style BCTK configures continuous page numbering. These are separate buttons/operations with potentially conflicting document-wide effects; preserve both until the owner confirms intended precedence and test the interaction. Do not silently unify them.
+- `Ribbon2.cs` contains the standard unimplemented Ribbon XML activation TODO; `ThisAddIn.cs` has no observed `CreateRibbonExtensibilityObject` override. `Ribbon2.xml` contains an empty Add-ins group. Treat as likely inactive, but do not delete until runtime/solution evidence confirms it is not used.
+- `TieuDeHelper` and `OneRowSignHelper` are layout-heavy table/shape workflows; require DOCX and screenshot comparisons rather than unit tests alone.
+
+## 7. PR-01 completion criteria
+
+- Audit reports are updated to reflect owner decisions and current ignore policy.
+- All approved implementation work is committed to the existing PR-01 branch in reviewable increments, unless the owner changes the workflow.
+- Each work package records exact changed files, build/test evidence, manual Word steps, regression risks and rollback notes.
+- The existing PFX remains tracked until the owner explicitly authorizes its untracking/removal/history treatment.
+- PR remains open and draft for owner review; do not merge until the owner explicitly approves.

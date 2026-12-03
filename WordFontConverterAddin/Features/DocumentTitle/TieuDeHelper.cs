@@ -108,7 +108,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                             Word.WdCollapseDirection.wdCollapseEnd);
                     }
 
+                    // Release the first locally-acquired Range before obtaining
+                    // the refreshed selection range. Clear the variable immediately:
+                    // if Selection.Range throws, the outer finally must not release
+                    // the same RCW a second time.
                     Marshal.ReleaseComObject(currentSelectionRange);
+                    currentSelectionRange = null;
                     currentSelectionRange = selection.Range;
 
                     // Range tại vị trí hiện tại (không chèn dấu Enter thừa)

@@ -108,24 +108,14 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 tableNormal.ParagraphFormat.FirstLineIndent = 0;
 
                 currentStep = "Cấu hình Firgure_table";
-                Word.Style figureTable = GetOrCreateStyle(document, "Firgure_table");
-                ConfigureStyle(figureTable, CAPTION_FONT_SIZE, false, true,
-                    Word.WdParagraphAlignment.wdAlignParagraphRight,
-                    0, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
-                    Word.WdOutlineLevel.wdOutlineLevelBodyText, app);
-                figureTable.ParagraphFormat.LeftIndent = 0;
-                figureTable.ParagraphFormat.FirstLineIndent = 0;
-                figureTable.Font.Color = (Word.WdColor)ColorTranslator.ToOle(Color.DarkOrange);
+                Word.Style figureTable = ConfigureCaptionStyle(
+                    document, "Firgure_table", app);
+                Marshal.ReleaseComObject(figureTable);
 
                 currentStep = "Cấu hình Firgure_image";
-                Word.Style figureImage = GetOrCreateStyle(document, "Firgure_image");
-                ConfigureStyle(figureImage, CAPTION_FONT_SIZE, false, true,
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter,
-                    0, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
-                    Word.WdOutlineLevel.wdOutlineLevelBodyText, app);
-                figureImage.ParagraphFormat.LeftIndent = 0;
-                figureImage.ParagraphFormat.FirstLineIndent = 0;
-                figureImage.Font.Color = (Word.WdColor)ColorTranslator.ToOle(Color.Purple);
+                Word.Style figureImage = ConfigureCaptionStyle(
+                    document, "Firgure_image", app);
+                Marshal.ReleaseComObject(figureImage);
 
                 currentStep = "Cấu hình Normal";
                 Word.Style normal = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleNormal);
@@ -311,6 +301,55 @@ namespace WordFontConverterAddin.Features.ReportStyles
             {
                 if (pageNumbers != null)
                     Marshal.ReleaseComObject(pageNumbers);
+            }
+        }
+
+        /// <summary>
+        /// Creates or reapplies the exact caption style specification used by Style BCTK.
+        /// This is the single source of truth for captions created before or after normalization.
+        /// Caller owns and must release the returned Word.Style COM wrapper.
+        /// </summary>
+        public static Word.Style ConfigureCaptionStyle(
+            Word.Document document,
+            string styleName,
+            Word.Application app)
+        {
+            if (document == null) throw new ArgumentNullException(nameof(document));
+            if (app == null) throw new ArgumentNullException(nameof(app));
+
+            bool isTableCaption = string.Equals(
+                styleName, "Firgure_table", StringComparison.OrdinalIgnoreCase);
+            bool isFigureCaption = string.Equals(
+                styleName, "Firgure_image", StringComparison.OrdinalIgnoreCase);
+            if (!isTableCaption && !isFigureCaption)
+                throw new ArgumentException("Tên Style chú thích không hợp lệ.", nameof(styleName));
+
+            Word.Style style = GetOrCreateStyle(document, styleName);
+            try
+            {
+                ConfigureStyle(
+                    style,
+                    CAPTION_FONT_SIZE,
+                    false,
+                    true,
+                    isTableCaption
+                        ? Word.WdParagraphAlignment.wdAlignParagraphRight
+                        : Word.WdParagraphAlignment.wdAlignParagraphCenter,
+                    0, 0,
+                    BODY_BEFORE, BODY_AFTER, 1.15f,
+                    Word.WdOutlineLevel.wdOutlineLevelBodyText,
+                    app);
+
+                style.ParagraphFormat.LeftIndent = 0;
+                style.ParagraphFormat.FirstLineIndent = 0;
+                style.Font.Color = (Word.WdColor)ColorTranslator.ToOle(
+                    isTableCaption ? Color.DarkOrange : Color.Purple);
+                return style;
+            }
+            catch
+            {
+                Marshal.ReleaseComObject(style);
+                throw;
             }
         }
 

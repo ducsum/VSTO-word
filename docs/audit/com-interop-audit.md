@@ -74,7 +74,8 @@ These are source-level ownership improvements only. They are not considered runt
 - `CreateTieuDe` creates many Cell/Range wrappers inline or in local variables with manual release. This is a real cleanup-coverage gap, but a broad rewrite of the 800+ line workflow is too risky without the owner's Word regression run.
 - `AddUnderlineShape` now explicitly tracks and releases its locally acquired `Window`, `WrapFormat` and `LineFormat` wrappers in `finally`. Application and the incoming `textRange` remain caller/host-owned. The `GetPoint` + DPI geometry algorithm is intentionally unchanged.
 - Follow-up on 2026-12-03: added a `GetParagraphContent(Word.Table, row, column, paragraph)` overload that owns/releases its temporary `Cell` wrapper in `finally`; six title-line lookups now use it instead of creating inline `table.Cell(...)` wrappers. Returned duplicated Ranges remain caller-owned.
-- Remaining: the main workflow still has success-path-only cleanup for several Cell/Range wrappers. These are the next priority. Shape ColorFormat and helper call-site ownership also need review. Preserve rollback and cursor semantics.
+- Follow-up: SetCellText(Word.Table, row, column, text) now owns/releases its temporary Cell and duplicated Range in finally. The title workflow uses it for all four cell text assignments; table-based overloads for cell-content and paragraph-insertion ranges similarly own/release temporary Cell wrappers. This removes several exception-path leaks without changing title text, layout, Shape geometry, or cursor placement.
+- Remaining: formatting Ranges returned to the main workflow are still released after successful operations rather than in local finally scopes. Shape ColorFormat and remaining helper call-site ownership also need review. Preserve rollback and cursor semantics.
 
 ### StyleBCTKHelper — source findings
 
@@ -85,3 +86,12 @@ These are source-level ownership improvements only. They are not considered runt
 - A new `image_normal` paragraph style is configured with zero indents. `ApplyDocumentContentStyles` applies `table_normal` to all main-story tables and `image_normal` to inline and floating picture paragraphs. Picture dimensions and non-picture shapes (including title underline lines) are left untouched. Paragraph-style assignment is intended to preserve direct bold/italic character formatting; this must be confirmed in Word Desktop.
 
 Recent changes now include automatic table/image paragraph styling and moving the title cursor to the paragraph mark after the title table. These behaviors are not yet validated in Word Desktop. Run local Debug/Release builds and verify bold/italic preservation, table indentation, inline/floating pictures, and cursor placement before considering the work complete.
+
+
+### Ribbon page-layout callbacks — follow-up
+
+- The A4 portrait and A4 landscape callbacks now share ApplyPageLayoutToSelection.
+- The helper explicitly owns/releases the selected Range, selected Sections collection, endpoint Section wrappers, document Sections collection, and each iterated Section in finally.
+- Application, ActiveDocument and Selection are host-facing objects and are not explicitly released here.
+- Page sizes, orientations, margins, and the rule to apply the layout to every section touched by the current selection are unchanged.
+- Runtime validation required: test a selection contained in one section, a selection spanning multiple sections, and a document with only one section. Also confirm protected-document failures show a controlled message.

@@ -78,6 +78,7 @@ namespace WordFontConverterAddin.Helper
         {
             Word.Table table = null;
             Word.Range insertRange = null;
+            string currentStep = "Khởi tạo";
 
             try
             {
@@ -88,6 +89,8 @@ namespace WordFontConverterAddin.Helper
                 // =====================================================
                 // 1. XÁC ĐỊNH VỊ TRÍ CHÈN
                 // =====================================================
+
+                currentStep = "Xác định vị trí chèn";
 
                 // Nếu đang bôi đen thì thu selection về cuối.
                 if (selection.Range.Start != selection.Range.End)
@@ -103,10 +106,13 @@ namespace WordFontConverterAddin.Helper
                 // 2. TẠO BẢNG 2 x 2
                 // =====================================================
 
+                currentStep = "Tạo bảng tiêu đề 2 hàng x 2 cột";
                 table = document.Tables.Add(
                     Range: insertRange,
                     NumRows: 2,
                     NumColumns: 2);
+
+                currentStep = "Thiết lập kích thước bảng và cột";
 
                 // =====================================================
                 // 3. KÍCH THƯỚC BẢNG
@@ -196,6 +202,8 @@ namespace WordFontConverterAddin.Helper
                         }
                     }
                 }
+
+                currentStep = "Định dạng nội dung các ô tiêu đề";
 
                 // =====================================================
                 // 6. Ô 1 - HÀNG 1
@@ -436,6 +444,7 @@ namespace WordFontConverterAddin.Helper
                 Word.Range title11Line2ForShape =
                     GetParagraphContent(table.Cell(1, 1), 2);
 
+                currentStep = "Tạo đường gạch dưới Nhà máy Z199";
                 AddUnderlineShape(
                     document,
                     title11Line2ForShape,
@@ -455,6 +464,7 @@ namespace WordFontConverterAddin.Helper
                 Word.Range title12Line2ForShape =
                     GetParagraphContent(table.Cell(1, 2), 2);
 
+                currentStep = "Tạo đường gạch dưới Độc lập - Tự do - Hạnh phúc";
                 AddUnderlineShape(
                     document,
                     title12Line2ForShape,
@@ -467,6 +477,7 @@ namespace WordFontConverterAddin.Helper
                 // 12. ĐƯA CON TRỎ VỀ Ô 2 - HÀNG 2
                 // =====================================================
 
+                currentStep = "Đặt con trỏ vào ô ngày tháng";
                 Word.Range cursorRange =
                     GetParagraphInsertionRange(table.Cell(2, 2), 2);
 
@@ -481,7 +492,8 @@ namespace WordFontConverterAddin.Helper
             {
                 System.Windows.Forms.MessageBox.Show(
                     "Không thể tạo Tiêu đề.\n\n" +
-                    "Chi tiết:\n" + ex.Message,
+                    "Công đoạn: " + currentStep + "\n" +
+                    "Chi tiết: " + ex.Message,
                     "Word Font Converter",
                     System.Windows.Forms.MessageBoxButtons.OK,
                     System.Windows.Forms.MessageBoxIcon.Error);
@@ -789,10 +801,10 @@ namespace WordFontConverterAddin.Helper
 
                 line.Rotation = 0f;
             }
-            catch (COMException)
+            catch (COMException ex)
             {
-                // Không làm hỏng toàn bộ thao tác tạo tiêu đề
-                return;
+                throw new InvalidOperationException(
+                    "Không thể tạo đường gạch dưới '" + name + "'. " + ex.Message, ex);
             }
             finally
             {

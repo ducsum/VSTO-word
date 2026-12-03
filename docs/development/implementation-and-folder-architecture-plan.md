@@ -156,3 +156,11 @@ Implementation update (2026-12-03): the Ribbon caption command provides native c
 - Preset profiles for different official-document formats/issuing authorities.
 - Structured diagnostic log export.
 - NUnit tests for pure logic plus separate Word integration/manual tests; avoid brittle tests requiring live Word COM.
+
+## 7. Milestone delivery and PR workflow
+
+- Work is grouped into coherent, reviewable milestones rather than keeping every future change in one long-lived PR.
+- The Project Owner may approve merging a milestone PR after its scope, quality gates, and required owner-side validation are complete.
+- After a milestone is merged, create a new focused PR from the updated `main` branch for the next milestone. Do not base unrelated future work on an already-merged feature branch.
+- Never merge automatically. A merge requires explicit Project Owner approval for that milestone.
+- Each milestone PR must state completed scope, deferred scope, changed files, automated test evidence, Windows/Word Desktop validation still required, regression risks, and rollback notes.

@@ -79,47 +79,87 @@ namespace WordFontConverterAddin
 
         private void btnBnW_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            Word.Selection sel = app?.Selection;
-            if (sel == null || sel.Range == null)
-                return;
+            ApplyFormattingToSelection(ApplyBlackOnWhiteToRange);
+        }
 
-            // Nếu Selection rỗng thì không làm gì
-            if (string.IsNullOrWhiteSpace(sel.Range.Text) && (sel.ShapeRange == null || sel.ShapeRange.Count == 0))
-                return;
+        private void ApplyFormattingToSelection(Action<Word.Range> formatter)
+        {
+            if (formatter == null)
+                throw new ArgumentNullException(nameof(formatter));
 
-            var prevCursor = Cursor.Current;
-            Cursor.Current = Cursors.WaitCursor;
-            bool prevScreenUpdating = app.ScreenUpdating;
+            Word.Application app = Globals.ThisAddIn.Application;
+            Word.Selection selection = app.Selection; // Host-owned; do not release.
+            Word.Range selectionRange = null;
+            Word.ShapeRange selectedShapes = null;
+            bool applicationStateChanged = false;
+            Cursor previousCursor = Cursor.Current;
+            bool previousScreenUpdating = app.ScreenUpdating;
+
             try
             {
-                app.ScreenUpdating = false;
+                selectionRange = selection.Range;
 
-                // (Tùy chọn) thiết lập mặc định highlight cho toàn application (bỏ/comment nếu không muốn ảnh hưởng toàn cục)
-                // app.Options.DefaultHighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
-
-                // Áp dụng cho Range của Selection
-                ApplyBlackOnWhiteToRange(sel.Range);
-
-                // Nếu selection chứa Shapes/TextFrames thì xử lý chúng
+                // ShapeRange is optional: Word throws when the current selection
+                // does not contain drawing objects.
                 try
                 {
-                    if (sel.ShapeRange != null && sel.ShapeRange.Count > 0)
+                    selectedShapes = selection.ShapeRange;
+                }
+                catch (COMException)
+                {
+                    selectedShapes = null;
+                }
+
+                if (string.IsNullOrWhiteSpace(selectionRange.Text) &&
+                    (selectedShapes == null || selectedShapes.Count == 0))
+                    return;
+
+                applicationStateChanged = true;
+                Cursor.Current = Cursors.WaitCursor;
+                app.ScreenUpdating = false;
+
+                // The main selected Range is required. Its failure is reported.
+                formatter(selectionRange);
+
+                // Text in selected Shapes is optional. A non-text/unsupported
+                // Shape is skipped without preventing other Shapes from running.
+                if (selectedShapes != null)
+                {
+                    for (int i = 1; i <= selectedShapes.Count; i++)
                     {
-                        foreach (Word.Shape shp in sel.ShapeRange)
+                        Word.Shape shape = null;
+                        Word.TextFrame textFrame = null;
+                        Word.Range shapeTextRange = null;
+
+                        try
                         {
-                            try
+                            shape = selectedShapes[i];
+                            textFrame = shape.TextFrame;
+                            if (textFrame.HasText == -1)
                             {
-                                if (shp.TextFrame != null && shp.TextFrame.HasText == -1) // -1 == True
-                                {
-                                    ApplyBlackOnWhiteToRange(shp.TextFrame.TextRange);
-                                }
+                                shapeTextRange = textFrame.TextRange;
+                                formatter(shapeTextRange);
                             }
-                            catch (COMException) { /* Shape không hỗ trợ thao tác định dạng này. */ }
+                        }
+                        catch (COMException)
+                        {
+                            // This Shape does not expose a supported text target.
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            // The range formatter wraps unsupported Shape COM errors.
+                        }
+                        finally
+                        {
+                            if (shapeTextRange != null)
+                                Marshal.ReleaseComObject(shapeTextRange);
+                            if (textFrame != null)
+                                Marshal.ReleaseComObject(textFrame);
+                            if (shape != null)
+                                Marshal.ReleaseComObject(shape);
                         }
                     }
                 }
-                catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
             }
             catch (Exception ex)
             {
@@ -131,8 +171,16 @@ namespace WordFontConverterAddin
             }
             finally
             {
-                app.ScreenUpdating = prevScreenUpdating;
-                Cursor.Current = prevCursor;
+                if (applicationStateChanged)
+                {
+                    app.ScreenUpdating = previousScreenUpdating;
+                    Cursor.Current = previousCursor;
+                }
+
+                if (selectedShapes != null)
+                    Marshal.ReleaseComObject(selectedShapes);
+                if (selectionRange != null)
+                    Marshal.ReleaseComObject(selectionRange);
             }
         }
 
@@ -217,120 +265,12 @@ namespace WordFontConverterAddin
 
         private void btnTimes14_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            Word.Selection sel = app?.Selection;
-            if (sel == null || sel.Range == null)
-                return;
-
-            // Nếu Selection rỗng thì không làm gì
-            if (string.IsNullOrWhiteSpace(sel.Range.Text) && (sel.ShapeRange == null || sel.ShapeRange.Count == 0))
-                return;
-
-            var prevCursor = Cursor.Current;
-            Cursor.Current = Cursors.WaitCursor;
-            bool prevScreenUpdating = app.ScreenUpdating;
-            try
-            {
-                app.ScreenUpdating = false;
-
-                // (Tùy chọn) thiết lập mặc định highlight cho toàn application (bỏ/comment nếu không muốn ảnh hưởng toàn cục)
-                // app.Options.DefaultHighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
-
-                // Áp dụng cho Range của Selection
-                ApplyTimes14(sel.Range);
-
-                // Nếu selection chứa Shapes/TextFrames thì xử lý chúng
-                try
-                {
-                    if (sel.ShapeRange != null && sel.ShapeRange.Count > 0)
-                    {
-                        foreach (Word.Shape shp in sel.ShapeRange)
-                        {
-                            try
-                            {
-                                if (shp.TextFrame != null && shp.TextFrame.HasText == -1) // -1 == True
-                                {
-                                    ApplyTimes14(shp.TextFrame.TextRange);
-                                }
-                            }
-                            catch (COMException) { /* Shape không hỗ trợ thao tác định dạng này. */ }
-                        }
-                    }
-                }
-                catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    ex.Message,
-                    "Word Font Converter",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-            }
-            finally
-            {
-                app.ScreenUpdating = prevScreenUpdating;
-                Cursor.Current = prevCursor;
-            }
+            ApplyFormattingToSelection(ApplyTimes14);
         }
 
         private void btmTimes13_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            Word.Selection sel = app?.Selection;
-            if (sel == null || sel.Range == null)
-                return;
-
-            // Nếu Selection rỗng thì không làm gì
-            if (string.IsNullOrWhiteSpace(sel.Range.Text) && (sel.ShapeRange == null || sel.ShapeRange.Count == 0))
-                return;
-
-            var prevCursor = Cursor.Current;
-            Cursor.Current = Cursors.WaitCursor;
-            bool prevScreenUpdating = app.ScreenUpdating;
-            try
-            {
-                app.ScreenUpdating = false;
-
-                // (Tùy chọn) thiết lập mặc định highlight cho toàn application (bỏ/comment nếu không muốn ảnh hưởng toàn cục)
-                // app.Options.DefaultHighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
-
-                // Áp dụng cho Range của Selection
-                ApplyTimes13(sel.Range);
-
-                // Nếu selection chứa Shapes/TextFrames thì xử lý chúng
-                try
-                {
-                    if (sel.ShapeRange != null && sel.ShapeRange.Count > 0)
-                    {
-                        foreach (Word.Shape shp in sel.ShapeRange)
-                        {
-                            try
-                            {
-                                if (shp.TextFrame != null && shp.TextFrame.HasText == -1) // -1 == True
-                                {
-                                    ApplyTimes13(shp.TextFrame.TextRange);
-                                }
-                            }
-                            catch (COMException) { /* Shape không hỗ trợ thao tác định dạng này. */ }
-                        }
-                    }
-                }
-                catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    ex.Message,
-                    "Word Font Converter",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning);
-            }
-            finally
-            {
-                app.ScreenUpdating = prevScreenUpdating;
-                Cursor.Current = prevCursor;
-            }
+            ApplyFormattingToSelection(ApplyTimes13);
         }
 
         private void ApplyParagraphSpacing(

@@ -14,6 +14,8 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 | DOC-08 | Repeated Style BCTK invocation (1, 2, 5 times) | Style BCTK | No duplicate numbering templates or formatting drift |
 | DOC-09 | Figures/tables across multiple chapters | Captions, lists, cross-references | Chapter-based numbering, lists and links update correctly |
 | DOC-10 | Insert/delete/move figure or table | Captions, cross-references | SEQ/cross-reference fields update without stale hard-coded numbers |
+| DOC-13 | Apply Style BCTK, inspect Firgure_image and Firgure_table, then insert new captions | Report styles, captions | Existing and newly inserted captions use identical Times New Roman 13 pt, italic, alignment, paragraph spacing and color settings from the Style BCTK definitions |
+| DOC-13A | Insert captions in a document without either custom caption style | Captions | Caption helper creates/applies the exact same shared Style BCTK specification; no generic Word Caption fallback formatting remains |
 | DOC-14 | Insert caption in a document without Firgure_image/Firgure_table custom styles | Captions | Helper creates the missing paragraph style and insertion succeeds without changing unrelated styles |
 | DOC-14A | Insert caption where no Heading 1 precedes the insertion point | Captions | Caption uses simple Arabic sequence without chapter prefix; no STYLEREF error text appears |
 | DOC-15 | Insert Hình/Bảng caption, then change chapter/order and update fields | Captions | Native SEQ fields retain Heading 1 chapter prefix and Arabic sequence; number updates after field refresh |

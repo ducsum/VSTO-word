@@ -91,6 +91,7 @@ namespace WordFontConverterAddin.Features.Captions
                             currentStep = "Cập nhật danh mục " + labelName;
                             tableOfFigures.Update();
                             generatedListRange = tableOfFigures.Range;
+                            ApplyCaptionListStyle(document, generatedListRange);
                             generatedListRange.Select();
                             updatedExistingList = true;
                         }
@@ -128,6 +129,7 @@ namespace WordFontConverterAddin.Features.Captions
                     currentStep = "Cập nhật danh mục " + labelName;
                     tableOfFigures.Update();
                     generatedListRange = tableOfFigures.Range;
+                    ApplyCaptionListStyle(document, generatedListRange);
                     generatedListRange.Select();
                 }
             }
@@ -217,6 +219,23 @@ namespace WordFontConverterAddin.Features.Captions
                     ref includePosition,
                     ref separateNumbers,
                     ref separatorString);
+
+                // Add sentence punctuation after the inserted REF field.
+                // Avoid producing ".." when the following character is already a period.
+                selection.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+                Word.Range nextCharacterRange = null;
+                try
+                {
+                    nextCharacterRange = selection.Range.Duplicate;
+                    nextCharacterRange.MoveEnd(Word.WdUnits.wdCharacter, 1);
+                    if (!string.Equals(nextCharacterRange.Text, ".", StringComparison.Ordinal))
+                        selection.TypeText(".");
+                }
+                finally
+                {
+                    if (nextCharacterRange != null)
+                        Marshal.ReleaseComObject(nextCharacterRange);
+                }
             }
             catch (Exception ex)
             {
@@ -226,6 +245,36 @@ namespace WordFontConverterAddin.Features.Captions
             {
                 if (selection != null) Marshal.ReleaseComObject(selection);
                 if (document != null) Marshal.ReleaseComObject(document);
+            }
+        }
+
+        /// <summary>
+        /// Applies the document's TOC 1 paragraph style to generated caption lists
+        /// when a real table of contents exists; otherwise follows the Normal style.
+        /// This keeps List of Figures/Tables visually consistent with the document.
+        /// </summary>
+        private static void ApplyCaptionListStyle(
+            Word.Document document,
+            Word.Range listRange)
+        {
+            Word.TablesOfContents tablesOfContents = null;
+            Word.Style listStyle = null;
+            try
+            {
+                tablesOfContents = document.TablesOfContents;
+                Word.WdBuiltinStyle styleToApply =
+                    tablesOfContents.Count > 0
+                        ? Word.WdBuiltinStyle.wdStyleTOC1
+                        : Word.WdBuiltinStyle.wdStyleNormal;
+
+                listStyle = document.Styles[styleToApply];
+                object styleObject = listStyle;
+                listRange.set_Style(ref styleObject);
+            }
+            finally
+            {
+                if (listStyle != null) Marshal.ReleaseComObject(listStyle);
+                if (tablesOfContents != null) Marshal.ReleaseComObject(tablesOfContents);
             }
         }
 

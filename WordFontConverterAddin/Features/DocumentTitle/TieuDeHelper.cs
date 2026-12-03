@@ -860,10 +860,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =========================================================
                 // 1. Lấy chiều rộng thực tế của đoạn text trên màn hình
                 // =========================================================
-                int screenLeft;
-                int screenTop;
-                int screenWidth;
-                int screenHeight;
+                // Initialize outputs because GetPoint can throw before assigning them.
+                // The fallback path below then safely supplies a usable width.
+                int screenLeft = 0;
+                int screenTop = 0;
+                int screenWidth = 0;
+                int screenHeight = 0;
 
                 object rangeObject = anchorRange;
 

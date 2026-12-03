@@ -92,7 +92,7 @@ namespace WordFontConverterAddin
                     graphics.DrawLine(accent, 8, 8, 14, 8);
                     graphics.DrawLine(accent, 8, 11, 14, 11);
                     graphics.DrawLine(outline, 8, 15, 12, 15);
-                    graphics.DrawEllipse(fill, 14, 14, 8, 8);
+                    graphics.FillEllipse(fill, 14, 14, 8, 8);
                     graphics.DrawLine(System.Drawing.Pens.White, 18, 16, 18, 20);
                     graphics.DrawLine(System.Drawing.Pens.White, 16, 18, 20, 18);
                 }

@@ -681,6 +681,15 @@ namespace WordFontConverterAddin
                         try
                         {
                             existingToc = tablesOfContents[i];
+                            existingToc.UseHeadingStyles = true;
+                            existingToc.UpperHeadingLevel = 1;
+                            existingToc.LowerHeadingLevel = 6;
+                            existingToc.UseFields = false;
+                            existingToc.UseOutlineLevels = false;
+                            existingToc.RightAlignPageNumbers = true;
+                            existingToc.IncludePageNumbers = true;
+                            existingToc.UseHyperlinks = true;
+                            existingToc.TabLeader = Word.WdTabLeader.wdTabLeaderDots;
                             existingToc.Update();
                         }
                         finally
@@ -713,7 +722,8 @@ namespace WordFontConverterAddin
                     AddedStyles: Type.Missing,
                     UseHyperlinks: true,
                     HidePageNumbersInWeb: false,
-                    UseOutlineLevels: true);
+                    UseOutlineLevels: false);
+                createdOrUpdatedToc.TabLeader = Word.WdTabLeader.wdTabLeaderDots;
 
                 MessageBox.Show(
                     "Đã tạo mục lục tự động từ Heading 1–6. Khi nội dung thay đổi, nhấn nút này lần nữa để cập nhật.");

@@ -8,7 +8,7 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 | DOC-02 | Existing body text; cursor at paragraph start/middle/end | Title, signatures, One Row Sign | Existing text preserved; insertion point behavior is deterministic |
 | DOC-03 | Non-empty selected text | Signatures, One Row Sign, title | Selection is preserved or insertion occurs at approved end; no accidental deletion |
 | DOC-04 | Existing 2x2 and multi-column tables | Title, signatures, One Row Sign, captions | No invalid-range exception or unintended nested table |
-| DOC-05 | Mixed formatting within one table cell | Signatures | Entire inserted signature has consistent TNR/size/bold/italic/alignment |
+| DOC-05 | Mixed formatting within one table cell | Signatures | Title and name are consistently formatted within their own segments (13 pt title, 14 pt name by default); paragraph alignment and five blank paragraphs are preserved |
 | DOC-06 | Long document (100–500 pages), multiple Heading 1–6 | Style BCTK, TOC, captions | Navigation Pane hierarchy and TOC are correct; numbering stable |
 | DOC-07 | Heading numbering already exists | Style BCTK | No unexpected renumbering or duplicate list definitions |
 | DOC-08 | Repeated Style BCTK invocation (1, 2, 5 times) | Style BCTK | No duplicate numbering templates or formatting drift |

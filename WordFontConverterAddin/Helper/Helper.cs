@@ -1,5 +1,6 @@
 ﻿using System;
 using WordFontConverterAddin.Features.TextConversion;
+using WordFontConverterAddin.Features.Signatures;
 using static System.Net.Mime.MediaTypeNames;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -136,17 +137,13 @@ namespace WordFontConverterAddin.Helper
             if (rng == null)
                 throw new ArgumentNullException(nameof(rng));
 
-            // Word uses a single carriage return as its paragraph mark.
-            // Normalize incoming CRLF/LF sequences before calculating Range offsets.
-            string normalizedTitle = (title ?? string.Empty)
-                .Replace("\r\n", "\r")
-                .Replace("\n", "\r");
-            string normalizedName = (name ?? string.Empty)
-                .Replace("\r\n", "\r")
-                .Replace("\n", "\r");
-
-            // Preserve the approved layout: title, five blank paragraphs, name.
-            string fullText = normalizedTitle + "\r\r\r\r\r\r" + normalizedName;
+            // Keep signature text construction and Range offsets in a pure,
+            // independently tested helper; Word Interop remains responsible only
+            // for insertion and formatting.
+            TwoLineSignatureLayout layout = TwoLineSignatureLayout.Create(title, name);
+            string normalizedTitle = layout.NormalizedTitle;
+            string normalizedName = layout.NormalizedName;
+            string fullText = layout.Text;
 
             Word.Range insertionRange = null;
             Word.Range insertedRange = null;
@@ -183,8 +180,8 @@ namespace WordFontConverterAddin.Helper
                 insertedParagraphFormat.SpaceBeforeAuto = 0;
                 insertedParagraphFormat.SpaceAfterAuto = 0;
 
-                int titleLength = normalizedTitle.Length;
-                int nameStart = titleLength + 6; // six Word paragraph marks = five blank paragraphs
+                int titleLength = layout.TitleLength;
+                int nameStart = layout.NameStart;
 
                 if (titleLength > 0)
                 {

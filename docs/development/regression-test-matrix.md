@@ -27,6 +27,7 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 | DOC-12 | Protected/read-only document | All modifying features | Clear actionable error; no partial destructive modification |
 | DOC-21 | DPI 100%, 125%, 150%, Word zoom 80%, 100%, 150% | Title | Line placement/length and table layout remain stable |
 | DOC-22 | Repeated feature use in one Word session | All | No progressive slowdown, orphan WINWORD process, or formatting drift |
+| DOC-24 | Character Spacing Normal with selected text and collapsed cursor | Typography | A non-empty selection is formatted only within the selection; a collapsed cursor formats only its containing paragraph (excluding the paragraph mark); unrelated character formatting is preserved |
 | DOC-23 | Underline Shape creation/positioning failure during title generation | Title | Actionable error identifies the underline operation; any partial Shape is removed; the partial title table is selected for manual repair; no false success message appears |
 
 | DOC-19 | One Row Sign with collapsed cursor and non-empty text selection | One Row Sign | Table remains 1x2, equal-width and borderless; selected text is not deleted; cursor ends in cell 2; formatting remains TNR 13 bold |

@@ -680,6 +680,9 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         {
             Word.Shape line = null;
             Word.Range anchorRange = null;
+            Word.Window window = null;
+            Word.WrapFormat wrapFormat = null;
+            Word.LineFormat lineFormat = null;
 
             try
             {
@@ -692,8 +695,9 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 Word.Application app =
                     Globals.ThisAddIn.Application;
 
-                Word.Window window =
-                    app.ActiveWindow;
+                // ActiveWindow is a locally acquired COM wrapper. Keep it
+                // scoped to this shape operation; Application remains host-owned.
+                window = app.ActiveWindow;
 
                 anchorRange = textRange.Duplicate;
 
@@ -797,8 +801,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =========================================================
                 // 6. Không cho text wrap quanh line
                 // =========================================================
-                line.WrapFormat.Type =
-                    Word.WdWrapType.wdWrapNone;
+                wrapFormat = line.WrapFormat;
+                wrapFormat.Type = Word.WdWrapType.wdWrapNone;
 
                 // Shape nằm bên trong ô bảng
                 line.LayoutInCell = -1;
@@ -806,12 +810,11 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =========================================================
                 // 7. Định dạng đường kẻ
                 // =========================================================
-                line.Line.Weight = LINE_WEIGHT;
-
-                line.Line.ForeColor.RGB =
+                lineFormat = line.Line;
+                lineFormat.Weight = LINE_WEIGHT;
+                lineFormat.ForeColor.RGB =
                     System.Drawing.Color.Black.ToArgb();
-
-                line.Line.Transparency = 0f;
+                lineFormat.Transparency = 0f;
 
                 line.Rotation = 0f;
             }
@@ -822,6 +825,24 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             }
             finally
             {
+                if (lineFormat != null)
+                {
+                    Marshal.ReleaseComObject(lineFormat);
+                    lineFormat = null;
+                }
+
+                if (wrapFormat != null)
+                {
+                    Marshal.ReleaseComObject(wrapFormat);
+                    wrapFormat = null;
+                }
+
+                if (window != null)
+                {
+                    Marshal.ReleaseComObject(window);
+                    window = null;
+                }
+
                 if (anchorRange != null)
                 {
                     Marshal.ReleaseComObject(anchorRange);

@@ -9,6 +9,7 @@ using System.Text;
 using WordFontConverterAddin.Helper;
 using WordFontConverterAddin.Features.Captions;
 using WordFontConverterAddin.Features.ReportStyles;
+using WordFontConverterAddin.Features.DocumentTitle;
 
 namespace WordFontConverterAddin
 {

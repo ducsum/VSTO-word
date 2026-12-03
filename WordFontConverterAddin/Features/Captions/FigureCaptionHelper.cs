@@ -103,6 +103,7 @@ namespace WordFontConverterAddin.Features.Captions
             {
                 System.Windows.Forms.MessageBox.Show(
                     "Không thể chèn chú thích hình/bảng.\n\n" +
+                    "Công đoạn: " + currentStep + "\n" +
                     "Chi tiết:\n" + ex.Message +
                     (ex is COMException
                         ? "\nMã lỗi: 0x" + ((COMException)ex).ErrorCode.ToString("X8")

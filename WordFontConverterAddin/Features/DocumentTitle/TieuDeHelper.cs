@@ -34,7 +34,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         // giá trị này không phụ thuộc vào tọa độ trang.
         //
         // Với font 13 pt, khoảng 14-15 pt thường nằm ngay dưới dòng.
-        private const float LINE_TOP_OFFSET = 14.5f;
+        private const float LINE_TOP_OFFSET = 15.9f; // Move underline down by approximately 0.5 mm.
 
         // Độ dày đường line.
         private const float LINE_WEIGHT = 0.75f;
@@ -474,7 +474,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 //
                 // "Độc lập - Tự do - Hạnh phúc"
                 //
-                // Line dài bằng toàn bộ chiều rộng chữ.
+                // Line bằng chiều rộng chữ, không nới thêm hai bên.
                 // =====================================================
 
                 WithOwnedRange(GetParagraphContent(table, 1, 2, 2), ownedRange =>
@@ -485,7 +485,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         document,
                         ownedRange,
                         fraction: 1f,
-                        widthAdjustment: 1.22f,
+                        widthAdjustment: 1.0f,
                         name: "TieuDe_Line_DocLapTuDoHanhPhuc");
                 });
 
@@ -617,7 +617,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 }
 
                 // Keep a small safety allowance for cell margins and rounding.
-                return Math.Max(0, width - MmToPoint(2f));
+                return Math.Max(0, width); // Preserve the full 160 mm when the page text area allows it.
             }
             finally
             {

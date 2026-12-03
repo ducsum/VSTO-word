@@ -41,3 +41,23 @@ Record warm-up separately from measured runs. Do not use a single stopwatch resu
 - Restore `ScreenUpdating`, cursor and any application-wide setting in `finally`.
 - Avoid premature caching of COM objects.
 - Do not trade correctness of numbering, fields, section setup or table layout for speed.
+## 5. Project Owner direction: preserve button behavior; optimize execution only
+
+The Project Owner confirms that the current business logic and visible results of the existing Ribbon buttons are correct. Future optimization must therefore be behavior-preserving: do not reinterpret the command, alter its scope, change formatting defaults, move insertion points, or simplify document structures merely to reduce code or COM calls.
+
+### Optimization notes for future work
+
+1. **Establish a baseline first.** Record elapsed time and document output on the same Word build, machine, and representative DOCX before and after a change. Include repeated runs, not only a single click.
+2. **Reduce COM round trips, not business operations.** Reuse a locally acquired Range, ParagraphFormat, Font, PageSetup, collection, or other wrapper within one operation when safe; avoid repeatedly traversing the same property chain. Do not cache Word COM objects across button invocations.
+3. **Batch equivalent formatting.** Apply formatting once to the broadest range that is semantically correct. Do not widen a range if it changes mixed formatting, table-cell alignment, selection semantics, or content outside the intended target.
+4. **Prefer Range over Selection only after equivalence is proven.** Preserve the exact current insertion point, selected-text handling, cursor destination, and behavior with collapsed/non-empty selections.
+5. **Keep Word Interop on the main STA thread.** No parallel tasks, background COM calls, or asynchronous access to live Word objects.
+6. **Preserve application state.** Any temporary ScreenUpdating, cursor, or other application-wide state change must restore the previous value in finally, including exceptional exits and nested operations.
+7. **Make COM ownership explicit.** Release only wrappers acquired and owned locally by the operation. Do not release shared Application/Selection objects or use blanket FinalReleaseComObject. Keep each cleanup scope narrow and deterministic.
+8. **Do not optimize by swallowing failures.** Optional unsupported object operations may be skipped only when explicitly identified; count/report skipped items. Unexpected COM failures must reach the command's contextual error handler.
+9. **Keep visual and structural regression evidence.** For formatting/layout buttons compare DOCX structure and screenshots; for numbering/fields verify field codes, numbering definitions, and refreshed results.
+10. **Prioritize measured hot paths.** Candidate areas already identified are repeated ShapeRange workflows for B&W/Times 13/14, Style BCTK's repeated style/list/section calls, and title Shape geometry. Treat them as hypotheses until measured.
+
+### Acceptance rule
+
+A performance change is accepted only when the owner-approved button behavior is unchanged and the same test document produces equivalent content, styles, numbering, layout, and cursor/selection result. A faster operation with a behavioral difference is a regression, not an optimization.

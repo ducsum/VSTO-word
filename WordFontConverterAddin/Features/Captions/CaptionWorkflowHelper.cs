@@ -226,7 +226,7 @@ namespace WordFontConverterAddin.Features.Captions
                 Word.Range nextCharacterRange = null;
                 try
                 {
-                    nextCharacterRange = selection.Range.Duplicate;
+                    nextCharacterRange = selection.Range;
                     nextCharacterRange.MoveEnd(Word.WdUnits.wdCharacter, 1);
                     if (!string.Equals(nextCharacterRange.Text, ".", StringComparison.Ordinal))
                         selection.TypeText(".");

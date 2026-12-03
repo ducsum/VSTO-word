@@ -120,7 +120,7 @@ namespace WordFontConverterAddin.Helper
                 throw new ArgumentNullException(nameof(rng));
 
             // Preserve the approved layout: title, five blank paragraphs, name.
-            string fullText = title + "\r\n\r\n\r\n\r\n\r\n\r\n" + name;
+            string fullText = title + "\r\r\r\r\r\r" + name;
 
             Word.Range insertionRange = null;
             Word.Range insertedRange = null;
@@ -150,7 +150,7 @@ namespace WordFontConverterAddin.Helper
                 insertedRange.ParagraphFormat.SpaceAfterAuto = 0;
 
                 int titleLength = title == null ? 0 : title.Length;
-                int nameStart = titleLength + 6; // six paragraph marks = five blank paragraphs
+                int nameStart = titleLength + 6; // six Word paragraph marks = five blank paragraphs
 
                 if (titleLength > 0)
                 {

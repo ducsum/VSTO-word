@@ -472,7 +472,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     document,
                     title12Line2ForShape,
                     fraction: 1f,
-                    widthAdjustment: 1.15f,
+                    widthAdjustment: 1.22f,
                     name: "TieuDe_Line_DocLapTuDoHanhPhuc");
 
                 Marshal.ReleaseComObject(title12Line2ForShape);

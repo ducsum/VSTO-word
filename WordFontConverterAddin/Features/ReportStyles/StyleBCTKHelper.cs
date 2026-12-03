@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -20,6 +21,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
         public static void CreateOrUpdateStyles()
         {
             Word.Document document = null;
+            var ownedStyles = new List<Word.Style>();
             string currentStep = "Khởi tạo";
 
             try
@@ -38,19 +40,19 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 }
 
                 currentStep = "Cấu hình Heading_font";
-                Word.Style headingFont = GetOrCreateStyle(document, "Heading_font");
+                Word.Style headingFont = TrackStyle(ownedStyles, GetOrCreateStyle(document, "Heading_font"));
                 ConfigureStyle(headingFont, FONT_SIZE, true, false,
                     Word.WdParagraphAlignment.wdAlignParagraphCenter,
                     0, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
                     Word.WdOutlineLevel.wdOutlineLevelBodyText, app);
 
                 currentStep = "Cấu hình Heading 1-6";
-                Word.Style heading1 = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading1);
-                Word.Style heading2 = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading2);
-                Word.Style heading3 = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading3);
-                Word.Style heading4 = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading4);
-                Word.Style heading5 = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading5);
-                Word.Style heading6 = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading6);
+                Word.Style heading1 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading1));
+                Word.Style heading2 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading2));
+                Word.Style heading3 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading3));
+                Word.Style heading4 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading4));
+                Word.Style heading5 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading5));
+                Word.Style heading6 = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleHeading6));
 
                 // Indentation is set here; list numbering positions are configured separately.
                 ConfigureStyle(heading1, FONT_SIZE, true, false,
@@ -64,8 +66,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     Word.WdOutlineLevel.wdOutlineLevel2, app);
 
                 // Display Heading 1 and Heading 2 in all capitals.
-                heading1.Font.AllCaps = -1;
-                heading2.Font.AllCaps = -1;
+                SetStyleAllCaps(heading1, -1);
+                SetStyleAllCaps(heading2, -1);
 
                 ConfigureStyle(heading3, FONT_SIZE, true, false,
                     Word.WdParagraphAlignment.wdAlignParagraphJustify,
@@ -88,37 +90,33 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     Word.WdOutlineLevel.wdOutlineLevel6, app);
 
                 currentStep = "Cấu hình Table_heading";
-                Word.Style tableHeading = GetOrCreateStyle(document, "Table_heading");
+                Word.Style tableHeading = TrackStyle(ownedStyles, GetOrCreateStyle(document, "Table_heading"));
                 ConfigureStyle(tableHeading, FONT_SIZE, true, false,
                     Word.WdParagraphAlignment.wdAlignParagraphCenter,
                     0, 0, TABLE_BEFORE, TABLE_AFTER, 1f,
                     Word.WdOutlineLevel.wdOutlineLevelBodyText, app);
                 // Ensure Left = 0 and Special = None.
-                tableHeading.ParagraphFormat.LeftIndent = 0;
-                tableHeading.ParagraphFormat.FirstLineIndent = 0;
+                ResetStyleIndents(tableHeading);
 
                 currentStep = "Cấu hình table_normal";
-                Word.Style tableNormal = GetOrCreateStyle(document, "table_normal");
+                Word.Style tableNormal = TrackStyle(ownedStyles, GetOrCreateStyle(document, "table_normal"));
                 ConfigureStyle(tableNormal, FONT_SIZE, false, false,
                     Word.WdParagraphAlignment.wdAlignParagraphCenter,
                     0, 0, TABLE_BEFORE, TABLE_AFTER, 1f,
                     Word.WdOutlineLevel.wdOutlineLevelBodyText, app);
                 // Ensure Left = 0 and Special = None.
-                tableNormal.ParagraphFormat.LeftIndent = 0;
-                tableNormal.ParagraphFormat.FirstLineIndent = 0;
+                ResetStyleIndents(tableNormal);
 
                 currentStep = "Cấu hình Firgure_table";
-                Word.Style figureTable = ConfigureCaptionStyle(
-                    document, "Firgure_table", app);
-                Marshal.ReleaseComObject(figureTable);
+                Word.Style figureTable = TrackStyle(ownedStyles, ConfigureCaptionStyle(
+                    document, "Firgure_table", app));
 
                 currentStep = "Cấu hình Firgure_image";
-                Word.Style figureImage = ConfigureCaptionStyle(
-                    document, "Firgure_image", app);
-                Marshal.ReleaseComObject(figureImage);
+                Word.Style figureImage = TrackStyle(ownedStyles, ConfigureCaptionStyle(
+                    document, "Firgure_image", app));
 
                 currentStep = "Cấu hình Normal";
-                Word.Style normal = GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleNormal);
+                Word.Style normal = TrackStyle(ownedStyles, GetBuiltinStyle(document, Word.WdBuiltinStyle.wdStyleNormal));
                 ConfigureStyle(normal, FONT_SIZE, false, false,
                     Word.WdParagraphAlignment.wdAlignParagraphJustify,
                     INDENT_MM, 0, BODY_BEFORE, BODY_AFTER, 1.15f,
@@ -134,25 +132,19 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 // Linking Heading styles to a multilevel list can alter paragraph
                 // formatting in Word. Reassert the intended alignment afterwards.
-                heading1.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
-                heading1.Font.AllCaps = -1;
-                heading2.Font.AllCaps = -1;
-                heading2.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphJustify;
-                heading3.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphJustify;
-                heading4.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphJustify;
-                heading5.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphJustify;
-                heading6.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphJustify;
+                SetStyleAlignment(heading1, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                SetStyleAllCaps(heading1, -1);
+                SetStyleAllCaps(heading2, -1);
+                SetStyleAlignment(heading2, Word.WdParagraphAlignment.wdAlignParagraphJustify);
+                SetStyleAlignment(heading3, Word.WdParagraphAlignment.wdAlignParagraphJustify);
+                SetStyleAlignment(heading4, Word.WdParagraphAlignment.wdAlignParagraphJustify);
+                SetStyleAlignment(heading5, Word.WdParagraphAlignment.wdAlignParagraphJustify);
+                SetStyleAlignment(heading6, Word.WdParagraphAlignment.wdAlignParagraphJustify);
 
                 currentStep = "Cấu hình list a";
-                Word.Style listA = GetOrCreateStyle(document, "list a");
-                Word.Style listDash = GetOrCreateStyle(document, "list -");
-                Word.Style listPlus = GetOrCreateStyle(document, "list +");
+                Word.Style listA = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list a"));
+                Word.Style listDash = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list -"));
+                Word.Style listPlus = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list +"));
 
                 ConfigureStyle(listA, FONT_SIZE, false, false,
                     Word.WdParagraphAlignment.wdAlignParagraphJustify,
@@ -208,6 +200,13 @@ namespace WordFontConverterAddin.Features.ReportStyles
             }
             finally
             {
+                for (int i = ownedStyles.Count - 1; i >= 0; i--)
+                {
+                    if (ownedStyles[i] != null && Marshal.IsComObject(ownedStyles[i]))
+                        Marshal.ReleaseComObject(ownedStyles[i]);
+                }
+                ownedStyles.Clear();
+
                 if (document != null)
                 {
                     Marshal.ReleaseComObject(document);
@@ -370,6 +369,60 @@ namespace WordFontConverterAddin.Features.ReportStyles
             {
                 Marshal.ReleaseComObject(style);
                 throw;
+            }
+        }
+
+        private static Word.Style TrackStyle(
+            IList<Word.Style> ownedStyles,
+            Word.Style style)
+        {
+            if (style != null)
+                ownedStyles.Add(style);
+            return style;
+        }
+
+        private static void SetStyleAllCaps(Word.Style style, int value)
+        {
+            Word.Font font = null;
+            try
+            {
+                font = style.Font;
+                font.AllCaps = value;
+            }
+            finally
+            {
+                if (font != null) Marshal.ReleaseComObject(font);
+            }
+        }
+
+        private static void SetStyleAlignment(
+            Word.Style style,
+            Word.WdParagraphAlignment alignment)
+        {
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                paragraphFormat = style.ParagraphFormat;
+                paragraphFormat.Alignment = alignment;
+            }
+            finally
+            {
+                if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
+            }
+        }
+
+        private static void ResetStyleIndents(Word.Style style)
+        {
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                paragraphFormat = style.ParagraphFormat;
+                paragraphFormat.LeftIndent = 0;
+                paragraphFormat.FirstLineIndent = 0;
+            }
+            finally
+            {
+                if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
             }
         }
 

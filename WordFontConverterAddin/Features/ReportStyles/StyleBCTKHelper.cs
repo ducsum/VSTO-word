@@ -344,6 +344,10 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 throw new ArgumentException("Tên Style chú thích không hợp lệ.", nameof(styleName));
 
             Word.Style style = GetOrCreateStyle(document, styleName);
+            Word.ParagraphFormat paragraphFormat = null;
+            Word.Font font = null;
+            bool ownershipTransferred = false;
+
             try
             {
                 ConfigureStyle(
@@ -359,16 +363,25 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     Word.WdOutlineLevel.wdOutlineLevelBodyText,
                     app);
 
-                style.ParagraphFormat.LeftIndent = 0;
-                style.ParagraphFormat.FirstLineIndent = 0;
-                style.Font.Color = (Word.WdColor)ColorTranslator.ToOle(
+                paragraphFormat = style.ParagraphFormat;
+                paragraphFormat.LeftIndent = 0;
+                paragraphFormat.FirstLineIndent = 0;
+
+                font = style.Font;
+                font.Color = (Word.WdColor)ColorTranslator.ToOle(
                     isTableCaption ? Color.DarkOrange : Color.Purple);
+
+                ownershipTransferred = true;
                 return style;
             }
-            catch
+            finally
             {
-                Marshal.ReleaseComObject(style);
-                throw;
+                if (font != null) Marshal.ReleaseComObject(font);
+                if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
+
+                // The caller owns the Style only after a successful return.
+                if (!ownershipTransferred && style != null)
+                    Marshal.ReleaseComObject(style);
             }
         }
 

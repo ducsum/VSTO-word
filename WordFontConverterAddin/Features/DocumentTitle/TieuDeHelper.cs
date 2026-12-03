@@ -849,21 +849,6 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         ///
         /// Nhờ vậy không phải tự tính tọa độ X/Y trên toàn trang.
         /// </summary>
-        private static void ApplyNativeUnderlineFallback(Word.Range textRange)
-        {
-            Word.Font fallbackFont = null;
-            try
-            {
-                fallbackFont = textRange.Font;
-                fallbackFont.Underline = Word.WdUnderline.wdUnderlineSingle;
-            }
-            finally
-            {
-                if (fallbackFont != null)
-                    Marshal.ReleaseComObject(fallbackFont);
-            }
-        }
-
         private static void AddUnderlineShape(
             Word.Document document,
             Word.Range textRange,
@@ -943,7 +928,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =========================================================
                 if (screenWidth <= 0)
                 {
-                    ApplyNativeUnderlineFallback(textRange);
+                    // Shape is optional. If Word cannot provide usable geometry,
+                    // leave the title text unchanged and continue without a line.
                     return;
                 }
 
@@ -985,7 +971,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 if (lineWidth <= 0)
                 {
-                    ApplyNativeUnderlineFallback(textRange);
+                    // Do not substitute character underline; the document format
+                    // requires a Shape line or no line at all.
                     return;
                 }
 
@@ -1053,23 +1040,13 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             }
             catch (Exception)
             {
-                // Shape positioning is decorative and Word may reject it in
-                // multi-column, narrow-page, clipped, or protected layouts.
-                // Never fail title creation for an underline Shape: remove a
-                // partially-created Shape and use Word's native text underline.
+                // Shape is optional and must never be replaced with character
+                // underline. If creation/positioning fails, remove any partial
+                // Shape and keep the title text/table intact for manual editing.
                 if (line != null)
                 {
                     try { line.Delete(); }
                     catch { /* Best-effort cleanup of a partially-created Shape. */ }
-                }
-
-                try
-                {
-                    ApplyNativeUnderlineFallback(textRange);
-                }
-                catch
-                {
-                    // The title table/text remain usable for manual adjustment.
                 }
                 return;
             }

@@ -538,17 +538,24 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             int scaling,
             float spacing)
         {
-            range.Font.Name = FONT_NAME;
-            range.Font.Size = size;
-
-            range.Font.Bold = bold ? -1 : 0;
-            range.Font.Italic = italic ? -1 : 0;
-
-            range.Font.Underline = underline;
-
-            range.Font.Scaling = scaling;
-            range.Font.Spacing = spacing;
-            range.Font.Position = 0;
+            Word.Font font = null;
+            try
+            {
+                font = range.Font;
+                font.Name = FONT_NAME;
+                font.Size = size;
+                font.Bold = bold ? -1 : 0;
+                font.Italic = italic ? -1 : 0;
+                font.Underline = underline;
+                font.Scaling = scaling;
+                font.Spacing = spacing;
+                font.Position = 0;
+            }
+            finally
+            {
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
+            }
         }
 
         // ============================================================
@@ -558,15 +565,25 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         private static Word.Range GetCellContentRange(
             Word.Cell cell)
         {
-            Word.Range range = cell.Range.Duplicate;
+            Word.Range range = null;
+            bool ownershipTransferred = false;
 
-            // Bỏ end-of-cell marker.
-            if (range.End > range.Start)
+            try
             {
-                range.End -= 1;
-            }
+                range = cell.Range.Duplicate;
 
-            return range;
+                // Bỏ end-of-cell marker.
+                if (range.End > range.Start)
+                    range.End -= 1;
+
+                ownershipTransferred = true;
+                return range;
+            }
+            finally
+            {
+                if (!ownershipTransferred && range != null)
+                    Marshal.ReleaseComObject(range);
+            }
         }
 
         // ============================================================
@@ -580,35 +597,29 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             Word.Range cellRange = null;
             Word.Paragraph paragraph = null;
             Word.Range range = null;
+            bool ownershipTransferred = false;
 
             try
             {
                 cellRange = cell.Range.Duplicate;
-
-                paragraph =
-                    cellRange.Paragraphs[paragraphIndex];
-
+                paragraph = cellRange.Paragraphs[paragraphIndex];
                 range = paragraph.Range.Duplicate;
 
                 // Bỏ paragraph mark.
                 if (range.End > range.Start)
-                {
                     range.End -= 1;
-                }
 
+                ownershipTransferred = true;
                 return range;
             }
             finally
             {
+                if (!ownershipTransferred && range != null)
+                    Marshal.ReleaseComObject(range);
                 if (paragraph != null)
-                {
                     Marshal.ReleaseComObject(paragraph);
-                }
-
                 if (cellRange != null)
-                {
                     Marshal.ReleaseComObject(cellRange);
-                }
             }
         }
 
@@ -623,32 +634,26 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             Word.Range cellRange = null;
             Word.Paragraph paragraph = null;
             Word.Range range = null;
+            bool ownershipTransferred = false;
 
             try
             {
                 cellRange = cell.Range.Duplicate;
-
-                paragraph =
-                    cellRange.Paragraphs[paragraphIndex];
-
+                paragraph = cellRange.Paragraphs[paragraphIndex];
                 range = paragraph.Range.Duplicate;
+                range.Collapse(Word.WdCollapseDirection.wdCollapseStart);
 
-                range.Collapse(
-                    Word.WdCollapseDirection.wdCollapseStart);
-
+                ownershipTransferred = true;
                 return range;
             }
             finally
             {
+                if (!ownershipTransferred && range != null)
+                    Marshal.ReleaseComObject(range);
                 if (paragraph != null)
-                {
                     Marshal.ReleaseComObject(paragraph);
-                }
-
                 if (cellRange != null)
-                {
                     Marshal.ReleaseComObject(cellRange);
-                }
             }
         }
 

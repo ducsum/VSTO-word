@@ -311,7 +311,7 @@ namespace WordFontConverterAddin
             var app = Globals.ThisAddIn.Application;
             var sel = app.Selection;
 
-            if (sel == null || sel.Range == null)
+            if (sel == null)
             {
                 MessageBox.Show("Không xác định được vùng văn bản.");
                 return;
@@ -322,6 +322,12 @@ namespace WordFontConverterAddin
             try
             {
                 range = sel.Range;
+                if (range == null)
+                {
+                    MessageBox.Show("Không xác định được vùng văn bản.");
+                    return;
+                }
+
                 paragraphFormat = range.ParagraphFormat;
 
                 // Rule giãn dòng

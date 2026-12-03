@@ -95,3 +95,11 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - Application, ActiveDocument and Selection are host-facing objects and are not explicitly released here.
 - Page sizes, orientations, margins, and the rule to apply the layout to every section touched by the current selection are unchanged.
 - Runtime validation required: test a selection contained in one section, a selection spanning multiple sections, and a document with only one section. Also confirm protected-document failures show a controlled message.
+
+
+### Ribbon selection-formatting callbacks — follow-up
+
+- The three selection-formatting actions (black/white, Times New Roman 14, Times New Roman 13) no longer silently swallow COM failures from the selected text Range. Their helpers now throw a contextual InvalidOperationException; each callback displays a controlled warning and restores ScreenUpdating and the previous cursor in finally.
+- Per-Shape COM exceptions remain best-effort because selected Shape/TextFrame collections can contain objects that do not expose editable text. These are optional secondary targets; failure on one Shape must not prevent formatting the main selected Range or other Shapes.
+- No debug logging or temporary diagnostic output was added. Ribbon designer/resource files were not touched.
+- Runtime validation required: test each formatting action on ordinary text, a selection containing editable text in a Shape, and a mixed selection containing a non-text Shape. Confirm the warning is readable and Word remains responsive after any failure.

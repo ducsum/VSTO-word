@@ -178,3 +178,5 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - `FigureCaptionHelper.InsertCaption` captures/releases the insertion Selection Range used to determine the preceding Heading 1 position. `HasPrecedingHeading1` now also captures/releases the document Styles collection.
 - `CaptionWorkflowHelper.ApplyCaptionListStyle` captures/releases the document Styles collection used to retrieve TOC 1 or Normal.
 - These changes remove additional untracked collection/range wrappers without changing caption placement, chapter numbering or list font-copy behavior.
+
+- Final title failure-path pass: the temporary Range used to select a partially-created title table is now released in its own `finally`, even if Word throws while selecting it. The original title-generation exception remains the primary diagnostic.

@@ -164,21 +164,28 @@ namespace WordFontConverterAddin.Features.Captions
                 for (int i = 1; i <= fields.Count; i++)
                 {
                     Word.Field candidate = null;
+                    Word.Range candidateCodeRange = null;
                     try
                     {
                         candidate = fields[i];
-                        if (candidate.Type == Word.WdFieldType.wdFieldSequence &&
-                            (candidate.Code.Text ?? string.Empty).IndexOf(
+                        if (candidate.Type == Word.WdFieldType.wdFieldSequence)
+                        {
+                            candidateCodeRange = candidate.Code;
+                            string fieldCode = candidateCodeRange.Text ?? string.Empty;
+                            if (fieldCode.IndexOf(
                                 labelName,
                                 StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            sequenceField = candidate;
-                            candidate = null;
-                            break;
+                            {
+                                sequenceField = candidate;
+                                candidate = null;
+                                break;
+                            }
                         }
                     }
                     finally
                     {
+                        if (candidateCodeRange != null)
+                            Marshal.ReleaseComObject(candidateCodeRange);
                         if (candidate != null)
                             Marshal.ReleaseComObject(candidate);
                     }

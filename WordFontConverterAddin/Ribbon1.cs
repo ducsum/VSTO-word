@@ -108,6 +108,14 @@ namespace WordFontConverterAddin
                 }
                 catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
             }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Word Font Converter",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
             finally
             {
                 app.ScreenUpdating = prevScreenUpdating;
@@ -132,9 +140,11 @@ namespace WordFontConverterAddin
                 range.Shading.BackgroundPatternColor = Word.WdColor.wdColorAutomatic;
                
             }
-            catch (COMException)
+            catch (COMException ex)
             {
-                // Word có thể từ chối định dạng một Range (ví dụ vùng field hoặc chỉ đọc).
+                throw new InvalidOperationException(
+                    "Không thể áp dụng "+(method==="ApplyBlackOnWhiteToRange"?"định dạng đen trắng":method==="ApplyTimes14"?"Times New Roman 14":"Times New Roman 13")+" cho vùng văn bản được chọn.",
+                    ex);
             }
         }
 
@@ -149,9 +159,11 @@ namespace WordFontConverterAddin
                 range.Font.Name = "Times New Roman";
                 range.Font.Size = 14;
             }
-            catch (COMException)
+            catch (COMException ex)
             {
-                // Word có thể từ chối định dạng một Range (ví dụ vùng field hoặc chỉ đọc).
+                throw new InvalidOperationException(
+                    "Không thể áp dụng "+(method==="ApplyBlackOnWhiteToRange"?"định dạng đen trắng":method==="ApplyTimes14"?"Times New Roman 14":"Times New Roman 13")+" cho vùng văn bản được chọn.",
+                    ex);
             }
         }
 
@@ -166,9 +178,11 @@ namespace WordFontConverterAddin
                 range.Font.Name = "Times New Roman";
                 range.Font.Size = 13;
             }
-            catch (COMException)
+            catch (COMException ex)
             {
-                // Word có thể từ chối định dạng một Range (ví dụ vùng field hoặc chỉ đọc).
+                throw new InvalidOperationException(
+                    "Không thể áp dụng "+(method==="ApplyBlackOnWhiteToRange"?"định dạng đen trắng":method==="ApplyTimes14"?"Times New Roman 14":"Times New Roman 13")+" cho vùng văn bản được chọn.",
+                    ex);
             }
         }
 
@@ -215,6 +229,14 @@ namespace WordFontConverterAddin
                     }
                 }
                 catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Word Font Converter",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
             }
             finally
             {
@@ -266,6 +288,14 @@ namespace WordFontConverterAddin
                     }
                 }
                 catch (COMException) { /* Selection hiện tại không cung cấp ShapeRange hợp lệ. */ }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Word Font Converter",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
             }
             finally
             {

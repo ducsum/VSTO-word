@@ -196,6 +196,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     "• Heading_font và Heading 1–6\n" +
                     "• Table_heading và table_normal\n" +
                     "• Firgure_table và Firgure_image\n" +
+                    "• image_normal (tự động áp cho đoạn chứa hình ảnh)\n" +
+                    "• Tự động áp table_normal cho nội dung các bảng\n" +
                     "• Normal\n" +
                     "• list a, list -, list +\n\n" +
                     "Lưu ý: hãy kiểm tra định dạng và đánh số trên bản sao tài liệu trước khi áp dụng cho tài liệu chính.",

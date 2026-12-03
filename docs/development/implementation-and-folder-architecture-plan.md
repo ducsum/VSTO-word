@@ -116,7 +116,14 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Test available Microsoft 365 Word versions, Office 32/64-bit where applicable, DPI scaling, protected/read-only docs, and install/update.
 - Signing/PFX handling remains deferred to owner. Ignore rules do not untrack the currently committed PFX.
 
-## 4. Work already applied on the branch\n\n- Signature insertion now writes once and formats title and name through separate ranges; defaults are title 13 pt and name 14 pt. The five blank paragraphs are preserved.\n- One Row Sign removes redundant per-border and repeated font-formatting COM calls while retaining the same table dimensions, appearance, and cursor destination.\n- TieuDeHelper now reports the operation stage when an exception escapes and no longer silently suppresses COM failures while creating the two anchored underline Shapes. The Shape technique and its positioning logic are intentionally retained.\n- These changes are static-source changes only; they still require Debug/Release build and Word Desktop tests.\n\n## 5. Cross-cutting acceptance criteria
+## 4. Work already applied on the branch
+
+- Signature insertion now writes once and formats title and name through separate ranges; defaults are title 13 pt and name 14 pt. The five blank paragraphs are preserved.
+- One Row Sign removes redundant per-border and repeated font-formatting COM calls while retaining the same table dimensions, appearance, and cursor destination.
+- TieuDeHelper now reports the operation stage when an exception escapes and no longer silently suppresses COM failures while creating the two anchored underline Shapes. The Shape technique and its positioning logic are intentionally retained.
+- These changes are static-source changes only; they still require Debug/Release build and Word Desktop tests.
+
+## 5. Cross-cutting acceptance criteria
 - No deletion/replacement of user content unless explicitly required by feature behavior.
 - No regression to Vietnamese text, official-document formatting, signature names, page layout, or field numbering.
 - Repeated button execution must be predictable.

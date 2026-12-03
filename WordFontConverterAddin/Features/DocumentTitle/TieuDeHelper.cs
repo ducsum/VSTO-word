@@ -171,9 +171,11 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         tableParagraphFormat.SpaceBeforeAuto = 0;
                         tableParagraphFormat.SpaceAfterAuto = 0;
                     }
-                    catch
+                    catch (COMException ex)
                     {
-                        // Preserve the existing best-effort formatting behavior.
+                        // This layout refinement is optional; keep title creation working,
+                        // but retain the COM failure for troubleshooting.
+                        DiagnosticLogger.LogException("Định dạng paragraph bảng tiêu đề (tùy chọn)", ex);
                     }
                     finally
                     {
@@ -532,9 +534,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         partialTitleRange = table.Range;
                         partialTitleRange.Select();
                     }
-                    catch
+                    catch (COMException selectionException)
                     {
-                        // Preserve the original failure as the primary diagnostic.
+                        // Preserve the original title-creation failure as primary.
+                        DiagnosticLogger.LogException("Chọn vùng tiêu đề đã tạo dở để sửa thủ công", selectionException);
                     }
                     finally
                     {

@@ -96,6 +96,12 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 8. **Performance and compatibility:** measure before optimizing; test supported Microsoft 365 Word builds and DPI/layout-sensitive title behavior.
 9. **Release/signing readiness:** only after owner resolves the certificate; verify clean install/update and signing configuration.
 
+### Parallel workstreams added by the Project Owner
+
+- **Folder architecture:** proceed alongside feature fixes, not as a final cleanup phase. Move one cohesive helper at a time into `Features/<FeatureName>/`, updating namespace, call sites, explicit `.csproj` Compile entries and documentation together. Keep VSTO-generated Ribbon/ThisAddIn files and resource pairs in their current locations until a dedicated Visual Studio validation step.
+- **Ribbon icon system:** inventory all 28 controls and current resource keys; export and preserve the owner's existing custom icons; define one consistent visual language; render missing 16x16/32x32 transparent assets in small approved batches; import via `Ribbon1.resx`; validate actual Word Ribbon display at common scaling factors. Detailed acceptance criteria are in `docs/development/ribbon-icon-design-plan.md`.
+- **Future product development:** official-document `.dotx` profiles, Heading/TOC manager, Figure/Table list and cross-reference manager, document preflight inspector, diagnostics export, NUnit pure-logic tests, Word integration regression suite, compatibility matrix and release packaging remain tracked future work rather than being mixed into the current stabilization scope.
+
 ### Additional source-review findings to carry into the plan
 
 - `TieuDeHelper.CreateTieuDe` builds a 2x2 table and many local ranges/cells; several objects are released manually, but some early COM operations and chained properties need a consistent `try/finally` ownership review. `AddUnderlineShape` silently suppresses `COMException`; its `GetPoint`/DPI-derived line width is display- and zoom-sensitive and needs Word tests at common DPI/scaling settings.

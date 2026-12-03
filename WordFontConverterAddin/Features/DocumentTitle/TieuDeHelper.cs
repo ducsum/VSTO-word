@@ -1095,7 +1095,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Do not silently report success when an approved underline
                 // could not be created. Remove a partially-created Shape, then
                 // propagate the original failure so CreateTieuDe can report the
-                // exact operation stage and roll back the incomplete title table.
+                // exact operation stage and select the partial title for manual repair.
                 if (line != null)
                 {
                     try { line.Delete(); }

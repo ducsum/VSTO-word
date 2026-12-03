@@ -7,22 +7,18 @@ namespace WordFontConverterAddin.Helper
 
     public static class UnitHelper
     {
-        public const float MM_TO_POINT = 2.83465f;
-        public const float CM_TO_POINT = 28.3465f;
+        public const float MM_TO_POINT = MeasurementConverter.MM_TO_POINT;
+        public const float CM_TO_POINT = MeasurementConverter.CM_TO_POINT;
 
         public static float MmToPoint(float mm)
         {
-            return mm * MM_TO_POINT;
+            return MeasurementConverter.MmToPoint(mm);
         }
-
-
 
         public static float CmToPoint(float cm)
         {
-            return cm * CM_TO_POINT;
+            return MeasurementConverter.CmToPoint(cm);
         }
-
-
     }
 
     public static class IndentHelper

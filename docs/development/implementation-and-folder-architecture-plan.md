@@ -102,7 +102,7 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Define caption placement defaults and button flow; preserve Vietnamese labels.
 - Test insert, delete, reorder, move across chapters, update fields/lists, save/reopen, and cross-reference navigation.
 
-Implementation update (2026-12-03): the Ribbon caption command provides native caption insertion, List of Figures, List of Tables, and caption cross-references. Caption paragraph styles are shared with Style BCTK. List actions use Word's native TablesOfFigures collection; invoking a list command again updates matching existing lists instead of adding duplicates. Generated list paragraphs now use TOC 1 when the document contains a table of contents, otherwise Normal. Cross-references use Word's native InsertCrossReference API, hyperlink mode, and support label+number or entire-caption display; the selected item maps to Word's 1-based ordinal ReferenceItem. A period is appended after the inserted reference unless the following character is already a period. Word Desktop validation for DOC-15–DOC-18 remains pending; do not mark Phase 5 complete until those cases pass.
+Implementation update (2026-12-03): the Ribbon caption command provides native caption insertion, List of Figures, List of Tables, and caption cross-references. Caption paragraph styles are shared with Style BCTK. List actions use Word's native TablesOfFigures collection; invoking a list command again updates matching existing lists instead of adding duplicates. Generated list paragraphs now use TOC 1 when the document contains a table of contents, otherwise Normal. Cross-references use Word's native InsertCrossReference API, hyperlink mode, and support label+number or entire-caption display; the selected item maps to Word's 1-based ordinal ReferenceItem. Caption insertion appends a terminal period to the caption text (without duplicating an existing period); cross-reference insertion deliberately adds no punctuation. Word Desktop validation for DOC-13–DOC-18 remains pending; do not mark Phase 5 complete until those cases pass.
 
 ### Phase 6 – Ribbon and diagnostics
 - Make Ribbon callbacks orchestration-only.
@@ -116,6 +116,7 @@ Implementation update (2026-12-03): the Ribbon caption command provides native c
 - Never blanket-release shared Application, Selection, Document, or objects that may be reused by VSTO.
 - Measure representative 1/10/50-page documents before optimizing.
 - Word Interop calls remain on Word's main STA thread; no background/parallel COM calls.
+- Release only short-lived RCWs created and owned by the current method (for example, a Range or ParagraphFormat wrapper). Do not explicitly release the shared VSTO Application, ActiveDocument, or Selection wrappers.
 
 ### Phase 8 – Compatibility and release readiness
 - Test available Microsoft 365 Word versions, Office 32/64-bit where applicable, DPI scaling, protected/read-only docs, and install/update.
@@ -129,6 +130,7 @@ Implementation update (2026-12-03): the Ribbon caption command provides native c
 - TieuDeHelper now reports the operation stage when an exception escapes, no longer silently suppresses COM failures while creating the two anchored underline Shapes, and attempts to delete the newly created table if a later operation fails so the document is not left with a partial title block. The Shape technique and its positioning logic are intentionally retained.
 - Style BCTK now reuses existing linked ListTemplates for Heading 1–6 and independent list styles, and releases each locally acquired ListLevel wrapper after configuration. This reduces template accumulation on repeated clicks; Word runtime behavior remains to be verified.
 - Caption label and paragraph-style lookup now enumerate existing collection members instead of using catch-all exception handling; unexpected COM errors propagate. Word runtime behavior remains to be verified.
+- Caption and cross-reference workflows no longer explicitly release shared Application/ActiveDocument/Selection wrappers. Ribbon paragraph-spacing formatting releases its locally acquired Range and ParagraphFormat wrappers. Ribbon debug output was removed and best-effort formatting catches were narrowed to COMException.
 - These changes are static-source changes only; they still require Debug/Release build and Word Desktop tests.
 
 ## 5. Cross-cutting acceptance criteria

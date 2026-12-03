@@ -19,6 +19,8 @@ This inventory reflects controls and call paths visible in the committed Ribbon 
 | Ngày tháng năm | Inserts italic date text | `Ribbon1.cs`, `Helper.cs` |
 | DD/MM/YYYY | Inserts numeric date text | `Ribbon1.cs`, `Helper.cs` |
 | Seven signature buttons | Inserts configured title/name strings using `InsertTwoLineSignature` | `Ribbon1.cs`, `Helper.cs` |
+| TT Đức / `btnThoDuc_Click` | Inserts configured signature text for TT Đức | `Ribbon1.cs`, `Helper.cs` |
+| TT K. Dũng / `btnKhuatDung_Click` | Inserts configured signature text for TT K. Dũng | `Ribbon1.cs`, `Helper.cs` |
 | A4 đứng | Applies A4 portrait and margins to sections covered by selection | `Ribbon1.cs`, `Helper.cs` |
 | Số trang | Inserts PAGE field in primary header; restarts numbering by section and enables Different First Page | `Ribbon1.cs`, `Helper.cs` |
 | A4 ngang | Applies A4 landscape to selected sections | `Ribbon1.cs`, `Helper.cs` |
@@ -29,7 +31,7 @@ This inventory reflects controls and call paths visible in the committed Ribbon 
 | StyleBCTK | Configures Heading 1–6, report/table/caption styles, list styles and continuous page numbering | `Ribbon1.cs`, `StyleBCTKHelper.cs` |
 | Cài firgure | Inserts figure or table caption using native Word caption fields | `Ribbon1.cs`, `FigureCaptionHelper.cs` |
 
-**Inventory caveat:** the designer has 23 button controls, including 7 signature controls. Callback mapping should be rechecked in the generated designer and Ribbon event code before changing labels or grouping. The visible controls are not proof that every handler is used in production.
+**Inventory caveat:** the designer has 28 button controls, including 7 signature controls. Callback mapping should be rechecked in the generated designer and Ribbon event code before changing labels or grouping. The visible controls are not proof that every handler is used in production.
 
 ## 2. High-risk regression areas
 

@@ -187,9 +187,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                             cellRange = cell.Range.Duplicate;
 
-                            cellRange.ParagraphFormat.Alignment =
-                                Word.WdParagraphAlignment
-                                    .wdAlignParagraphCenter;
+                            SetParagraphAlignment(cellRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
                         }
                         finally
                         {
@@ -242,8 +240,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 90,
                     spacing: -1);
 
-                title11Line1.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                SetParagraphAlignment(title11Line1, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(title11Line1);
 
@@ -260,8 +257,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 100,
                     spacing: 0);
 
-                title11Line2.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                SetParagraphAlignment(title11Line2, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(title11Line2);
 
@@ -299,8 +295,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 90,
                     spacing: -1);
 
-                title12Line1.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                SetParagraphAlignment(title12Line1, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(title12Line1);
 
@@ -317,8 +312,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 100,
                     spacing: 0);
 
-                title12Line2.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                SetParagraphAlignment(title12Line2, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(title12Line2);
 
@@ -346,14 +340,13 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 Word.Range full21 =
                     GetCellContentRange(cell21);
 
-                full21.Font.Name = FONT_NAME;
-                full21.Font.Bold = 0;
-                full21.Font.Italic = 0;
-                full21.Font.Underline =
-                    Word.WdUnderline.wdUnderlineNone;
+                SetBasicFont(
+                    full21,
+                    bold: false,
+                    italic: false,
+                    underline: Word.WdUnderline.wdUnderlineNone);
 
-                full21.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                SetParagraphAlignment(full21, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(full21);
 
@@ -373,8 +366,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 100,
                     spacing: 0);
 
-                soRange.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                SetParagraphAlignment(soRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(soRange);
 
@@ -394,8 +386,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     scaling: 100,
                     spacing: 0);
 
-                vvRange.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                SetParagraphAlignment(vvRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
 
                 Marshal.ReleaseComObject(vvRange);
                 Marshal.ReleaseComObject(cell21);
@@ -550,6 +541,45 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 font.Scaling = scaling;
                 font.Spacing = spacing;
                 font.Position = 0;
+            }
+            finally
+            {
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
+            }
+        }
+
+        private static void SetParagraphAlignment(
+            Word.Range range,
+            Word.WdParagraphAlignment alignment)
+        {
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                paragraphFormat = range.ParagraphFormat;
+                paragraphFormat.Alignment = alignment;
+            }
+            finally
+            {
+                if (paragraphFormat != null)
+                    Marshal.ReleaseComObject(paragraphFormat);
+            }
+        }
+
+        private static void SetBasicFont(
+            Word.Range range,
+            bool bold,
+            bool italic,
+            Word.WdUnderline underline)
+        {
+            Word.Font font = null;
+            try
+            {
+                font = range.Font;
+                font.Name = FONT_NAME;
+                font.Bold = bold ? -1 : 0;
+                font.Italic = italic ? -1 : 0;
+                font.Underline = underline;
             }
             finally
             {

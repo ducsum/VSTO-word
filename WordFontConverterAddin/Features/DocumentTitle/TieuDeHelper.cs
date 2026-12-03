@@ -959,6 +959,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             Word.Window window = null;
             Word.WrapFormat wrapFormat = null;
             Word.LineFormat lineFormat = null;
+            Word.ColorFormat lineColor = null;
 
             try
             {
@@ -1130,8 +1131,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =========================================================
                 lineFormat = line.Line;
                 lineFormat.Weight = LINE_WEIGHT;
-                lineFormat.ForeColor.RGB =
-                    System.Drawing.Color.Black.ToArgb();
+                lineColor = lineFormat.ForeColor;
+                lineColor.RGB = System.Drawing.Color.Black.ToArgb();
                 lineFormat.Transparency = 0f;
 
                 line.Rotation = 0f;
@@ -1152,6 +1153,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             }
             finally
             {
+                if (lineColor != null)
+                {
+                    Marshal.ReleaseComObject(lineColor);
+                    lineColor = null;
+                }
+
                 if (lineFormat != null)
                 {
                     Marshal.ReleaseComObject(lineFormat);

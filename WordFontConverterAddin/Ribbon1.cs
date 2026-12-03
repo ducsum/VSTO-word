@@ -143,7 +143,7 @@ namespace WordFontConverterAddin
             catch (COMException ex)
             {
                 throw new InvalidOperationException(
-                    "Không thể áp dụng "+(method==="ApplyBlackOnWhiteToRange"?"định dạng đen trắng":method==="ApplyTimes14"?"Times New Roman 14":"Times New Roman 13")+" cho vùng văn bản được chọn.",
+                    "Không thể áp dụng định dạng đen trắng cho vùng văn bản được chọn.",
                     ex);
             }
         }
@@ -162,7 +162,7 @@ namespace WordFontConverterAddin
             catch (COMException ex)
             {
                 throw new InvalidOperationException(
-                    "Không thể áp dụng "+(method==="ApplyBlackOnWhiteToRange"?"định dạng đen trắng":method==="ApplyTimes14"?"Times New Roman 14":"Times New Roman 13")+" cho vùng văn bản được chọn.",
+                    "Không thể áp dụng Times New Roman 14 cho vùng văn bản được chọn.",
                     ex);
             }
         }
@@ -181,7 +181,7 @@ namespace WordFontConverterAddin
             catch (COMException ex)
             {
                 throw new InvalidOperationException(
-                    "Không thể áp dụng "+(method==="ApplyBlackOnWhiteToRange"?"định dạng đen trắng":method==="ApplyTimes14"?"Times New Roman 14":"Times New Roman 13")+" cho vùng văn bản được chọn.",
+                    "Không thể áp dụng Times New Roman 13 cho vùng văn bản được chọn.",
                     ex);
             }
         }
@@ -410,112 +410,92 @@ namespace WordFontConverterAddin
             IndentHelper.SetIndent(0f, 0f, 12.7f);
         }
 
+        private void WithSelectedRange(Action<Word.Range> action)
+        {
+            if (action == null)
+                throw new ArgumentNullException(nameof(action));
+
+            Word.Range range = null;
+            try
+            {
+                range = Globals.ThisAddIn.Application.Selection.Range;
+                action(range);
+            }
+            finally
+            {
+                if (range != null && Marshal.IsComObject(range))
+                    Marshal.ReleaseComObject(range);
+            }
+        }
+
         private void btnHN_DMY_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Application app = Globals.ThisAddIn.Application;
-            Word.Range rng = app.Selection.Range;
-
-            // Gọi hàm helper để chèn ngày tháng
-            IndentHelper.InsertDateVN(
+            WithSelectedRange(rng => IndentHelper.InsertDateVN(
                 rng,
                 format: "Hà Nội, ngày {0} tháng {1} năm {2}",
                 fontName: "Times New Roman",
                 fontSize: 13,
                 bold: false,
                 italic: true,
-                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter
-            );
+                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter));
         }
-
         private void btnDMY_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Application app = Globals.ThisAddIn.Application;
-            Word.Range rng = app.Selection.Range;
-
-            // Gọi hàm helper để chèn ngày tháng
-            IndentHelper.InsertDateVN(
+            WithSelectedRange(rng => IndentHelper.InsertDateVN(
                 rng,
                 format: "Ngày {0} tháng {1} năm {2}",
                 fontName: "Times New Roman",
                 fontSize: 13,
                 bold: false,
                 italic: true,
-                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter
-            );
+                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter));
         }
-
         private void btnshort_DMY_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Application app = Globals.ThisAddIn.Application;
-            Word.Range rng = app.Selection.Range;
-
-            // Gọi hàm helper để chèn ngày tháng
-            IndentHelper.InsertDateVN(
+            WithSelectedRange(rng => IndentHelper.InsertDateVN(
                 rng,
                 format: "{0}/{1}/{2}",
                 fontName: "Times New Roman",
                 fontSize: 13,
                 bold: false,
                 italic: true,
-                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter
-            );
+                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter));
         }
-
         private void btnTP_B8_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "TRƯỞNG PHÒNG",
-                name: "Thượng tá Đặng Văn Tăng"
-            );
+                name: "Thượng tá Đặng Văn Tăng"));
         }
-
         private void btnPP_B8_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "PHÓ TRƯỞNG PHÒNG",
-                name: "Trung tá Nguyễn Văn Hào"
-            );
+                name: "Trung tá Nguyễn Văn Hào"));
         }
-
         private void btnKTCN_Tang_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "PHÒNG KTCN",
-                name: "Đặng Văn Tăng"
-            );
+                name: "Đặng Văn Tăng"));
         }
-
         private void btnKTCN_Hao_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "PHÒNG KTCN",
-                name: "Nguyễn Văn Hào"
-            );
+                name: "Nguyễn Văn Hào"));
         }
-
         private void btnGiamdoc_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "GIÁM ĐỐC",
-                name: "Đại tá Nguyễn Đức Dũng"
-            );
+                name: "Đại tá Nguyễn Đức Dũng"));
         }
-
         private void btnLayout_Click(object sender, RibbonControlEventArgs e)
         {
             ApplyPageLayoutToSelection(
@@ -629,26 +609,18 @@ namespace WordFontConverterAddin
 
         private void btnThoDuc_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
-                rng,
-                title: "KT. GIÁM ĐỐC" + "\r\n"+ "PHÓ GIÁM ĐỐC",
-                name: "Đại tá Nguyễn Thọ Đức"
-            );
-        }
-
-        private void btnKhuatDung_Click(object sender, RibbonControlEventArgs e)
-        {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "KT. GIÁM ĐỐC" + "\r\n" + "PHÓ GIÁM ĐỐC",
-                name: "Đại tá Khuất Văn Dũng"
-            );
+                name: "Đại tá Nguyễn Thọ Đức"));
         }
-
+        private void btnKhuatDung_Click(object sender, RibbonControlEventArgs e)
+        {
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
+                rng,
+                title: "KT. GIÁM ĐỐC" + "\r\n" + "PHÓ GIÁM ĐỐC",
+                name: "Đại tá Khuất Văn Dũng"));
+        }
         private void btnOneRowSign_Click(object sender, RibbonControlEventArgs e)
         {
             OneRowSignHelper.CreateOneRowSign();

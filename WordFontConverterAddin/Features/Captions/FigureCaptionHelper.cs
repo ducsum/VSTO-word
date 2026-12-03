@@ -107,11 +107,10 @@ namespace WordFontConverterAddin.Features.Captions
                 captionFields = captionRange.Fields;
                 captionFields.Update();
 
-                // Add punctuation immediately after the SEQ number, before
-                // the caption description: "Hình 1.1. Nội dung chú thích".
-                // Do not append punctuation to the end of the whole paragraph,
-                // and do not modify cross-reference insertion.
-                AddPeriodAfterSequenceNumber(captionFields, labelName, captionRange);
+                // Add a period AND one following space after the SEQ number:
+                // "Hình 1.1. Nội dung chú thích".
+                // Keep this punctuation in the caption-insertion workflow only.
+                AddCaptionNumberSeparator(captionFields, labelName, captionRange);
 
                 // Put the insertion point at the end of the caption paragraph.
                 captionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
@@ -152,7 +151,7 @@ namespace WordFontConverterAddin.Features.Captions
         }
 
 
-        private static void AddPeriodAfterSequenceNumber(
+        private static void AddCaptionNumberSeparator(
             Word.Fields fields,
             string labelName,
             Word.Range captionRange)

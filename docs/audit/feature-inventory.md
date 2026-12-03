@@ -30,6 +30,7 @@ This inventory reflects controls and call paths visible in the committed Ribbon 
 | Tiêu đề | Creates formatted administrative heading table and underline shapes | `Ribbon1.cs`, `TieuDeHelper.cs` |
 | StyleBCTK | Configures Heading 1–6, report/table/caption styles, list styles and continuous page numbering | `Ribbon1.cs`, `StyleBCTKHelper.cs` |
 | Cài firgure | Inserts figure or table caption using native Word caption fields | `Ribbon1.cs`, `FigureCaptionHelper.cs` |
+| Caption workflow menu | Opens native caption insertion, List of Figures, List of Tables, and hyperlink cross-reference actions (label+number or entire caption) | `Ribbon1.cs`, `CaptionWorkflowHelper.cs`, `FigureCaptionHelper.cs` |
 
 **Inventory caveat:** the designer has 28 button controls, including 7 signature controls. Callback mapping should be rechecked in the generated designer and Ribbon event code before changing labels or grouping. The visible controls are not proof that every handler is used in production.
 

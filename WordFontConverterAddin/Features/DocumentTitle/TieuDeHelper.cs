@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Runtime.InteropServices;
+using WordFontConverterAddin.Diagnostics;
 using WordFontConverterAddin.Helper;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -520,6 +521,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             }
             catch (Exception ex)
             {
+                string diagnosticId = DiagnosticLogger.LogException("Tạo tiêu đề văn bản - " + currentStep, ex);
                 // Do not delete a partially-created title. The user may want to
                 // adjust the table manually after a layout/Shape operation fails.
                 if (table != null)
@@ -544,7 +546,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 System.Windows.Forms.MessageBox.Show(
                     "Không thể hoàn tất Tiêu đề. Phần đã tạo được giữ nguyên để bạn chỉnh sửa thủ công nếu cần.\n\n" +
                     "Công đoạn: " + currentStep + "\n" +
-                    "Chi tiết: " + ex.Message,
+                    "Chi tiết: " + ex.Message + "\nMã chẩn đoán: " + diagnosticId,
                     "Word Font Converter",
                     System.Windows.Forms.MessageBoxButtons.OK,
                     System.Windows.Forms.MessageBoxIcon.Error);

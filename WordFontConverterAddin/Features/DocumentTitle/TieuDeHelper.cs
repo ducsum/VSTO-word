@@ -572,11 +572,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     table = null;
                 }
 
-                if (document != null)
-                {
-                    Marshal.ReleaseComObject(document);
-                    document = null;
-                }
+                // ActiveDocument is owned by the Word host. Keep its RCW
+                // alive for VSTO and other callbacks that may share it.
             }
         }
 

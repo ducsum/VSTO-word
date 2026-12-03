@@ -524,15 +524,20 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // adjust the table manually after a layout/Shape operation fails.
                 if (table != null)
                 {
+                    Word.Range partialTitleRange = null;
                     try
                     {
-                        Word.Range partialTitleRange = table.Range;
+                        partialTitleRange = table.Range;
                         partialTitleRange.Select();
-                        Marshal.ReleaseComObject(partialTitleRange);
                     }
                     catch
                     {
                         // Preserve the original failure as the primary diagnostic.
+                    }
+                    finally
+                    {
+                        if (partialTitleRange != null)
+                            Marshal.ReleaseComObject(partialTitleRange);
                     }
                 }
 

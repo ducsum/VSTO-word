@@ -488,7 +488,17 @@ namespace WordFontConverterAddin.Features.ReportStyles
             Word.Document document,
             Word.WdBuiltinStyle builtinStyle)
         {
-            return document.Styles[builtinStyle];
+            Word.Styles styles = null;
+            try
+            {
+                styles = document.Styles;
+                return styles[builtinStyle];
+            }
+            finally
+            {
+                if (styles != null)
+                    Marshal.ReleaseComObject(styles);
+            }
         }
 
         private static void ConfigureStyle(
@@ -650,6 +660,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
         {
             Word.ListTemplate template = null;
             Word.ListLevel level = null;
+            Word.Font levelFont = null;
 
             try
             {
@@ -667,7 +678,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 level.NumberPosition = 0;
                 level.TextPosition = INDENT_MM * MM_TO_POINT;
                 level.TabPosition = INDENT_MM * MM_TO_POINT;
-                level.Font.Name = FONT_NAME;
+                levelFont = level.Font;
+                levelFont.Name = FONT_NAME;
 
                 object levelNumber = 1;
                 style.LinkToListTemplate(template, ref levelNumber);
@@ -680,6 +692,9 @@ namespace WordFontConverterAddin.Features.ReportStyles
             }
             finally
             {
+                if (levelFont != null)
+                    Marshal.ReleaseComObject(levelFont);
+
                 if (level != null)
                 {
                     Marshal.ReleaseComObject(level);

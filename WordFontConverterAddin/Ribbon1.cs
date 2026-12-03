@@ -488,58 +488,99 @@ namespace WordFontConverterAddin
 
         private void btnLayout_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            var doc = app.ActiveDocument;
-            if (doc == null) return;
-
-            var sel = app.Selection;
-            if (sel != null && sel.Range != null)
-            {
-                // If selection spans across multiple sections, apply to each involved section
-                Word.Range r = sel.Range;
-                int startSecIndex = r.Sections[1].Index;
-                int endSecIndex = r.Sections[r.Sections.Count].Index;
-
-                for (int i = startSecIndex; i <= endSecIndex; i++)
-                {
-                    var sec = doc.Sections[i];
-                    PageSetupHelper.SetPageForSection(
-                        sec,
-                        Word.WdPaperSize.wdPaperA4,
-                        Word.WdOrientation.wdOrientPortrait,
-                        35, 15, 25, 20
-                    );
-                }
-            }
+            ApplyPageLayoutToSelection(
+                Word.WdPaperSize.wdPaperA4,
+                Word.WdOrientation.wdOrientPortrait,
+                35f, 15f, 25f, 20f);
         }
 
         private void btnA4ngang_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            var doc = app?.ActiveDocument;
-            if (doc == null)
-            {
-                System.Windows.Forms.MessageBox.Show("Không có tài liệu Word đang mở.");
-                return;
-            }
+            ApplyPageLayoutToSelection(
+                Word.WdPaperSize.wdPaperA4,
+                Word.WdOrientation.wdOrientLandscape,
+                10f, 10f, 20f, 15f);
+        }
 
-            var sel = app.Selection;
-            if (sel != null && sel.Range != null)
-            {
-                Word.Range r = sel.Range;
-                int startSecIndex = r.Sections[1].Index;
-                int endSecIndex = r.Sections[r.Sections.Count].Index;
+        // Selection and Application belong to the live VSTO host. The Range,
+        // Sections collections and Section wrappers acquired here are local
+        // COM objects and are released deterministically.
+        private static void ApplyPageLayoutToSelection(
+            Word.WdPaperSize paperSize,
+            Word.WdOrientation orientation,
+            float topMm,
+            float bottomMm,
+            float leftMm,
+            float rightMm)
+        {
+            Word.Application app = Globals.ThisAddIn.Application;
+            Word.Document document = app.ActiveDocument;
+            Word.Selection selection = app.Selection;
+            Word.Range selectionRange = null;
+            Word.Sections selectedSections = null;
+            Word.Section firstSelectedSection = null;
+            Word.Section lastSelectedSection = null;
+            Word.Sections documentSections = null;
 
-                for (int i = startSecIndex; i <= endSecIndex; i++)
+            try
+            {
+                if (document == null)
                 {
-                    var sec = doc.Sections[i];
-                    PageSetupHelper.SetPageForSection(
-                        sec,
-                        Word.WdPaperSize.wdPaperA4,
-                        Word.WdOrientation.wdOrientLandscape,
-                        10f, 10f, 20f, 15f
-                    );
+                    MessageBox.Show("Không có tài liệu Word đang mở.");
+                    return;
                 }
+
+                if (selection == null)
+                    return;
+
+                selectionRange = selection.Range;
+                selectedSections = selectionRange.Sections;
+                if (selectedSections == null || selectedSections.Count == 0)
+                    return;
+
+                firstSelectedSection = selectedSections[1];
+                lastSelectedSection = selectedSections[selectedSections.Count];
+                int startSectionIndex = firstSelectedSection.Index;
+                int endSectionIndex = lastSelectedSection.Index;
+
+                documentSections = document.Sections;
+                for (int i = startSectionIndex; i <= endSectionIndex; i++)
+                {
+                    Word.Section section = null;
+                    try
+                    {
+                        section = documentSections[i];
+                        PageSetupHelper.SetPageForSection(
+                            section,
+                            paperSize,
+                            orientation,
+                            topMm,
+                            bottomMm,
+                            leftMm,
+                            rightMm);
+                    }
+                    finally
+                    {
+                        if (section != null)
+                            Marshal.ReleaseComObject(section);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Không thể thiết lập khổ giấy cho vùng đã chọn.\n\n" + ex.Message,
+                    "Word Font Converter",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (documentSections != null) Marshal.ReleaseComObject(documentSections);
+                if (lastSelectedSection != null) Marshal.ReleaseComObject(lastSelectedSection);
+                if (firstSelectedSection != null) Marshal.ReleaseComObject(firstSelectedSection);
+                if (selectedSections != null) Marshal.ReleaseComObject(selectedSections);
+                if (selectionRange != null) Marshal.ReleaseComObject(selectionRange);
             }
         }
 

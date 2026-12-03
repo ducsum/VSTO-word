@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\WordFontConverterAddin\Features\TextConversion\Tcvn3Converter.cs" Link="Production\Tcvn3Converter.cs" />
+    <Compile Include="..\WordFontConverterAddin\Features\TextConversion\MeasurementConverter.cs" Link="Production\MeasurementConverter.cs" />
   </ItemGroup>
 </Project>

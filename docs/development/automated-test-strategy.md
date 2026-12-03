@@ -1,0 +1,61 @@
+# Automated and Word Desktop Test Strategy
+
+## Two-stage validation model
+
+This project uses two distinct test stages. They complement each other; neither replaces the other.
+
+### Stage 1 — automated scripts / NUnit (repeatable, fast)
+
+Run from the repository root on Windows:
+
+```powershell
+.\scripts\test-word-addin.ps1
+```
+
+This runs the fast NUnit suite and writes a TRX report under `TestResults\`.
+
+Include the performance measurement category when requested:
+
+```powershell
+.\scripts\test-word-addin.ps1 -IncludePerformance
+```
+
+Or run the project directly:
+
+```powershell
+dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj -c Release
+dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj -c Release --filter "Category=Performance"
+```
+
+The NUnit project targets .NET Framework 4.8 and links only pure production code that has no Word COM dependency. This deliberately avoids launching Word or automating Office from generic CI.
+
+Current automated coverage:
+- TCVN3-to-Unicode mapping: every mapping pair, mixed text, passthrough Unicode/ASCII, empty input and null input.
+- A performance smoke measurement over 100,000 characters. It asserts output correctness and reports throughput; it is informational, not a flaky machine-dependent pass/fail time threshold.
+
+As pure logic is extracted from UI/Interop helpers, add tests for boundary conditions, malformed inputs, deterministic formatting calculations and regression cases. Keep tests independent from Word COM.
+
+### Stage 2 — actual product in Microsoft Word Desktop
+
+Required after building/installing the add-in in the target Windows + Word environment:
+- Build the VSTO solution in Visual Studio (Debug and Release).
+- Load the add-in in Word and exercise the approved regression matrix in `regression-test-matrix.md`.
+- Use disposable copies of DOCX files; verify content, styles, numbering, fields, tables, shapes and layout.
+- Test repeated invocations and long documents; capture screenshots and before/after DOCX files for layout-sensitive features.
+- Record Word version/build, Office bitness, Windows version/display scaling, test document characteristics, button sequence, outcome and any error details.
+
+NUnit success does not prove Word Interop correctness, Ribbon loading, COM lifetime correctness, visual layout or Office compatibility.
+
+## Performance test policy
+
+- Automated pure-code tests report elapsed time and throughput for repeatable inputs.
+- Do not use a universal millisecond threshold across different PCs/CI agents.
+- For Word/COM performance, compare baseline and candidate on the same machine, same Word build, same document copy and same operation sequence. Record document size/page count and repeat at least five runs; compare median time.
+- Confirm output equivalence before accepting a speed improvement.
+- Never run Word COM calls in parallel/background threads as a performance shortcut.
+
+## Current limitations
+
+- This first NUnit slice intentionally tests only the extracted pure TCVN3 converter.
+- Word-dependent features (Style BCTK, captions, title Shapes, signatures and page numbering) remain Stage 2 integration/manual tests until a safe Word-hosted integration harness is designed.
+- The VSTO solution build still requires Visual Studio with Office/VSTO tooling and a local signing certificate configuration. CI currently validates the NUnit test project only; it does not claim to build or run the VSTO add-in.

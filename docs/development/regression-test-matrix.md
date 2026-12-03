@@ -14,6 +14,8 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 | DOC-08 | Repeated Style BCTK invocation (1, 2, 5 times) | Style BCTK | No duplicate numbering templates or formatting drift |
 | DOC-09 | Figures/tables across multiple chapters | Captions, lists, cross-references | Chapter-based numbering, lists and links update correctly |
 | DOC-10 | Insert/delete/move figure or table | Captions, cross-references | SEQ/cross-reference fields update without stale hard-coded numbers |
+| DOC-14 | Insert caption in a document without Firgure_image/Firgure_table custom styles | Captions | Helper creates the missing paragraph style and insertion succeeds without changing unrelated styles |
+| DOC-14A | Insert caption where no Heading 1 precedes the insertion point | Captions | Caption uses simple Arabic sequence without chapter prefix; no STYLEREF error text appears |
 | DOC-15 | Insert Hình/Bảng caption, then change chapter/order and update fields | Captions | Native SEQ fields retain Heading 1 chapter prefix and Arabic sequence; number updates after field refresh |
 | DOC-16 | Generate List of Figures and List of Tables at a collapsed insertion point | Captions, lists | Separate native tables-of-figures include only the matching Vietnamese label, page numbers and hyperlinks |
 | DOC-17 | Insert cross-reference to first/middle/last Hình or Bảng caption | Captions, cross-references | Word-native REF-style cross-reference is inserted as a hyperlink; label+number and entire-caption modes resolve to the selected target |

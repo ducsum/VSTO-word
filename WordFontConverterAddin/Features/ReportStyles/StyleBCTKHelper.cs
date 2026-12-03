@@ -191,6 +191,14 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     Word.WdListNumberStyle.wdListNumberStyleArabic,
                     "+");
 
+                // Normal is configured after table_normal because it is the
+                // document's body-text base style. Reassert table_normal's
+                // paragraph indents after Normal is finalized; otherwise Word
+                // can surface Normal's inherited 0.5-inch first-line indent
+                // in the linked-style Paragraph dialog.
+                currentStep = "Chốt indent table_normal";
+                ResetStyleIndents(tableNormal);
+
                 // Automatically normalize paragraph styles inside tables and
                 // paragraphs that contain pictures. Applying paragraph styles
                 // preserves direct character formatting such as bold/italic.

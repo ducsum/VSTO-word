@@ -12,6 +12,7 @@ using WordFontConverterAddin.Features.ReportStyles;
 using WordFontConverterAddin.Features.DocumentTitle;
 using WordFontConverterAddin.Features.Signatures;
 using WordFontConverterAddin.Features.TextConversion;
+using WordFontConverterAddin.Features.Typography;
 
 namespace WordFontConverterAddin
 {
@@ -339,22 +340,14 @@ namespace WordFontConverterAddin
             if (string.IsNullOrWhiteSpace(input))
                 return;
 
-            // Làm sạch dữ liệu
-            input = input.Trim();
-
-            // Kiểm tra hợp lệ: chỉ được 1–2 chữ số
-            if (!System.Text.RegularExpressions.Regex.IsMatch(input, @"^\d{1,2}$"))
+            // Preserve the established 1–2 ASCII digit input convention.
+            // The pure parser is independently covered by NUnit tests.
+            float lineSpacingPt;
+            if (!ParagraphSpacingValueParser.TryParseSuffixToPoints(input, out lineSpacingPt))
             {
                 System.Windows.Forms.MessageBox.Show("Vui lòng chỉ nhập số (1–2 chữ số).");
                 return;
             }
-
-            // Chuyển thành hệ số giãn dòng 1.xx
-            float tail = float.Parse(input) / 100f;
-            float spacingValue = 1.0f + tail;
-
-            // Word dùng point → nhân 12
-            float lineSpacingPt = spacingValue * 12f;
 
             // Áp dụng bằng hàm chung
             ApplyParagraphSpacing(

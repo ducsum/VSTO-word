@@ -69,12 +69,12 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Keep each move behavior-neutral and independently buildable.
 
 ### Phase 2 – Signature and One Row Sign
-- Signature: one insertion, exact five blank paragraphs, one formatting pass over inserted range, consistent result regardless of inherited cell formatting.
+- Signature: one insertion, exact five blank paragraphs, separate title/name character-format ranges (13 pt / 14 pt defaults), and shared paragraph layout; test mixed inherited formatting in the same table cell.
 - One Row Sign: cache required dimensions/selection positions, reduce repeated COM property chains, scope owned RCWs in try/finally; preserve selection and insertion behavior.
 - Test collapsed cursor, selected text, table cell, repeated use, and mixed source formatting.
 
 ### Phase 3 – Title block stabilization
-- Add operation-stage diagnostics so failures identify the exact Word operation.
+- Add operation-stage diagnostics so failures identify the exact Word operation. Preserve anchored Shape underlines and surface Shape/positioning failures rather than silently swallowing COM exceptions.
 - Normalize insertion point at a valid paragraph boundary when inserting into existing body text; do not overwrite existing content.
 - Define behavior for insertion inside an existing table (safe supported insertion or clear actionable rejection; never silently corrupt/nest unexpectedly).
 - Replace fragile display/DPI-dependent line sizing only after verifying an equivalent stable Word layout strategy.
@@ -116,7 +116,7 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Test available Microsoft 365 Word versions, Office 32/64-bit where applicable, DPI scaling, protected/read-only docs, and install/update.
 - Signing/PFX handling remains deferred to owner. Ignore rules do not untrack the currently committed PFX.
 
-## 4. Cross-cutting acceptance criteria
+## 4. Work already applied on the branch\n\n- Signature insertion now writes once and formats title and name through separate ranges; defaults are title 13 pt and name 14 pt. The five blank paragraphs are preserved.\n- One Row Sign removes redundant per-border and repeated font-formatting COM calls while retaining the same table dimensions, appearance, and cursor destination.\n- TieuDeHelper now reports the operation stage when an exception escapes and no longer silently suppresses COM failures while creating the two anchored underline Shapes. The Shape technique and its positioning logic are intentionally retained.\n- These changes are static-source changes only; they still require Debug/Release build and Word Desktop tests.\n\n## 5. Cross-cutting acceptance criteria
 - No deletion/replacement of user content unless explicitly required by feature behavior.
 - No regression to Vietnamese text, official-document formatting, signature names, page layout, or field numbering.
 - Repeated button execution must be predictable.
@@ -124,7 +124,7 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Every structural move updates namespaces, project compile/resource entries, and documentation in the same change.
 - Each implementation commit lists files, rationale, risk, tests performed/pending, and owner-side test steps.
 
-## 5. Later enhancements (tracked, not required now)
+## 6. Later enhancements (tracked, not required now)
 - One-click official-document template (.dotx) with styles, headers, page numbering, TOC and caption labels.
 - Document inspector for paragraphs without semantic styles, heading-level gaps, broken fields, and inconsistent caption numbering.
 - Dedicated Navigation/TOC panel or Ribbon group for long documents.

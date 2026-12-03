@@ -153,6 +153,7 @@ namespace WordFontConverterAddin.Features.Captions
             Word.Document document = null;
             Word.Selection selection = null;
             object referenceItems = null;
+            Word.Range insertedReferenceRange = null;
             string currentStep = "Khởi tạo";
             try
             {
@@ -208,6 +209,7 @@ namespace WordFontConverterAddin.Features.Captions
                         : Word.WdReferenceKind.wdOnlyLabelAndNumber;
 
                 selection = app.Selection;
+                int insertionStart = selection.Start;
                 currentStep = "Chèn tham chiếu chéo " + labelName;
                 selection.InsertCrossReference(
                     ref referenceType,
@@ -218,7 +220,34 @@ namespace WordFontConverterAddin.Features.Captions
                     ref separateNumbers,
                     ref separatorString);
 
-                // Cross-references intentionally do not append punctuation.
+                // Cross-references must contain only Word's selected reference
+                // text. A period belonging to the caption-number separator can
+                // be included by Word in some existing caption bookmarks; remove
+                // that trailing period from this inserted reference only.
+                int insertionEnd = selection.End;
+                if (insertionEnd > insertionStart)
+                {
+                    insertedReferenceRange = document.Range(
+                        insertionStart,
+                        insertionEnd);
+                    string insertedText = insertedReferenceRange.Text ?? string.Empty;
+                    string visibleText = insertedText.TrimEnd('\r', '\n', '\a');
+                    if (visibleText.EndsWith(".", StringComparison.Ordinal))
+                    {
+                        int periodPosition = insertionStart + visibleText.Length - 1;
+                        Word.Range trailingPeriod = document.Range(
+                            periodPosition,
+                            periodPosition + 1);
+                        try
+                        {
+                            trailingPeriod.Delete();
+                        }
+                        finally
+                        {
+                            Marshal.ReleaseComObject(trailingPeriod);
+                        }
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -226,6 +255,12 @@ namespace WordFontConverterAddin.Features.Captions
             }
             finally
             {
+                if (insertedReferenceRange != null)
+                    Marshal.ReleaseComObject(insertedReferenceRange);
+                if (selection != null)
+                    Marshal.ReleaseComObject(selection);
+                if (document != null)
+                    Marshal.ReleaseComObject(document);
             }
         }
 

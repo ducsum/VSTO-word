@@ -1,4 +1,5 @@
 ﻿using System;
+using WordFontConverterAddin.Features.TextConversion;
 using static System.Net.Mime.MediaTypeNames;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -7,22 +8,18 @@ namespace WordFontConverterAddin.Helper
 
     public static class UnitHelper
     {
-        public const float MM_TO_POINT = 2.83465f;
-        public const float CM_TO_POINT = 28.3465f;
+        public const float MM_TO_POINT = MeasurementConverter.MM_TO_POINT;
+        public const float CM_TO_POINT = MeasurementConverter.CM_TO_POINT;
 
         public static float MmToPoint(float mm)
         {
-            return mm * MM_TO_POINT;
+            return MeasurementConverter.MmToPoint(mm);
         }
-
-
 
         public static float CmToPoint(float cm)
         {
-            return cm * CM_TO_POINT;
+            return MeasurementConverter.CmToPoint(cm);
         }
-
-
     }
 
     public static class IndentHelper
@@ -40,12 +37,24 @@ namespace WordFontConverterAddin.Helper
             //    return;
             //}
 
-            Word.Range r = sel.Range;
-            Word.ParagraphFormat pf = r.ParagraphFormat;
+            Word.Range r = null;
+            Word.ParagraphFormat pf = null;
+            try
+            {
+                r = sel.Range;
+                pf = r.ParagraphFormat;
 
-            pf.LeftIndent = UnitHelper.MmToPoint(leftMm);
-            pf.RightIndent = UnitHelper.MmToPoint(rightMm);
-            pf.FirstLineIndent = UnitHelper.MmToPoint(FirstLineIndentmm);
+                pf.LeftIndent = UnitHelper.MmToPoint(leftMm);
+                pf.RightIndent = UnitHelper.MmToPoint(rightMm);
+                pf.FirstLineIndent = UnitHelper.MmToPoint(FirstLineIndentmm);
+            }
+            finally
+            {
+                if (pf != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(pf);
+                if (r != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(r);
+            }
         }
 
         /// <summary>
@@ -60,24 +69,38 @@ namespace WordFontConverterAddin.Helper
             bool italic = true,
             Word.WdParagraphAlignment alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter)
         {
-            // Ghi nội dung
-            rng.Text = text;
+            Word.Font font = null;
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                // Ghi nội dung
+                rng.Text = text;
 
-            // Định dạng ký tự
-            rng.Font.Name = fontName;
-            rng.Font.Size = fontSize;
-            rng.Font.Bold = bold ? 1 : 0;
-            rng.Font.Italic = italic ? 1 : 0;
+                // Định dạng ký tự
+                font = rng.Font;
+                font.Name = fontName;
+                font.Size = fontSize;
+                font.Bold = bold ? 1 : 0;
+                font.Italic = italic ? 1 : 0;
 
-            // Định dạng paragraph
-            rng.ParagraphFormat.Alignment = alignment;
+                // Định dạng paragraph
+                paragraphFormat = rng.ParagraphFormat;
+                paragraphFormat.Alignment = alignment;
 
-            // --- BỔ SUNG GIÃN DÒNG THEO YÊU CẦU ---
-            rng.ParagraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceSingle; // 1.0
-            rng.ParagraphFormat.SpaceBefore = 1f; // 1pt
-            rng.ParagraphFormat.SpaceAfter = 1f;  // 1pt
-            rng.ParagraphFormat.SpaceBeforeAuto = 0;
-            rng.ParagraphFormat.SpaceAfterAuto = 0;
+                // Giữ nguyên giãn dòng và khoảng cách đoạn đã thiết lập.
+                paragraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceSingle;
+                paragraphFormat.SpaceBefore = 1f;
+                paragraphFormat.SpaceAfter = 1f;
+                paragraphFormat.SpaceBeforeAuto = 0;
+                paragraphFormat.SpaceAfterAuto = 0;
+            }
+            finally
+            {
+                if (paragraphFormat != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(paragraphFormat);
+                if (font != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(font);
+            }
         }
 
         /// <summary>
@@ -94,52 +117,124 @@ namespace WordFontConverterAddin.Helper
         {
             DateTime now = DateTime.Now;
 
-            // Day: pad with leading zero if 1..9
-            string dayStr = now.Day < 10 ? ("0" + now.Day) : now.Day.ToString();
-
-            // Month: per request, only pad months 1 and 2 with leading zero; others remain as-is
-            string monthStr = (now.Month == 1 || now.Month == 2) ? ("0" + now.Month) : now.Month.ToString();
-
-            string text = string.Format(format, dayStr, monthStr, now.Year);
+            string text = DateTextFormatter.FormatVietnamese(now, format);
 
             InsertStyledText(rng, text, fontName, fontSize, bold, italic, alignment);
         }
 
         public static void InsertTwoLineSignature(
-    Word.Range rng,
-    string title = "Trưởng phòng",
-    string name = "Đặng Văn Tăng",
-    string fontName = "Times New Roman",
-    float fontSize = 14f,
-    bool bold = true,
-    bool italic = false,
-    Word.WdParagraphAlignment alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter
-)
+            Word.Range rng,
+            string title = "Trưởng phòng",
+            string name = "Đặng Văn Tăng",
+            string fontName = "Times New Roman",
+            float titleFontSize = 13f,
+            float nameFontSize = 14f,
+            bool bold = true,
+            bool italic = false,
+            Word.WdParagraphAlignment alignment = Word.WdParagraphAlignment.wdAlignParagraphCenter)
         {
-            // 1. Chèn toàn bộ text vào một chuỗi duy nhất
-            string fullText =
-                title + "\r\n" +   // dòng 1
-                "\r\n" +           // dòng 2
-                "\r\n" +           // dòng 3
-                "\r\n" +           // dòng 4
-                "\r\n" +           // dòng 5
-                "\r\n" +           // dòng 6
-                name;              // dòng 7
+            if (rng == null)
+                throw new ArgumentNullException(nameof(rng));
 
-            rng.InsertAfter(fullText);
+            // Word uses a single carriage return as its paragraph mark.
+            // Normalize incoming CRLF/LF sequences before calculating Range offsets.
+            string normalizedTitle = (title ?? string.Empty)
+                .Replace("\r\n", "\r")
+                .Replace("\n", "\r");
+            string normalizedName = (name ?? string.Empty)
+                .Replace("\r\n", "\r")
+                .Replace("\n", "\r");
 
-            InsertStyledText(rng, fullText, fontName, fontSize, bold, italic, alignment);
+            // Preserve the approved layout: title, five blank paragraphs, name.
+            string fullText = normalizedTitle + "\r\r\r\r\r\r" + normalizedName;
 
+            Word.Range insertionRange = null;
+            Word.Range insertedRange = null;
+            Word.Range titleRange = null;
+            Word.Range nameRange = null;
+            Word.Font insertedFont = null;
+            Word.Font titleFont = null;
+            Word.Font nameFont = null;
+            Word.ParagraphFormat insertedParagraphFormat = null;
+
+            try
+            {
+                // A non-empty selection is intentionally replaced by the signature.
+                // A collapsed selection inserts at the current caret position.
+                insertionRange = rng.Duplicate;
+                int insertionStart = insertionRange.Start;
+                insertionRange.Text = fullText;
+
+                insertedRange = insertionRange.Duplicate;
+                insertedRange.SetRange(insertionStart, insertionStart + fullText.Length);
+
+                // Shared paragraph layout; character formatting is deliberately
+                // applied by segment because title and signatory name can differ.
+                insertedFont = insertedRange.Font;
+                insertedFont.Name = fontName;
+                insertedFont.Bold = bold ? 1 : 0;
+
+                insertedParagraphFormat = insertedRange.ParagraphFormat;
+                insertedParagraphFormat.Alignment = alignment;
+                insertedParagraphFormat.LineSpacingRule =
+                    Word.WdLineSpacing.wdLineSpaceSingle;
+                insertedParagraphFormat.SpaceBefore = 1f;
+                insertedParagraphFormat.SpaceAfter = 1f;
+                insertedParagraphFormat.SpaceBeforeAuto = 0;
+                insertedParagraphFormat.SpaceAfterAuto = 0;
+
+                int titleLength = normalizedTitle.Length;
+                int nameStart = titleLength + 6; // six Word paragraph marks = five blank paragraphs
+
+                if (titleLength > 0)
+                {
+                    titleRange = insertedRange.Duplicate;
+                    titleRange.SetRange(insertionStart, insertionStart + titleLength);
+                    titleFont = titleRange.Font;
+                    titleFont.Name = fontName;
+                    titleFont.Size = titleFontSize;
+                    titleFont.Bold = bold ? 1 : 0;
+                    titleFont.Italic = italic ? 1 : 0;
+                }
+
+                if (!string.IsNullOrEmpty(normalizedName))
+                {
+                    nameRange = insertedRange.Duplicate;
+                    nameRange.SetRange(insertionStart + nameStart,
+                        insertionStart + nameStart + normalizedName.Length);
+                    nameFont = nameRange.Font;
+                    nameFont.Name = fontName;
+                    nameFont.Size = nameFontSize;
+                    nameFont.Bold = bold ? 1 : 0;
+                    nameFont.Italic = italic ? 1 : 0;
+                }
+            }
+            finally
+            {
+                if (nameFont != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(nameFont);
+                if (insertedParagraphFormat != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(insertedParagraphFormat);
+                if (titleFont != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(titleFont);
+                if (insertedFont != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(insertedFont);
+                if (nameRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(nameRange);
+                if (titleRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(titleRange);
+                if (insertedRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(insertedRange);
+                if (insertionRange != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(insertionRange);
+            }
         }
-
 
     }
 
     public static class PageSetupHelper
     {
-        /// <summary>
-        /// Định dạng trang Word theo tham số
-        /// </summary>
+        /// <summary>Định dạng trang Word theo tham số cho toàn tài liệu.</summary>
         public static void SetPageForSection(
             Word.Document doc,
             Word.WdPaperSize paperSize,
@@ -151,22 +246,22 @@ namespace WordFontConverterAddin.Helper
         {
             if (doc == null) return;
 
-            Word.PageSetup ps = doc.PageSetup;
-
-            // Khổ giấy & hướng giấy
-            ps.PaperSize = paperSize;
-            ps.Orientation = orientation;
-
-            // Lề trang (mm)
-            ps.LeftMargin = UnitHelper.MmToPoint(leftMm);
-            ps.RightMargin = UnitHelper.MmToPoint(rightMm);
-            ps.TopMargin = UnitHelper.MmToPoint(topMm);
-            ps.BottomMargin = UnitHelper.MmToPoint(bottomMm);
+            Word.PageSetup pageSetup = null;
+            try
+            {
+                pageSetup = doc.PageSetup;
+                ApplyPageSetup(
+                    pageSetup, paperSize, orientation,
+                    leftMm, rightMm, topMm, bottomMm);
+            }
+            finally
+            {
+                if (pageSetup != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(pageSetup);
+            }
         }
 
-        /// <summary>
-        /// Set page setup for a specific Section.
-        /// </summary>
+        /// <summary>Định dạng trang cho một Section cụ thể.</summary>
         public static void SetPageForSection(
             Word.Section section,
             Word.WdPaperSize paperSize,
@@ -178,20 +273,39 @@ namespace WordFontConverterAddin.Helper
         {
             if (section == null) return;
 
-            Word.PageSetup ps = section.PageSetup;
-
-            ps.PaperSize = paperSize;
-            ps.Orientation = orientation;
-
-            ps.LeftMargin = UnitHelper.MmToPoint(leftMm);
-            ps.RightMargin = UnitHelper.MmToPoint(rightMm);
-            ps.TopMargin = UnitHelper.MmToPoint(topMm);
-            ps.BottomMargin = UnitHelper.MmToPoint(bottomMm);
+            Word.PageSetup pageSetup = null;
+            try
+            {
+                pageSetup = section.PageSetup;
+                ApplyPageSetup(
+                    pageSetup, paperSize, orientation,
+                    leftMm, rightMm, topMm, bottomMm);
+            }
+            finally
+            {
+                if (pageSetup != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(pageSetup);
+            }
         }
 
-        /// <summary>
-        /// Backward-compatible wrapper used by callers that expect SetPage.
-        /// </summary>
+        private static void ApplyPageSetup(
+            Word.PageSetup pageSetup,
+            Word.WdPaperSize paperSize,
+            Word.WdOrientation orientation,
+            float leftMm,
+            float rightMm,
+            float topMm,
+            float bottomMm)
+        {
+            pageSetup.PaperSize = paperSize;
+            pageSetup.Orientation = orientation;
+            pageSetup.LeftMargin = UnitHelper.MmToPoint(leftMm);
+            pageSetup.RightMargin = UnitHelper.MmToPoint(rightMm);
+            pageSetup.TopMargin = UnitHelper.MmToPoint(topMm);
+            pageSetup.BottomMargin = UnitHelper.MmToPoint(bottomMm);
+        }
+
+        /// <summary>Backward-compatible wrapper used by existing callers.</summary>
         public static void SetPage(
             Word.Document doc,
             Word.WdPaperSize paperSize,
@@ -201,62 +315,96 @@ namespace WordFontConverterAddin.Helper
             float topMm,
             float bottomMm)
         {
-            SetPageForSection(doc, paperSize, orientation, leftMm, rightMm, topMm, bottomMm);
+            SetPageForSection(
+                doc, paperSize, orientation,
+                leftMm, rightMm, topMm, bottomMm);
         }
     }
 
     public static class PageNumberHelper
     {
+        /// <summary>
+        /// Chèn số trang ở HEADER – CANH GIỮA.
+        /// Different First Page; mỗi section bắt đầu lại từ 1.
+        /// Font Times New Roman – 13.
+        /// </summary>
+        public static void InsertPageNumberTopCenter(Word.Document doc)
+        {
+            if (doc == null) return;
 
-            /// <summary>
-            /// Chèn số trang ở HEADER – CANH GIỮA
-            /// Different First Page
-            /// Mỗi section bắt đầu lại từ 1
-            /// Font Times New Roman – 13
-            /// (Logic giống VBA Chen_so_trang)
-            /// </summary>
-            public static void InsertPageNumberTopCenter(Word.Document doc)
+            Word.Sections sections = null;
+            try
             {
-                if (doc == null) return;
-
-                foreach (Word.Section sec in doc.Sections)
+                sections = doc.Sections;
+                for (int i = 1; i <= sections.Count; i++)
                 {
-                    // Header chính (trang 2 trở đi)
-                    Word.HeaderFooter header =
-                        sec.Headers[Word.WdHeaderFooterIndex.wdHeaderFooterPrimary];
+                    Word.Section section = null;
+                    Word.HeadersFooters headers = null;
+                    Word.HeaderFooter header = null;
+                    Word.Range headerRange = null;
+                    Word.ParagraphFormat headerParagraphFormat = null;
+                    Word.Fields fields = null;
+                    Word.Field pageField = null;
+                    Word.Range pageResult = null;
+                    Word.Font pageFont = null;
+                    Word.PageNumbers pageNumbers = null;
+                    Word.PageSetup pageSetup = null;
 
-                    header.LinkToPrevious = false;
+                    try
+                    {
+                        section = sections[i];
+                        headers = section.Headers;
+                        header = headers[
+                            Word.WdHeaderFooterIndex.wdHeaderFooterPrimary];
 
-                Word.Range headerRange = header.Range;
-                headerRange.Delete();
+                        // Preserve existing behavior: unlink the primary header
+                        // and replace its content with a PAGE field.
+                        header.LinkToPrevious = false;
+                        headerRange = header.Range;
+                        headerRange.Delete();
+                        headerParagraphFormat = headerRange.ParagraphFormat;
+                        headerParagraphFormat.Alignment =
+                            Word.WdParagraphAlignment.wdAlignParagraphCenter;
 
-                // Canh giữa
-                headerRange.ParagraphFormat.Alignment =
-                    Word.WdParagraphAlignment.wdAlignParagraphCenter;
+                        fields = headerRange.Fields;
+                        pageField = fields.Add(
+                            headerRange,
+                            Word.WdFieldType.wdFieldPage);
+                        pageField.Update();
 
-                // Thêm tab
-                //headerRange.Text = "\t";
+                        pageResult = pageField.Result;
+                        pageFont = pageResult.Font;
+                        pageFont.Name = "Times New Roman";
+                        pageFont.Size = 13;
 
-                // Chèn FIELD PAGE
-                Word.Field pageField = headerRange.Fields.Add(
-                    headerRange,
-                    Word.WdFieldType.wdFieldPage
-                );
+                        pageNumbers = header.PageNumbers;
+                        pageNumbers.RestartNumberingAtSection = true;
+                        pageNumbers.StartingNumber = 1;
 
-                // Update field
-                pageField.Update();
-
-                // Font số trang (PHẢI format Field.Result)
-                pageField.Result.Font.Name = "Times New Roman";
-                pageField.Result.Font.Size = 13;
-
-                // Restart numbering
-                header.PageNumbers.RestartNumberingAtSection = true;
-                header.PageNumbers.StartingNumber = 1;
-
-                // Different First Page
-                sec.PageSetup.DifferentFirstPageHeaderFooter = -1;
+                        pageSetup = section.PageSetup;
+                        pageSetup.DifferentFirstPageHeaderFooter = -1;
+                    }
+                    finally
+                    {
+                        if (pageSetup != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageSetup);
+                        if (pageNumbers != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageNumbers);
+                        if (pageFont != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageFont);
+                        if (pageResult != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageResult);
+                        if (pageField != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(pageField);
+                        if (fields != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(fields);
+                        if (headerParagraphFormat != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headerParagraphFormat);
+                        if (headerRange != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headerRange);
+                        if (header != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(header);
+                        if (headers != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(headers);
+                        if (section != null) System.Runtime.InteropServices.Marshal.ReleaseComObject(section);
+                    }
+                }
+            }
+            finally
+            {
+                if (sections != null)
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(sections);
             }
         }
-        }
     }
+}

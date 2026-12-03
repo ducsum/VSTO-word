@@ -3,10 +3,17 @@ using Microsoft.Office.Tools.Ribbon;
 using Word = Microsoft.Office.Interop.Word;
 using System.Windows.Forms;
 using System;
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using WordFontConverterAddin.Helper;
+using WordFontConverterAddin.Features.Captions;
+using WordFontConverterAddin.Features.ReportStyles;
+using WordFontConverterAddin.Features.DocumentTitle;
+using WordFontConverterAddin.Features.Signatures;
+using WordFontConverterAddin.Features.TextConversion;
+using WordFontConverterAddin.Features.Typography;
 
 namespace WordFontConverterAddin
 {
@@ -14,7 +21,99 @@ namespace WordFontConverterAddin
     {
         private void Ribbon1_Load(object sender, RibbonUIEventArgs e)
         {
+            // Distinct role pictograms for the signatory controls. A 24 px source
+            // gives the regular Ribbon control a fuller, sharper glyph than the
+            // previous generic 16 px signature symbol.
+            btnTP_B8.Image = CreateRoleIcon("department-head");
+            btnKTCN_Tang.Image = CreateRoleIcon("department-head");
+            btnPP_B8.Image = CreateRoleIcon("deputy-department-head");
+            btnKTCN_Hao.Image = CreateRoleIcon("deputy-department-head");
+            btnGiamdoc.Image = CreateRoleIcon("director");
+            btnThoDuc.Image = CreateRoleIcon("deputy-technical");
+            btnKhuatDung.Image = CreateRoleIcon("deputy-production");
+        }
 
+        private static System.Drawing.Bitmap CreateRoleIcon(string role)
+        {
+            const int size = 24;
+            var bitmap = new System.Drawing.Bitmap(size, size);
+            using (var graphics = System.Drawing.Graphics.FromImage(bitmap))
+            using (var outline = new System.Drawing.Pen(System.Drawing.Color.FromArgb(32, 54, 75), 1.8f))
+            using (var accent = new System.Drawing.Pen(System.Drawing.Color.FromArgb(8, 127, 140), 2.0f))
+            using (var fill = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(8, 127, 140)))
+            {
+                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                graphics.Clear(System.Drawing.Color.Transparent);
+
+                if (role == "director")
+                {
+                    // Executive office building with a crown.
+                    graphics.DrawRectangle(outline, 5, 8, 14, 13);
+                    graphics.DrawLine(outline, 8, 12, 8, 14);
+                    graphics.DrawLine(outline, 12, 12, 12, 14);
+                    graphics.DrawLine(outline, 16, 12, 16, 14);
+                    graphics.DrawRectangle(accent, 10, 16, 4, 5);
+                    graphics.DrawLine(accent, 5, 5, 8, 2);
+                    graphics.DrawLine(accent, 8, 2, 12, 5);
+                    graphics.DrawLine(accent, 12, 5, 16, 2);
+                    graphics.DrawLine(accent, 16, 2, 19, 5);
+                }
+                else if (role == "deputy-technical")
+                {
+                    // Technical function: gear and central hub.
+                    graphics.DrawEllipse(outline, 5, 5, 14, 14);
+                    graphics.DrawEllipse(accent, 9, 9, 6, 6);
+                    graphics.DrawLine(outline, 12, 2, 12, 5);
+                    graphics.DrawLine(outline, 12, 19, 12, 22);
+                    graphics.DrawLine(outline, 2, 12, 5, 12);
+                    graphics.DrawLine(outline, 19, 12, 22, 12);
+                    graphics.DrawLine(outline, 5, 5, 7, 7);
+                    graphics.DrawLine(outline, 17, 17, 19, 19);
+                    graphics.DrawLine(outline, 17, 7, 19, 5);
+                    graphics.DrawLine(outline, 5, 19, 7, 17);
+                }
+                else if (role == "deputy-production")
+                {
+                    // Production function: factory roof, chimneys and output line.
+                    graphics.DrawLine(outline, 3, 20, 21, 20);
+                    graphics.DrawLine(outline, 4, 20, 4, 12);
+                    graphics.DrawLine(outline, 4, 12, 10, 8);
+                    graphics.DrawLine(outline, 10, 8, 10, 12);
+                    graphics.DrawLine(outline, 10, 12, 16, 8);
+                    graphics.DrawLine(outline, 16, 8, 16, 20);
+                    graphics.DrawRectangle(accent, 17, 3, 3, 9);
+                    graphics.DrawRectangle(outline, 7, 15, 3, 3);
+                    graphics.DrawRectangle(outline, 13, 15, 3, 3);
+                }
+                else if (role == "deputy-department-head")
+                {
+                    // Deputy: document with a smaller secondary marker.
+                    graphics.DrawRectangle(outline, 5, 3, 12, 18);
+                    graphics.DrawLine(accent, 8, 8, 14, 8);
+                    graphics.DrawLine(accent, 8, 11, 14, 11);
+                    graphics.DrawLine(outline, 8, 15, 12, 15);
+                    graphics.FillEllipse(fill, 14, 14, 8, 8);
+                    graphics.DrawLine(System.Drawing.Pens.White, 18, 16, 18, 20);
+                    graphics.DrawLine(System.Drawing.Pens.White, 16, 18, 20, 18);
+                }
+                else
+                {
+                    // Department head: document with a prominent leadership star.
+                    graphics.DrawRectangle(outline, 5, 5, 14, 16);
+                    graphics.DrawLine(accent, 8, 12, 15, 12);
+                    graphics.DrawLine(accent, 8, 15, 15, 15);
+                    graphics.DrawLine(outline, 8, 18, 13, 18);
+                    var star = new System.Drawing.PointF[] {
+                        new System.Drawing.PointF(17, 1), new System.Drawing.PointF(18, 4),
+                        new System.Drawing.PointF(21, 4), new System.Drawing.PointF(19, 6),
+                        new System.Drawing.PointF(20, 9), new System.Drawing.PointF(17, 7),
+                        new System.Drawing.PointF(14, 9), new System.Drawing.PointF(15, 6),
+                        new System.Drawing.PointF(13, 4), new System.Drawing.PointF(16, 4)
+                    };
+                    graphics.FillPolygon(fill, star);
+                }
+            }
+            return bitmap;
         }
 
         private void btnSetAll_Click(object sender, RibbonControlEventArgs e)
@@ -41,123 +140,168 @@ namespace WordFontConverterAddin
         private void button1_Click(object sender, RibbonControlEventArgs e)
         {
             var app = Globals.ThisAddIn.Application;
-            var sel = app.Selection;
+            var sel = app.Selection; // Host-owned; do not release.
+            Word.Range selectedRange = null;
+            Word.Font selectedFont = null;
 
-            if (sel != null && sel.Range != null && sel.Range.Text.Trim() != "")
+            try
             {
-                string originalText = sel.Range.Text;
-                string convertedText = TCVN3ToUnicode(originalText);
-
-                sel.Range.Text = convertedText;
-                sel.Font.Name = "Times New Roman";
-            }
-            else
-            {
-                System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen đoạn văn bản cần chuyển!");
-            }
-        }
-
-        public static string TCVN3ToUnicode(string value)
-        {
-            StringBuilder result = new StringBuilder(value.Length);
-            for (int i = 0; i < value.Length; i++)
-            {
-                char c = value[i];
-                int index = Array.IndexOf(tcvnchars, c);
-                if (index != -1)
+                selectedRange = sel.Range;
+                if (selectedRange != null && selectedRange.Text.Trim() != "")
                 {
-                    result.Append(unichars[index]);
+                    string convertedText = Tcvn3Converter.Convert(selectedRange.Text);
+                    selectedRange.Text = convertedText;
+
+                    selectedFont = selectedRange.Font;
+                    selectedFont.Name = "Times New Roman";
                 }
                 else
                 {
-                    result.Append(c); // giữ nguyên ký tự không phải TCVN3
+                    System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen đoạn văn bản cần chuyển!");
                 }
-            }
-            return result.ToString();
-        }
-
-
-        // TCVN3 characters
-        private static char[] tcvnchars = {
-        'µ', '¸', '¶', '·', '¹' ,
-        '¨', '»', '¾', '¼', '½', 'Æ',
-        '©', 'Ç', 'Ê', 'È', 'É', 'Ë',
-        '®', 'Ì', 'Ð', 'Î', 'Ï', 'Ñ',
-        'ª', 'Ò', 'Õ', 'Ó', 'Ô', 'Ö',
-        '×', 'Ý', 'Ø', 'Ü', 'Þ',
-        'ß', 'ã', 'á', 'â', 'ä',
-        '«', 'å', 'è', 'æ', 'ç', 'é',
-        '¬', 'ê', 'í', 'ë', 'ì', 'î',
-        'ï', 'ó', 'ñ', 'ò', 'ô',
-        '­', 'õ', 'ø', 'ö', '÷', 'ù',
-        'ú', 'ý', 'û', 'ü', 'þ',
-        '¡', '¢', '§', '£', '¤', '¥', '¦'};
-
-        // Unicode characters
-        private static char[] unichars = {
-    'à', 'á', 'ả', 'ã', 'ạ',
-    'ă', 'ằ', 'ắ', 'ẳ', 'ẵ', 'ặ',
-    'â', 'ầ', 'ấ', 'ẩ', 'ẫ', 'ậ',
-    'đ', 'è', 'é', 'ẻ', 'ẽ', 'ẹ',
-    'ê', 'ề', 'ế', 'ể', 'ễ', 'ệ',
-    'ì', 'í', 'ỉ', 'ĩ', 'ị',
-    'ò', 'ó', 'ỏ', 'õ', 'ọ',
-    'ô', 'ồ', 'ố', 'ổ', 'ỗ', 'ộ',
-    'ơ', 'ờ', 'ớ', 'ở', 'ỡ', 'ợ',
-    'ù', 'ú', 'ủ', 'ũ', 'ụ',
-    'ư', 'ừ', 'ứ', 'ử', 'ữ', 'ự',
-    'ỳ', 'ý', 'ỷ', 'ỹ', 'ỵ',
-    'Ă', 'Â', 'Đ', 'Ê', 'Ô', 'Ơ', 'Ư'
-};
-
-        private void btnBnW_Click(object sender, RibbonControlEventArgs e)
-        {
-            var app = Globals.ThisAddIn.Application;
-            Word.Selection sel = app?.Selection;
-            if (sel == null || sel.Range == null)
-                return;
-
-            // Nếu Selection rỗng thì không làm gì
-            if (string.IsNullOrWhiteSpace(sel.Range.Text) && (sel.ShapeRange == null || sel.ShapeRange.Count == 0))
-                return;
-
-            var prevCursor = Cursor.Current;
-            Cursor.Current = Cursors.WaitCursor;
-            bool prevScreenUpdating = app.ScreenUpdating;
-            try
-            {
-                app.ScreenUpdating = false;
-
-                // (Tùy chọn) thiết lập mặc định highlight cho toàn application (bỏ/comment nếu không muốn ảnh hưởng toàn cục)
-                // app.Options.DefaultHighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
-
-                // Áp dụng cho Range của Selection
-                ApplyBlackOnWhiteToRange(sel.Range);
-
-                // Nếu selection chứa Shapes/TextFrames thì xử lý chúng
-                try
-                {
-                    if (sel.ShapeRange != null && sel.ShapeRange.Count > 0)
-                    {
-                        foreach (Word.Shape shp in sel.ShapeRange)
-                        {
-                            try
-                            {
-                                if (shp.TextFrame != null && shp.TextFrame.HasText == -1) // -1 == True
-                                {
-                                    ApplyBlackOnWhiteToRange(shp.TextFrame.TextRange);
-                                }
-                            }
-                            catch { /* bỏ qua shape không xử lý được */ }
-                        }
-                    }
-                }
-                catch { /* một số Selection không hỗ trợ ShapeRange -> bỏ qua */ }
             }
             finally
             {
-                app.ScreenUpdating = prevScreenUpdating;
-                Cursor.Current = prevCursor;
+                if (selectedFont != null)
+                    Marshal.ReleaseComObject(selectedFont);
+                if (selectedRange != null)
+                    Marshal.ReleaseComObject(selectedRange);
+            }
+        }
+
+        private void btnBnW_Click(object sender, RibbonControlEventArgs e)
+        {
+            ApplyFormattingToSelection(ApplyBlackOnWhiteToRange);
+        }
+
+        private void ApplyFormattingToSelection(Action<Word.Range> formatter)
+        {
+            if (formatter == null)
+                throw new ArgumentNullException(nameof(formatter));
+
+            Word.Application app = Globals.ThisAddIn.Application;
+            Word.Selection selection = app.Selection; // Host-owned; do not release.
+            Word.Range selectionRange = null;
+            Word.ShapeRange selectedShapes = null;
+            bool applicationStateChanged = false;
+            Cursor previousCursor = Cursor.Current;
+            bool previousScreenUpdating = app.ScreenUpdating;
+
+            try
+            {
+                selectionRange = selection.Range;
+
+                // ShapeRange is optional: Word throws when the current selection
+                // does not contain drawing objects.
+                try
+                {
+                    selectedShapes = selection.ShapeRange;
+                }
+                catch (COMException)
+                {
+                    selectedShapes = null;
+                }
+
+                if (string.IsNullOrWhiteSpace(selectionRange.Text) &&
+                    (selectedShapes == null || selectedShapes.Count == 0))
+                    return;
+
+                applicationStateChanged = true;
+                Cursor.Current = Cursors.WaitCursor;
+                app.ScreenUpdating = false;
+
+                // The main selected Range is required. Its failure is reported.
+                formatter(selectionRange);
+
+                // Text in selected Shapes is optional. A non-text/unsupported
+                // Shape is skipped without preventing other Shapes from running.
+                if (selectedShapes != null)
+                {
+                    for (int i = 1; i <= selectedShapes.Count; i++)
+                    {
+                        Word.Shape shape = null;
+                        Word.TextFrame textFrame = null;
+                        Word.Range shapeTextRange = null;
+
+                        try
+                        {
+                            shape = selectedShapes[i];
+                            textFrame = shape.TextFrame;
+                            if (textFrame.HasText == -1)
+                            {
+                                shapeTextRange = textFrame.TextRange;
+                                formatter(shapeTextRange);
+                            }
+                        }
+                        catch (COMException)
+                        {
+                            // This Shape does not expose a supported text target.
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            // The range formatter wraps unsupported Shape COM errors.
+                        }
+                        finally
+                        {
+                            try
+                            {
+                                if (shapeTextRange != null)
+                                    Marshal.ReleaseComObject(shapeTextRange);
+                            }
+                            finally
+                            {
+                                try
+                                {
+                                    if (textFrame != null)
+                                        Marshal.ReleaseComObject(textFrame);
+                                }
+                                finally
+                                {
+                                    if (shape != null)
+                                        Marshal.ReleaseComObject(shape);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Word Font Converter",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                try
+                {
+                    if (applicationStateChanged)
+                    {
+                        try
+                        {
+                            app.ScreenUpdating = previousScreenUpdating;
+                        }
+                        finally
+                        {
+                            Cursor.Current = previousCursor;
+                        }
+                    }
+                }
+                finally
+                {
+                    try
+                    {
+                        if (selectedShapes != null)
+                            Marshal.ReleaseComObject(selectedShapes);
+                    }
+                    finally
+                    {
+                        if (selectionRange != null)
+                            Marshal.ReleaseComObject(selectionRange);
+                    }
+                }
             }
         }
 
@@ -165,22 +309,30 @@ namespace WordFontConverterAddin
         {
             if (range == null) return;
 
+            Word.Font font = null;
+            Word.Shading shading = null;
             try
             {
-                // Đặt màu chữ về "Automatic"
-                // Nếu muốn dùng ColorIndex: range.Font.ColorIndex = Word.WdColorIndex.wdAuto;
-                range.Font.Color = Word.WdColor.wdColorAutomatic;
+                font = range.Font;
+                font.Color = Word.WdColor.wdColorAutomatic;
 
-                // Bỏ highlight (marker)
                 range.HighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
 
-                // Đặt shading (nền đoạn) thành trắng nếu có shading
-                range.Shading.BackgroundPatternColor = Word.WdColor.wdColorAutomatic;
-               
+                shading = range.Shading;
+                shading.BackgroundPatternColor = Word.WdColor.wdColorAutomatic;
             }
-            catch
+            catch (COMException ex)
             {
-                // Bỏ qua nếu không thể thay đổi (readonly, field, v.v.)
+                throw new InvalidOperationException(
+                    "Không thể áp dụng định dạng đen trắng cho vùng văn bản được chọn.",
+                    ex);
+            }
+            finally
+            {
+                if (shading != null)
+                    Marshal.ReleaseComObject(shading);
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
             }
         }
 
@@ -188,16 +340,23 @@ namespace WordFontConverterAddin
         {
             if (range == null) return;
 
+            Word.Font font = null;
             try
             {
-                // Đặt màu chữ về "Automatic"
-                // Nếu muốn dùng ColorIndex: range.Font.ColorIndex = Word.WdColorIndex.wdAuto;
-                range.Font.Name = "Times New Roman";
-                range.Font.Size = 14;
+                font = range.Font;
+                font.Name = "Times New Roman";
+                font.Size = 14;
             }
-            catch
+            catch (COMException ex)
             {
-                // Bỏ qua nếu không thể thay đổi (readonly, field, v.v.)
+                throw new InvalidOperationException(
+                    "Không thể áp dụng Times New Roman 14 cho vùng văn bản được chọn.",
+                    ex);
+            }
+            finally
+            {
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
             }
         }
 
@@ -205,120 +364,34 @@ namespace WordFontConverterAddin
         {
             if (range == null) return;
 
+            Word.Font font = null;
             try
             {
-                // Đặt màu chữ về "Automatic"
-                // Nếu muốn dùng ColorIndex: range.Font.ColorIndex = Word.WdColorIndex.wdAuto;
-                range.Font.Name = "Times New Roman";
-                range.Font.Size = 13;
+                font = range.Font;
+                font.Name = "Times New Roman";
+                font.Size = 13;
             }
-            catch
+            catch (COMException ex)
             {
-                // Bỏ qua nếu không thể thay đổi (readonly, field, v.v.)
+                throw new InvalidOperationException(
+                    "Không thể áp dụng Times New Roman 13 cho vùng văn bản được chọn.",
+                    ex);
+            }
+            finally
+            {
+                if (font != null)
+                    Marshal.ReleaseComObject(font);
             }
         }
 
         private void btnTimes14_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            Word.Selection sel = app?.Selection;
-            if (sel == null || sel.Range == null)
-                return;
-
-            // Nếu Selection rỗng thì không làm gì
-            if (string.IsNullOrWhiteSpace(sel.Range.Text) && (sel.ShapeRange == null || sel.ShapeRange.Count == 0))
-                return;
-
-            var prevCursor = Cursor.Current;
-            Cursor.Current = Cursors.WaitCursor;
-            bool prevScreenUpdating = app.ScreenUpdating;
-            try
-            {
-                app.ScreenUpdating = false;
-
-                // (Tùy chọn) thiết lập mặc định highlight cho toàn application (bỏ/comment nếu không muốn ảnh hưởng toàn cục)
-                // app.Options.DefaultHighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
-
-                // Áp dụng cho Range của Selection
-                ApplyTimes14(sel.Range);
-
-                // Nếu selection chứa Shapes/TextFrames thì xử lý chúng
-                try
-                {
-                    if (sel.ShapeRange != null && sel.ShapeRange.Count > 0)
-                    {
-                        foreach (Word.Shape shp in sel.ShapeRange)
-                        {
-                            try
-                            {
-                                if (shp.TextFrame != null && shp.TextFrame.HasText == -1) // -1 == True
-                                {
-                                    ApplyTimes14(shp.TextFrame.TextRange);
-                                }
-                            }
-                            catch { /* bỏ qua shape không xử lý được */ }
-                        }
-                    }
-                }
-                catch { /* một số Selection không hỗ trợ ShapeRange -> bỏ qua */ }
-            }
-            finally
-            {
-                app.ScreenUpdating = prevScreenUpdating;
-                Cursor.Current = prevCursor;
-            }
+            ApplyFormattingToSelection(ApplyTimes14);
         }
 
         private void btmTimes13_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            Word.Selection sel = app?.Selection;
-            if (sel == null || sel.Range == null)
-                return;
-
-            // Nếu Selection rỗng thì không làm gì
-            if (string.IsNullOrWhiteSpace(sel.Range.Text) && (sel.ShapeRange == null || sel.ShapeRange.Count == 0))
-                return;
-
-            var prevCursor = Cursor.Current;
-            Cursor.Current = Cursors.WaitCursor;
-            bool prevScreenUpdating = app.ScreenUpdating;
-            try
-            {
-                app.ScreenUpdating = false;
-
-                // (Tùy chọn) thiết lập mặc định highlight cho toàn application (bỏ/comment nếu không muốn ảnh hưởng toàn cục)
-                // app.Options.DefaultHighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
-
-                // Áp dụng cho Range của Selection
-                ApplyTimes13(sel.Range);
-
-                // Nếu selection chứa Shapes/TextFrames thì xử lý chúng
-                try
-                {
-                    if (sel.ShapeRange != null && sel.ShapeRange.Count > 0)
-                    {
-                        foreach (Word.Shape shp in sel.ShapeRange)
-                        {
-                            try
-                            {
-                                if (shp.TextFrame != null && shp.TextFrame.HasText == -1) // -1 == True
-                                {
-                                    ApplyTimes13(shp.TextFrame.TextRange);
-                                }
-                            }
-                            catch { /* bỏ qua shape không xử lý được */ }
-                        }
-                    }
-                }
-                catch { /* một số Selection không hỗ trợ ShapeRange -> bỏ qua */ }
-            }
-            finally
-            {
-                app.ScreenUpdating = prevScreenUpdating;
-                Cursor.Current = prevCursor;
-                Console.WriteLine("Đình Đức");
-            }
+            ApplyFormattingToSelection(ApplyTimes13);
         }
 
         private void ApplyParagraphSpacing(
@@ -330,28 +403,46 @@ namespace WordFontConverterAddin
             var app = Globals.ThisAddIn.Application;
             var sel = app.Selection;
 
-            if (sel == null || sel.Range == null)
+            if (sel == null)
             {
                 MessageBox.Show("Không xác định được vùng văn bản.");
                 return;
             }
 
-            Word.Range r = sel.Range;
-            Word.ParagraphFormat pf = r.ParagraphFormat;
+            Word.Range range = null;
+            Word.ParagraphFormat paragraphFormat = null;
+            try
+            {
+                range = sel.Range;
+                if (range == null)
+                {
+                    MessageBox.Show("Không xác định được vùng văn bản.");
+                    return;
+                }
 
-            // Rule giãn dòng
-            pf.LineSpacingRule = lineRule;
+                paragraphFormat = range.ParagraphFormat;
 
-            if (lineRule == Word.WdLineSpacing.wdLineSpaceMultiple)
-                pf.LineSpacing = lineSpacing;
+                // Rule giãn dòng
+                paragraphFormat.LineSpacingRule = lineRule;
 
-            // Before / After
-            pf.SpaceBefore = before;
-            pf.SpaceAfter = after;
+                if (lineRule == Word.WdLineSpacing.wdLineSpaceMultiple)
+                    paragraphFormat.LineSpacing = lineSpacing;
 
-            // Tắt auto spacing
-            pf.SpaceBeforeAuto = 0;
-            pf.SpaceAfterAuto = 0;
+                // Before / After
+                paragraphFormat.SpaceBefore = before;
+                paragraphFormat.SpaceAfter = after;
+
+                // Tắt auto spacing
+                paragraphFormat.SpaceBeforeAuto = 0;
+                paragraphFormat.SpaceAfterAuto = 0;
+            }
+            finally
+            {
+                if (paragraphFormat != null)
+                    Marshal.ReleaseComObject(paragraphFormat);
+                if (range != null)
+                    Marshal.ReleaseComObject(range);
+            }
         }
 
 
@@ -387,22 +478,14 @@ namespace WordFontConverterAddin
             if (string.IsNullOrWhiteSpace(input))
                 return;
 
-            // Làm sạch dữ liệu
-            input = input.Trim();
-
-            // Kiểm tra hợp lệ: chỉ được 1–2 chữ số
-            if (!System.Text.RegularExpressions.Regex.IsMatch(input, @"^\d{1,2}$"))
+            // Preserve the established 1–2 ASCII digit input convention.
+            // The pure parser is independently covered by NUnit tests.
+            float lineSpacingPt;
+            if (!ParagraphSpacingValueParser.TryParseSuffixToPoints(input, out lineSpacingPt))
             {
                 System.Windows.Forms.MessageBox.Show("Vui lòng chỉ nhập số (1–2 chữ số).");
                 return;
             }
-
-            // Chuyển thành hệ số giãn dòng 1.xx
-            float tail = float.Parse(input) / 100f;
-            float spacingValue = 1.0f + tail;
-
-            // Word dùng point → nhân 12
-            float lineSpacingPt = spacingValue * 12f;
 
             // Áp dụng bằng hàm chung
             ApplyParagraphSpacing(
@@ -423,166 +506,187 @@ namespace WordFontConverterAddin
             IndentHelper.SetIndent(0f, 0f, 12.7f);
         }
 
+        private void WithSelectedRange(Action<Word.Range> action)
+        {
+            if (action == null)
+                throw new ArgumentNullException(nameof(action));
+
+            Word.Range range = null;
+            try
+            {
+                range = Globals.ThisAddIn.Application.Selection.Range;
+                action(range);
+            }
+            finally
+            {
+                if (range != null && Marshal.IsComObject(range))
+                    Marshal.ReleaseComObject(range);
+            }
+        }
+
         private void btnHN_DMY_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Application app = Globals.ThisAddIn.Application;
-            Word.Range rng = app.Selection.Range;
-
-            // Gọi hàm helper để chèn ngày tháng
-            IndentHelper.InsertDateVN(
+            WithSelectedRange(rng => IndentHelper.InsertDateVN(
                 rng,
                 format: "Hà Nội, ngày {0} tháng {1} năm {2}",
                 fontName: "Times New Roman",
                 fontSize: 13,
                 bold: false,
                 italic: true,
-                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter
-            );
+                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter));
         }
-
         private void btnDMY_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Application app = Globals.ThisAddIn.Application;
-            Word.Range rng = app.Selection.Range;
-
-            // Gọi hàm helper để chèn ngày tháng
-            IndentHelper.InsertDateVN(
+            WithSelectedRange(rng => IndentHelper.InsertDateVN(
                 rng,
                 format: "Ngày {0} tháng {1} năm {2}",
                 fontName: "Times New Roman",
                 fontSize: 13,
                 bold: false,
                 italic: true,
-                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter
-            );
+                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter));
         }
-
         private void btnshort_DMY_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Application app = Globals.ThisAddIn.Application;
-            Word.Range rng = app.Selection.Range;
-
-            // Gọi hàm helper để chèn ngày tháng
-            IndentHelper.InsertDateVN(
+            WithSelectedRange(rng => IndentHelper.InsertDateVN(
                 rng,
                 format: "{0}/{1}/{2}",
                 fontName: "Times New Roman",
                 fontSize: 13,
                 bold: false,
                 italic: true,
-                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter
-            );
+                alignment: Word.WdParagraphAlignment.wdAlignParagraphCenter));
         }
-
         private void btnTP_B8_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "TRƯỞNG PHÒNG",
-                name: "Thượng tá Đặng Văn Tăng"
-            );
+                name: "Thượng tá Đặng Văn Tăng"));
         }
-
         private void btnPP_B8_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "PHÓ TRƯỞNG PHÒNG",
-                name: "Trung tá Nguyễn Văn Hào"
-            );
+                name: "Trung tá Nguyễn Văn Hào"));
         }
-
         private void btnKTCN_Tang_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "PHÒNG KTCN",
-                name: "Đặng Văn Tăng"
-            );
+                name: "Đặng Văn Tăng"));
         }
-
         private void btnKTCN_Hao_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "PHÒNG KTCN",
-                name: "Nguyễn Văn Hào"
-            );
+                name: "Nguyễn Văn Hào"));
         }
-
         private void btnGiamdoc_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "GIÁM ĐỐC",
-                name: "Đại tá Nguyễn Đức Dũng"
-            );
+                name: "Đại tá Nguyễn Đức Dũng"));
         }
-
         private void btnLayout_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            var doc = app.ActiveDocument;
-            if (doc == null) return;
-
-            var sel = app.Selection;
-            if (sel != null && sel.Range != null)
-            {
-                // If selection spans across multiple sections, apply to each involved section
-                Word.Range r = sel.Range;
-                int startSecIndex = r.Sections[1].Index;
-                int endSecIndex = r.Sections[r.Sections.Count].Index;
-
-                for (int i = startSecIndex; i <= endSecIndex; i++)
-                {
-                    var sec = doc.Sections[i];
-                    PageSetupHelper.SetPageForSection(
-                        sec,
-                        Word.WdPaperSize.wdPaperA4,
-                        Word.WdOrientation.wdOrientPortrait,
-                        35, 15, 25, 20
-                    );
-                }
-            }
+            ApplyPageLayoutToSelection(
+                Word.WdPaperSize.wdPaperA4,
+                Word.WdOrientation.wdOrientPortrait,
+                35f, 15f, 25f, 20f);
         }
 
         private void btnA4ngang_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            var doc = app?.ActiveDocument;
-            if (doc == null)
-            {
-                System.Windows.Forms.MessageBox.Show("Không có tài liệu Word đang mở.");
-                return;
-            }
+            ApplyPageLayoutToSelection(
+                Word.WdPaperSize.wdPaperA4,
+                Word.WdOrientation.wdOrientLandscape,
+                10f, 10f, 20f, 15f);
+        }
 
-            var sel = app.Selection;
-            if (sel != null && sel.Range != null)
-            {
-                Word.Range r = sel.Range;
-                int startSecIndex = r.Sections[1].Index;
-                int endSecIndex = r.Sections[r.Sections.Count].Index;
+        // Selection and Application belong to the live VSTO host. The Range,
+        // Sections collections and Section wrappers acquired here are local
+        // COM objects and are released deterministically.
+        private static void ApplyPageLayoutToSelection(
+            Word.WdPaperSize paperSize,
+            Word.WdOrientation orientation,
+            float topMm,
+            float bottomMm,
+            float leftMm,
+            float rightMm)
+        {
+            Word.Application app = Globals.ThisAddIn.Application;
+            Word.Document document = app.ActiveDocument;
+            Word.Selection selection = app.Selection;
+            Word.Range selectionRange = null;
+            Word.Sections selectedSections = null;
+            Word.Section firstSelectedSection = null;
+            Word.Section lastSelectedSection = null;
+            Word.Sections documentSections = null;
 
-                for (int i = startSecIndex; i <= endSecIndex; i++)
+            try
+            {
+                if (document == null)
                 {
-                    var sec = doc.Sections[i];
-                    PageSetupHelper.SetPageForSection(
-                        sec,
-                        Word.WdPaperSize.wdPaperA4,
-                        Word.WdOrientation.wdOrientLandscape,
-                        10f, 10f, 20f, 15f
-                    );
+                    MessageBox.Show("Không có tài liệu Word đang mở.");
+                    return;
                 }
+
+                if (selection == null)
+                    return;
+
+                selectionRange = selection.Range;
+                selectedSections = selectionRange.Sections;
+                if (selectedSections == null || selectedSections.Count == 0)
+                    return;
+
+                firstSelectedSection = selectedSections[1];
+                lastSelectedSection = selectedSections[selectedSections.Count];
+                int startSectionIndex = firstSelectedSection.Index;
+                int endSectionIndex = lastSelectedSection.Index;
+
+                documentSections = document.Sections;
+                for (int i = startSectionIndex; i <= endSectionIndex; i++)
+                {
+                    Word.Section section = null;
+                    try
+                    {
+                        section = documentSections[i];
+                        PageSetupHelper.SetPageForSection(
+                            section,
+                            paperSize,
+                            orientation,
+                            topMm,
+                            bottomMm,
+                            leftMm,
+                            rightMm);
+                    }
+                    finally
+                    {
+                        if (section != null)
+                            Marshal.ReleaseComObject(section);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Không thể thiết lập khổ giấy cho vùng đã chọn.\n\n" + ex.Message,
+                    "Word Font Converter",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (documentSections != null) Marshal.ReleaseComObject(documentSections);
+                if (lastSelectedSection != null) Marshal.ReleaseComObject(lastSelectedSection);
+                if (firstSelectedSection != null) Marshal.ReleaseComObject(firstSelectedSection);
+                if (selectedSections != null) Marshal.ReleaseComObject(selectedSections);
+                if (selectionRange != null) Marshal.ReleaseComObject(selectionRange);
             }
         }
 
@@ -601,26 +705,18 @@ namespace WordFontConverterAddin
 
         private void btnThoDuc_Click(object sender, RibbonControlEventArgs e)
         {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
-                rng,
-                title: "KT. GIÁM ĐỐC" + "\r\n"+ "PHÓ GIÁM ĐỐC",
-                name: "Đại tá Nguyễn Thọ Đức"
-            );
-        }
-
-        private void btnKhuatDung_Click(object sender, RibbonControlEventArgs e)
-        {
-            Word.Range rng = Globals.ThisAddIn.Application.Selection.Range;
-
-            IndentHelper.InsertTwoLineSignature(
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
                 rng,
                 title: "KT. GIÁM ĐỐC" + "\r\n" + "PHÓ GIÁM ĐỐC",
-                name: "Đại tá Khuất Văn Dũng"
-            );
+                name: "Đại tá Nguyễn Thọ Đức"));
         }
-
+        private void btnKhuatDung_Click(object sender, RibbonControlEventArgs e)
+        {
+            WithSelectedRange(rng => IndentHelper.InsertTwoLineSignature(
+                rng,
+                title: "KT. GIÁM ĐỐC" + "\r\n" + "PHÓ GIÁM ĐỐC",
+                name: "Đại tá Khuất Văn Dũng"));
+        }
         private void btnOneRowSign_Click(object sender, RibbonControlEventArgs e)
         {
             OneRowSignHelper.CreateOneRowSign();
@@ -647,7 +743,114 @@ namespace WordFontConverterAddin
             object sender,
             RibbonControlEventArgs e)
         {
-            FigureCaptionHelper.InsertCaption();
+            CaptionWorkflowHelper.ShowMenu();
+        }
+
+        private void btnCreateToc_Click(object sender, RibbonControlEventArgs e)
+        {
+            Word.Document document = null;
+            Word.TablesOfContents tablesOfContents = null;
+            Word.TableOfContents createdOrUpdatedToc = null;
+            Word.Range selectionRange = null;
+            Word.Range insertionRange = null;
+
+            try
+            {
+                Word.Application app = Globals.ThisAddIn.Application;
+                document = app.ActiveDocument;
+                if (document == null)
+                {
+                    MessageBox.Show("Không có tài liệu Word đang mở.");
+                    return;
+                }
+
+                tablesOfContents = document.TablesOfContents;
+                if (tablesOfContents.Count > 0)
+                {
+                    for (int i = 1; i <= tablesOfContents.Count; i++)
+                    {
+                        Word.TableOfContents existingToc = null;
+                        try
+                        {
+                            existingToc = tablesOfContents[i];
+                            existingToc.UseHeadingStyles = true;
+                            existingToc.UpperHeadingLevel = 1;
+                            existingToc.LowerHeadingLevel = 6;
+                            existingToc.UseFields = false;
+                            existingToc.RightAlignPageNumbers = true;
+                            existingToc.IncludePageNumbers = true;
+                            existingToc.UseHyperlinks = true;
+                            existingToc.TabLeader = Word.WdTabLeader.wdTabLeaderDots;
+                            existingToc.Update();
+                        }
+                        finally
+                        {
+                            if (existingToc != null)
+                                Marshal.ReleaseComObject(existingToc);
+                        }
+                    }
+
+                    MessageBox.Show(
+                        "Đã cập nhật mục lục hiện có. Nếu nội dung chưa đầy đủ, hãy kiểm tra các tiêu đề đã được gán Heading 1–6.");
+                    return;
+                }
+
+                Word.Selection selection = app.Selection; // Host-owned.
+                selectionRange = selection.Range;
+                insertionRange = selectionRange.Duplicate;
+                if (insertionRange.Start != insertionRange.End)
+                    insertionRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                object useHeadingStyles = true;
+                object upperHeadingLevel = 1;
+                object lowerHeadingLevel = 6;
+                object useFields = false;
+                object tableId = Type.Missing;
+                object rightAlignPageNumbers = true;
+                object includePageNumbers = true;
+                object addedStyles = Type.Missing;
+                object useHyperlinks = true;
+                object hidePageNumbersInWeb = false;
+                object useOutlineLevels = false;
+
+                createdOrUpdatedToc = tablesOfContents.Add(
+                    insertionRange,
+                    ref useHeadingStyles,
+                    ref upperHeadingLevel,
+                    ref lowerHeadingLevel,
+                    ref useFields,
+                    ref tableId,
+                    ref rightAlignPageNumbers,
+                    ref includePageNumbers,
+                    ref addedStyles,
+                    ref useHyperlinks,
+                    ref hidePageNumbersInWeb,
+                    ref useOutlineLevels);
+                createdOrUpdatedToc.TabLeader = Word.WdTabLeader.wdTabLeaderDots;
+
+                MessageBox.Show(
+                    "Đã tạo mục lục tự động từ Heading 1–6. Khi nội dung thay đổi, nhấn nút này lần nữa để cập nhật.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Không thể tạo hoặc cập nhật mục lục. Hãy kiểm tra tài liệu có sử dụng Heading 1–6.\n\n" + ex.Message,
+                    "Word Font Converter",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                if (createdOrUpdatedToc != null)
+                    Marshal.ReleaseComObject(createdOrUpdatedToc);
+                if (insertionRange != null)
+                    Marshal.ReleaseComObject(insertionRange);
+                if (selectionRange != null)
+                    Marshal.ReleaseComObject(selectionRange);
+                if (tablesOfContents != null)
+                    Marshal.ReleaseComObject(tablesOfContents);
+                // ActiveDocument is host-owned; do not release it here.
+            }
         }
     }
 }

@@ -121,7 +121,9 @@ This is a target, not a demand to create empty abstractions. Create a service on
 - Signature insertion writes once and formats title and name through separate ranges; defaults are title 13 pt and name 14 pt. The five blank paragraphs are preserved.
 - One Row Sign removes redundant per-border and repeated font-formatting COM calls while retaining the same table dimensions, appearance, and cursor destination.
 - TieuDeHelper now reports the operation stage when an exception escapes, no longer silently suppresses COM failures while creating the two anchored underline Shapes, and attempts to delete the newly created table if a later operation fails so the document is not left with a partial title block. The Shape technique and its positioning logic are intentionally retained.
-- Style BCTK now reuses existing linked ListTemplates for Heading 1–6 and independent list styles, and releases each locally acquired ListLevel wrapper after configuration. This reduces template accumulation on repeated clicks; Word runtime behavior remains to be verified.\n- These changes are static-source changes only; they still require Debug/Release build and Word Desktop tests.
+- Style BCTK now reuses existing linked ListTemplates for Heading 1–6 and independent list styles, and releases each locally acquired ListLevel wrapper after configuration. This reduces template accumulation on repeated clicks; Word runtime behavior remains to be verified.
+- Caption label and paragraph-style lookup now enumerate existing collection members instead of using catch-all exception handling; unexpected COM errors propagate. Word runtime behavior remains to be verified.
+- These changes are static-source changes only; they still require Debug/Release build and Word Desktop tests.
 
 ## 5. Cross-cutting acceptance criteria
 - No deletion/replacement of user content unless explicitly required by feature behavior.

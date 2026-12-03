@@ -96,7 +96,8 @@ namespace WordFontConverterAddin.Features.Captions
                 captionParagraph = captionParagraphs[1];
                 sourceCaptionRange = captionParagraph.Range;
                 captionRange = sourceCaptionRange.Duplicate;
-                captionStyle = GetOrCreateCaptionParagraphStyle(document, styleName);
+                captionStyle = WordFontConverterAddin.Features.ReportStyles.StyleBCTKHelper
+                    .ConfigureCaptionStyle(document, styleName, app);
                 object styleObject = captionStyle;
                 captionRange.set_Style(ref styleObject);
 
@@ -148,57 +149,6 @@ namespace WordFontConverterAddin.Features.Captions
             }
         }
 
-
-        private static Word.Style GetOrCreateCaptionParagraphStyle(
-            Word.Document document,
-            string styleName)
-        {
-            Word.Styles styles = null;
-            try
-            {
-                styles = document.Styles;
-                for (int i = 1; i <= styles.Count; i++)
-                {
-                    Word.Style candidate = null;
-                    try
-                    {
-                        candidate = styles[i];
-                        if (string.Equals(candidate.NameLocal, styleName,
-                            StringComparison.OrdinalIgnoreCase))
-                        {
-                            Word.Style result = candidate;
-                            candidate = null;
-                            return result;
-                        }
-                    }
-                    finally
-                    {
-                        if (candidate != null)
-                            Marshal.ReleaseComObject(candidate);
-                    }
-                }
-
-                Word.Style created = styles.Add(
-                    Name: styleName,
-                    Type: Word.WdStyleType.wdStyleTypeParagraph);
-                try
-                {
-                    object baseStyle = Word.WdBuiltinStyle.wdStyleCaption;
-                    created.set_BaseStyle(ref baseStyle);
-                    return created;
-                }
-                catch
-                {
-                    Marshal.ReleaseComObject(created);
-                    throw;
-                }
-            }
-            finally
-            {
-                if (styles != null)
-                    Marshal.ReleaseComObject(styles);
-            }
-        }
 
         private static bool HasPrecedingHeading1(
             Word.Document document,

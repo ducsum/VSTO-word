@@ -849,6 +849,21 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         ///
         /// Nhờ vậy không phải tự tính tọa độ X/Y trên toàn trang.
         /// </summary>
+        private static void ApplyNativeUnderlineFallback(Word.Range textRange)
+        {
+            Word.Font fallbackFont = null;
+            try
+            {
+                fallbackFont = textRange.Font;
+                fallbackFont.Underline = Word.WdUnderline.wdUnderlineSingle;
+            }
+            finally
+            {
+                if (fallbackFont != null)
+                    Marshal.ReleaseComObject(fallbackFont);
+            }
+        }
+
         private static void AddUnderlineShape(
             Word.Document document,
             Word.Range textRange,
@@ -923,43 +938,56 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     }
                 }
 
+                // =========================================================
+                // 2. Đổi pixel -> point và giới hạn trong chiều rộng ô.
+                // =========================================================
                 if (screenWidth <= 0)
+                {
+                    ApplyNativeUnderlineFallback(textRange);
                     return;
+                }
 
-                // =========================================================
-                // 2. Đổi pixel -> point
-                //
-                // Không dùng PointsToScreenPixelsX vì Word Interop
-                // của project này không hỗ trợ method đó.
-                //
-                // Word GetPoint trả về pixel màn hình.
-                // 96 DPI => 1 point = 96 / 72 pixel.
-                // =========================================================
                 float dpiX = 96f;
-
                 using (System.Drawing.Graphics g =
                        System.Drawing.Graphics.FromHwnd(IntPtr.Zero))
                 {
                     dpiX = g.DpiX;
                 }
 
-                if (dpiX <= 0)
+                // A zero/invalid DPI must never produce invalid Shape geometry.
+                if (dpiX <= 0 || float.IsNaN(dpiX) || float.IsInfinity(dpiX))
                     dpiX = 96f;
 
-                float pixelsPerPoint =
-                    dpiX / 72f;
+                float measuredTextWidthPoints = screenWidth / (dpiX / 72f);
+                float maxCellWidthPoints = 0f;
+                Word.Cells cellsForWidth = null;
+                Word.Cell cellForWidth = null;
+                try
+                {
+                    cellsForWidth = anchorRange.Cells;
+                    if (cellsForWidth != null && cellsForWidth.Count > 0)
+                    {
+                        cellForWidth = cellsForWidth[1];
+                        maxCellWidthPoints = cellForWidth.Width - MmToPoint(2f);
+                    }
+                }
+                finally
+                {
+                    if (cellForWidth != null) Marshal.ReleaseComObject(cellForWidth);
+                    if (cellsForWidth != null) Marshal.ReleaseComObject(cellsForWidth);
+                }
 
-                float textWidth =
-                    screenWidth / pixelsPerPoint;
+                float lineWidth = UnderlineLayoutCalculator.CalculateLineWidth(
+                    measuredTextWidthPoints,
+                    maxCellWidthPoints,
+                    fraction,
+                    widthAdjustment);
 
-                if (textWidth <= 0)
+                if (lineWidth <= 0)
+                {
+                    ApplyNativeUnderlineFallback(textRange);
                     return;
-
-                // Chiều rộng đường kẻ
-                // GetPoint có thể trả về vùng đo hơi hẹp theo DPI/
-                // scaling của màn hình. Cho phép hiệu chỉnh riêng từng line.
-                float lineWidth =
-                    textWidth * fraction * widthAdjustment;
+                }
 
                 // =========================================================
                 // 3. Tạo Shape Line
@@ -1023,36 +1051,27 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 line.Rotation = 0f;
             }
-            catch (COMException ex)
+            catch (Exception)
             {
-                // Word can deny floating-shape insertion/positioning in some
-                // multi-column layouts (E_ACCESSDENIED). The title table and
-                // text are already valid; preserve the visual underline using
-                // native text formatting rather than failing the whole command.
-                if (ex.HResult == unchecked((int)0x80070005))
+                // Shape positioning is decorative and Word may reject it in
+                // multi-column, narrow-page, clipped, or protected layouts.
+                // Never fail title creation for an underline Shape: remove a
+                // partially-created Shape and use Word's native text underline.
+                if (line != null)
                 {
-                    if (line != null)
-                    {
-                        try { line.Delete(); }
-                        catch { /* Keep the original text-underline fallback. */ }
-                    }
-
-                    Word.Font fallbackFont = null;
-                    try
-                    {
-                        fallbackFont = textRange.Font;
-                        fallbackFont.Underline = Word.WdUnderline.wdUnderlineSingle;
-                    }
-                    finally
-                    {
-                        if (fallbackFont != null)
-                            Marshal.ReleaseComObject(fallbackFont);
-                    }
-                    return;
+                    try { line.Delete(); }
+                    catch { /* Best-effort cleanup of a partially-created Shape. */ }
                 }
 
-                throw new InvalidOperationException(
-                    "Không thể tạo đường gạch dưới '" + name + "'. " + ex.Message, ex);
+                try
+                {
+                    ApplyNativeUnderlineFallback(textRange);
+                }
+                catch
+                {
+                    // The title table/text remain usable for manual adjustment.
+                }
+                return;
             }
             finally
             {

@@ -155,3 +155,10 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - `FontSpacingHelper.SetNormalCharacterSpacing` now scopes the selection/paragraph Ranges, Paragraphs collection, Paragraph and Font wrappers. The live Word Selection remains host-owned.
 - `PageNumberHelper.InsertPageNumberTopCenter` now scopes the header ParagraphFormat wrapper explicitly alongside its existing header/field/page-number wrappers.
 - These are source-level COM ownership corrections. Build and Word Desktop regression tests remain required; no runtime result is implied.
+
+
+### Ribbon and pagination helper follow-up
+
+- `Ribbon1` selection-formatting helpers now capture/release their locally acquired `Font` and `Shading` wrappers. The TCVN3 conversion callback also captures its selected Range and Font explicitly; shared Application/Selection objects remain host-owned.
+- `PageNumberHelper.InsertPageNumberTopCenter` now captures and releases the header `ParagraphFormat` wrapper instead of accessing it through a property chain. Existing PAGE field, primary-header, Different First Page and per-section restart behavior is unchanged.
+- Word Desktop validation remains required for selected text, Shape text, page numbering and repeated invocation.

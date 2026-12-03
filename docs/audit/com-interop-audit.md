@@ -109,6 +109,8 @@ Recent changes now include automatic table/image paragraph styling and moving th
 - `IndentHelper.SetIndent` now explicitly scopes the selected Range and ParagraphFormat wrappers and releases both in `finally`. The host Selection/Application are not released.
 - `IndentHelper.InsertStyledText` now explicitly scopes the Font and ParagraphFormat wrappers and releases them in `finally`, including when Word throws during formatting.
 - Date text, font name/size, bold/italic values, paragraph alignment, line spacing and before/after spacing are unchanged.
-- `InsertDateVN` delegates to `InsertStyledText`; the incoming Range remains caller-owned. Ribbon date/signature callbacks still acquire their Selection.Range wrappers directly and need a separate call-site ownership pass. Do not alter insertion/cursor semantics while addressing that.
+- `InsertDateVN` delegates to `InsertStyledText`; the incoming Range remains caller-owned. Ribbon date and signature callbacks now route their locally acquired `Selection.Range` through `WithSelectedRange(Action<Word.Range>)`, which releases that wrapper in `finally` after the helper completes. The shared host Application/Selection are not released.
+- The three date callbacks and seven signature callbacks retain their original text, formatting arguments, and insertion call order. This is a call-site lifetime change only; no runtime behavior is claimed as verified.
+- During this pass, a malformed contextual exception expression in the three selection-formatting helpers was corrected to three compile-valid, operation-specific messages. This removes the undefined `method` reference and JavaScript-style `===` operators that would otherwise prevent C# compilation.
 - Runtime validation required: test all three date formats and both signature insertion paths in a normal document and in a header/footer story where Word permits the operation; confirm text and formatting remain unchanged.
 

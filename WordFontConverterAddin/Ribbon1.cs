@@ -143,11 +143,63 @@ namespace WordFontConverterAddin
             var sel = app.Selection; // Host-owned; do not release.
             Word.Range selectedRange = null;
             Word.Font selectedFont = null;
+            Word.Cells selectedCells = null;
 
             try
             {
                 selectedRange = sel.Range;
-                if (selectedRange != null && selectedRange.Text.Trim() != "")
+                if (selectedRange == null || selectedRange.Start == selectedRange.End)
+                {
+                    System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen văn bản hoặc chọn các ô trong bảng cần chuyển!");
+                    return;
+                }
+
+                // A Word table selection contains cell-end markers (\\a).
+                // Assigning converted text to the whole selection can flatten the
+                // table payload into one cell. Convert each selected cell's content
+                // independently and leave its final cell marker intact.
+                selectedCells = selectedRange.Cells;
+                if (selectedCells != null && selectedCells.Count > 0)
+                {
+                    for (int i = 1; i <= selectedCells.Count; i++)
+                    {
+                        Word.Cell cell = null;
+                        Word.Range cellRange = null;
+                        Word.Range contentRange = null;
+                        Word.Font cellFont = null;
+
+                        try
+                        {
+                            cell = selectedCells[i];
+                            cellRange = cell.Range;
+                            contentRange = cellRange.Duplicate;
+
+                            // Exclude only Word's end-of-cell marker (Chr(7)).
+                            // Keep the paragraph mark inside the cell.
+                            contentRange.End = contentRange.End - 1;
+
+                            string cellText = contentRange.Text;
+                            if (!string.IsNullOrEmpty(cellText))
+                            {
+                                contentRange.Text = Tcvn3Converter.Convert(cellText);
+                                cellFont = contentRange.Font;
+                                cellFont.Name = "Times New Roman";
+                            }
+                        }
+                        finally
+                        {
+                            if (cellFont != null) Marshal.ReleaseComObject(cellFont);
+                            if (contentRange != null) Marshal.ReleaseComObject(contentRange);
+                            if (cellRange != null) Marshal.ReleaseComObject(cellRange);
+                            if (cell != null) Marshal.ReleaseComObject(cell);
+                        }
+                    }
+
+                    return;
+                }
+
+                // Normal body text keeps the existing one-range conversion path.
+                if (!string.IsNullOrWhiteSpace(selectedRange.Text))
                 {
                     string convertedText = Tcvn3Converter.Convert(selectedRange.Text);
                     selectedRange.Text = convertedText;
@@ -157,11 +209,13 @@ namespace WordFontConverterAddin
                 }
                 else
                 {
-                    System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen đoạn văn bản cần chuyển!");
+                    System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen văn bản hoặc chọn các ô trong bảng cần chuyển!");
                 }
             }
             finally
             {
+                if (selectedCells != null)
+                    Marshal.ReleaseComObject(selectedCells);
                 if (selectedFont != null)
                     Marshal.ReleaseComObject(selectedFont);
                 if (selectedRange != null)

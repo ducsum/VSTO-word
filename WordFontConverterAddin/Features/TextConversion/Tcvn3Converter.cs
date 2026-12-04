@@ -25,6 +25,20 @@ namespace WordFontConverterAddin.Features.TextConversion
             get { return Tcvn3Characters.Length; }
         }
 
+        public static char GetSourceCharacter(int index)
+        {
+            if (index < 0 || index >= Tcvn3Characters.Length)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            return Tcvn3Characters[index];
+        }
+
+        public static char GetUnicodeCharacter(int index)
+        {
+            if (index < 0 || index >= UnicodeCharacters.Length)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            return UnicodeCharacters[index];
+        }
+
         public static string Convert(string value)
         {
             if (value == null)

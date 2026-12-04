@@ -137,35 +137,334 @@ namespace WordFontConverterAddin
         }
 
     
+        // Convert only legacy VnTime-family runs. This includes .VnTime,
+        // .VnTimeH, VnTime, VnTimeH and other names containing "VnTime".
+        // Inspecting each character avoids Font.Name returning null for mixed-font ranges.
+        private static void ConvertLegacyVnTimeRuns(Word.Range targetRange)
+        {
+            if (targetRange == null)
+                return;
+
+            Word.Characters characters = null;
+            Word.Range runRange = null;
+            int runStart = -1;
+            int runEnd = -1;
+
+            try
+            {
+                characters = targetRange.Characters;
+                int count = characters.Count;
+
+                for (int i = 1; i <= count; i++)
+                {
+                    Word.Range characterRange = null;
+                    Word.Font characterFont = null;
+                    bool isLegacyFont = false;
+                    int charStart = 0;
+                    int charEnd = 0;
+
+                    try
+                    {
+                        characterRange = characters[i];
+                        charStart = characterRange.Start;
+                        charEnd = characterRange.End;
+                        characterFont = characterRange.Font;
+                        string fontName = characterFont.Name as string;
+                        isLegacyFont = !string.IsNullOrEmpty(fontName) &&
+                            fontName.IndexOf("VnTime", StringComparison.OrdinalIgnoreCase) >= 0;
+                    }
+                    finally
+                    {
+                        if (characterFont != null) Marshal.ReleaseComObject(characterFont);
+                        if (characterRange != null) Marshal.ReleaseComObject(characterRange);
+                    }
+
+                    if (isLegacyFont)
+                    {
+                        if (runStart < 0)
+                            runStart = charStart;
+                        runEnd = charEnd;
+                    }
+                    else if (runStart >= 0)
+                    {
+                        ConvertLegacyRun(targetRange, runStart, runEnd);
+                        runStart = -1;
+                        runEnd = -1;
+                    }
+                }
+
+                if (runStart >= 0)
+                    ConvertLegacyRun(targetRange, runStart, runEnd);
+            }
+            finally
+            {
+                if (runRange != null) Marshal.ReleaseComObject(runRange);
+                if (characters != null) Marshal.ReleaseComObject(characters);
+            }
+        }
+
+        private static void ConvertLegacyRun(Word.Range parentRange, int start, int end)
+        {
+            Word.Range run = null;
+            Word.Font font = null;
+            try
+            {
+                if (parentRange == null || start >= end)
+                    return;
+
+                run = parentRange.Duplicate;
+                run.SetRange(start, end);
+                string sourceText = run.Text;
+                if (string.IsNullOrEmpty(sourceText))
+                    return;
+
+                string convertedText = Tcvn3Converter.Convert(sourceText);
+                if (!string.Equals(sourceText, convertedText, StringComparison.Ordinal))
+                    run.Text = convertedText;
+
+                font = run.Font;
+                font.Name = "Times New Roman";
+            }
+            finally
+            {
+                if (font != null) Marshal.ReleaseComObject(font);
+                if (run != null) Marshal.ReleaseComObject(run);
+            }
+        }
+
         private void button1_Click(object sender, RibbonControlEventArgs e)
         {
             var app = Globals.ThisAddIn.Application;
             var sel = app.Selection; // Host-owned; do not release.
             Word.Range selectedRange = null;
+            Word.Tables selectedTables = null;
             Word.Font selectedFont = null;
+            int originalStart = 0;
+            int originalEnd = 0;
+            bool oldScreenUpdating = app.ScreenUpdating;
 
             try
             {
                 selectedRange = sel.Range;
-                if (selectedRange != null && selectedRange.Text.Trim() != "")
+                if (selectedRange == null || selectedRange.Start == selectedRange.End)
                 {
-                    string convertedText = Tcvn3Converter.Convert(selectedRange.Text);
-                    selectedRange.Text = convertedText;
+                    System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen văn bản hoặc chọn các ô trong bảng cần chuyển!");
+                    return;
+                }
 
-                    selectedFont = selectedRange.Font;
+                originalStart = selectedRange.Start;
+                originalEnd = selectedRange.End;
+
+                // Range.Cells can omit cells for mixed text/table selections.
+                // Enumerate tables intersecting the selection, then inspect their
+                // cells and clip each cell to the user's original selection.
+                try
+                {
+                    selectedTables = selectedRange.Tables;
+                }
+                catch (COMException)
+                {
+                    selectedTables = null;
+                }
+
+                var selectedCellSpans = new List<Tuple<int, int>>();
+                var processedCellSpans = new HashSet<string>(StringComparer.Ordinal);
+                app.ScreenUpdating = false;
+
+                int totalCells = 0;
+                if (selectedTables != null)
+                {
+                    for (int tableIndex = 1; tableIndex <= selectedTables.Count; tableIndex++)
+                    {
+                        Word.Table table = null;
+                        Word.Cells tableCells = null;
+                        try
+                        {
+                            table = selectedTables[tableIndex];
+                            tableCells = table.Range.Cells;
+                            totalCells += tableCells.Count;
+                        }
+                        finally
+                        {
+                            if (tableCells != null) Marshal.ReleaseComObject(tableCells);
+                            if (table != null) Marshal.ReleaseComObject(table);
+                        }
+                    }
+                }
+
+                int processedCells = 0;
+                for (int tableIndex = 1; selectedTables != null && tableIndex <= selectedTables.Count; tableIndex++)
+                {
+                    Word.Table table = null;
+                    Word.Cells tableCells = null;
+                    try
+                    {
+                        table = selectedTables[tableIndex];
+                        tableCells = table.Range.Cells;
+                        for (int cellIndex = 1; cellIndex <= tableCells.Count; cellIndex++)
+                        {
+                            Word.Cell cell = null;
+                            Word.Range cellRange = null;
+                            Word.Range contentRange = null;
+                            try
+                            {
+                                cell = tableCells[cellIndex];
+                                cellRange = cell.Range;
+                                int cellStart = cellRange.Start;
+                                int cellEnd = cellRange.End;
+                                string spanKey = cellStart.ToString() + ":" + cellEnd.ToString();
+                                if (!processedCellSpans.Add(spanKey))
+                                    continue;
+
+                                // Only cells intersecting the original selection are eligible.
+                                int clippedStart = Math.Max(cellStart, originalStart);
+                                int clippedEnd = Math.Min(cellEnd - 1, originalEnd);
+                                if (clippedStart < clippedEnd)
+                                {
+                                    selectedCellSpans.Add(Tuple.Create(cellStart, cellEnd));
+                                    contentRange = cellRange.Duplicate;
+                                    contentRange.SetRange(clippedStart, clippedEnd);
+                                    ConvertLegacyVnTimeRuns(contentRange);
+                                }
+                            }
+                            finally
+                            {
+                                if (contentRange != null) Marshal.ReleaseComObject(contentRange);
+                                if (cellRange != null) Marshal.ReleaseComObject(cellRange);
+                                if (cell != null) Marshal.ReleaseComObject(cell);
+                            }
+
+                            processedCells++;
+                            if (processedCells == 1 || processedCells == totalCells ||
+                                processedCells % Math.Max(1, totalCells / 50) == 0)
+                            {
+                                app.StatusBar = string.Format("Đang chuyển Unicode trong bảng: {0}/{1} ô ({2}%)",
+                                    processedCells, totalCells, totalCells == 0 ? 100 : (processedCells * 100) / totalCells);
+                                System.Windows.Forms.Application.DoEvents();
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        if (tableCells != null) Marshal.ReleaseComObject(tableCells);
+                        if (table != null) Marshal.ReleaseComObject(table);
+                    }
+                }
+
+                // Then convert only the selected portions of paragraphs outside
+                // tables. Table paragraphs are skipped because their cells were
+                // already handled above.
+                Word.Paragraphs paragraphs = null;
+                try
+                {
+                    paragraphs = selectedRange.Paragraphs;
+                    int paragraphCount = paragraphs.Count;
+                    for (int i = 1; i <= paragraphCount; i++)
+                    {
+                        Word.Paragraph paragraph = null;
+                        Word.Range paragraphRange = null;
+                        try
+                        {
+                            paragraph = paragraphs[i];
+                            paragraphRange = paragraph.Range;
+
+                            // Word can report wdWithInTable inconsistently for
+                            // paragraph ranges adjacent to a table. Never rewrite a
+                            // paragraph that intersects a cell already processed above:
+                            // assigning its Text can consume a cell boundary and move
+                            // the paragraph into the first table cell.
+                            int paragraphStart = paragraphRange.Start;
+                            int paragraphEnd = paragraphRange.End;
+                            bool overlapsProcessedCell = selectedCellSpans.Any(span =>
+                                paragraphStart < span.Item2 && paragraphEnd > span.Item1);
+
+                            bool paragraphInTable = false;
+                            try
+                            {
+                                object inTable = paragraphRange.get_Information(Word.WdInformation.wdWithInTable);
+                                paragraphInTable = inTable is bool && (bool)inTable;
+
+                                // The Information flag can be unreliable for a
+                                // paragraph collection obtained from a mixed selection.
+                                // Tables.Count is an independent structural check.
+                                if (!paragraphInTable)
+                                {
+                                    Word.Tables containingTables = null;
+                                    try
+                                    {
+                                        containingTables = paragraphRange.Tables;
+                                        paragraphInTable = containingTables != null && containingTables.Count > 0;
+                                    }
+                                    finally
+                                    {
+                                        if (containingTables != null)
+                                            Marshal.ReleaseComObject(containingTables);
+                                    }
+                                }
+                            }
+                            catch (COMException)
+                            {
+                                paragraphInTable = true; // Fail closed: do not risk table structure.
+                            }
+
+                            if (!paragraphInTable && !overlapsProcessedCell)
+                            {
+                                // Never replace a paragraph mark. In Word, the
+                                // trailing \r is structural: replacing it can join
+                                // this paragraph to the following table and move the
+                                // paragraph text into the first cell.
+                                Word.Range paragraphContent = null;
+                                try
+                                {
+                                    paragraphContent = paragraphRange.Duplicate;
+                                    paragraphContent.Start = Math.Max(paragraphContent.Start, originalStart);
+                                    paragraphContent.End = Math.Min(paragraphContent.End - 1, originalEnd);
+                                    if (paragraphContent.Start < paragraphContent.End)
+                                    {
+                                        ConvertLegacyVnTimeRuns(paragraphContent);
+                                    }
+                                }
+                                finally
+                                {
+                                    if (paragraphContent != null)
+                                        Marshal.ReleaseComObject(paragraphContent);
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            if (paragraphRange != null) Marshal.ReleaseComObject(paragraphRange);
+                            if (paragraph != null) Marshal.ReleaseComObject(paragraph);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (paragraphs != null) Marshal.ReleaseComObject(paragraphs);
+                }
+
+                // Re-select the original document span (mapping is one UTF-16 char
+                // to one UTF-16 char) and apply the font once to the complete result.
+                sel.SetRange(originalStart, originalEnd);
+                Word.Range convertedRange = null;
+                try
+                {
+                    convertedRange = sel.Range;
+                    selectedFont = convertedRange.Font;
                     selectedFont.Name = "Times New Roman";
                 }
-                else
+                finally
                 {
-                    System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen đoạn văn bản cần chuyển!");
+                    if (convertedRange != null) Marshal.ReleaseComObject(convertedRange);
                 }
             }
             finally
             {
-                if (selectedFont != null)
-                    Marshal.ReleaseComObject(selectedFont);
-                if (selectedRange != null)
-                    Marshal.ReleaseComObject(selectedRange);
+                app.ScreenUpdating = oldScreenUpdating;
+                app.StatusBar = string.Empty; // Clear custom progress text; Interop exposes StatusBar as a write-only string.
+                if (selectedFont != null) Marshal.ReleaseComObject(selectedFont);
+                if (selectedTables != null) Marshal.ReleaseComObject(selectedTables);
+                if (selectedRange != null) Marshal.ReleaseComObject(selectedRange);
             }
         }
 

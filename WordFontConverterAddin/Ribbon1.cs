@@ -142,7 +142,12 @@ namespace WordFontConverterAddin
             var app = Globals.ThisAddIn.Application;
             var sel = app.Selection; // Host-owned; do not release.
             Word.Range selectedRange = null;
+            Word.Cells selectedCells = null;
             Word.Font selectedFont = null;
+            int originalStart = 0;
+            int originalEnd = 0;
+            bool oldScreenUpdating = app.ScreenUpdating;
+            string oldStatusBar = app.StatusBar;
 
             try
             {
@@ -153,8 +158,9 @@ namespace WordFontConverterAddin
                     return;
                 }
 
-                // Detect table context without requesting Range.Cells: Word throws
-                // COMException for ordinary text ranges when that collection is read.
+                originalStart = selectedRange.Start;
+                originalEnd = selectedRange.End;
+
                 bool isInTable = false;
                 try
                 {
@@ -168,87 +174,78 @@ namespace WordFontConverterAddin
 
                 if (isInTable)
                 {
-                    // Avoid enumerating cells (several COM calls per cell). Use Word's
-                    // native Find/ReplaceAll scoped to the selected Range, once per
-                    // distinct legacy character. Word edits each occurrence in place,
-                    // preserving cell boundaries, merged cells and paragraph structure.
-                    ConvertTcvn3InWordRange(selectedRange);
+                    // A single-pass in-memory conversion is essential: some Unicode
+                    // output characters also exist in the legacy source map. Word
+                    // Find/ReplaceAll passes therefore can convert an output again.
+                    // Read/convert/write each cell once to preserve table markers.
+                    selectedCells = selectedRange.Cells;
+                    int cellCount = selectedCells.Count;
+                    app.ScreenUpdating = false;
 
-                    selectedFont = selectedRange.Font;
-                    selectedFont.Name = "Times New Roman";
-                    return;
-                }
+                    for (int i = 1; i <= cellCount; i++)
+                    {
+                        Word.Cell cell = null;
+                        Word.Range cellRange = null;
+                        Word.Range contentRange = null;
+                        try
+                        {
+                            cell = selectedCells[i];
+                            cellRange = cell.Range;
+                            contentRange = cellRange.Duplicate;
+                            contentRange.End = contentRange.End - 1; // Keep cell-end marker.
 
-                // Normal body text keeps the existing one-range conversion path.
-                if (!string.IsNullOrWhiteSpace(selectedRange.Text))
-                {
-                    string convertedText = Tcvn3Converter.Convert(selectedRange.Text);
-                    selectedRange.Text = convertedText;
+                            string cellText = contentRange.Text;
+                            string convertedText = Tcvn3Converter.Convert(cellText);
+                            if (!string.Equals(cellText, convertedText, StringComparison.Ordinal))
+                                contentRange.Text = convertedText;
+                        }
+                        finally
+                        {
+                            if (contentRange != null) Marshal.ReleaseComObject(contentRange);
+                            if (cellRange != null) Marshal.ReleaseComObject(cellRange);
+                            if (cell != null) Marshal.ReleaseComObject(cell);
+                        }
 
-                    selectedFont = selectedRange.Font;
-                    selectedFont.Name = "Times New Roman";
+                        if (i == 1 || i == cellCount || i % Math.Max(1, cellCount / 50) == 0)
+                        {
+                            app.StatusBar = string.Format("Đang chuyển Unicode trong bảng: {0}/{1} ô ({2}%)",
+                                i, cellCount, (i * 100) / cellCount);
+                            System.Windows.Forms.Application.DoEvents();
+                        }
+                    }
                 }
                 else
                 {
-                    System.Windows.Forms.MessageBox.Show("Vui lòng bôi đen văn bản hoặc chọn các ô trong bảng cần chuyển!");
+                    string sourceText = selectedRange.Text;
+                    if (!string.IsNullOrWhiteSpace(sourceText))
+                    {
+                        string convertedText = Tcvn3Converter.Convert(sourceText);
+                        selectedRange.Text = convertedText;
+                    }
                 }
-            }
-            finally
-            {
-                if (selectedFont != null)
-                    Marshal.ReleaseComObject(selectedFont);
-                if (selectedRange != null)
-                    Marshal.ReleaseComObject(selectedRange);
-            }
-        }
 
-        private static void ConvertTcvn3InWordRange(Word.Range targetRange)
-        {
-            Word.Find find = null;
-            try
-            {
-                find = targetRange.Find;
-                object matchCase = true;
-                object matchWholeWord = false;
-                object matchWildcards = false;
-                object matchSoundsLike = false;
-                object matchAllWordForms = false;
-                object forward = true;
-                object wrap = Word.WdFindWrap.wdFindStop;
-                object format = false;
-                object replace = Word.WdReplace.wdReplaceAll;
-                object matchKashida = false;
-                object matchDiacritics = false;
-                object matchAlefHamza = false;
-                object matchControl = false;
-
-                for (int i = 0; i < Tcvn3Converter.MappingCount; i++)
+                // Re-select the original document span (mapping is one UTF-16 char
+                // to one UTF-16 char) and apply the font once to the complete result.
+                sel.SetRange(originalStart, originalEnd);
+                Word.Range convertedRange = null;
+                try
                 {
-                    object findText = Tcvn3Converter.GetSourceCharacter(i).ToString();
-                    object replaceWith = Tcvn3Converter.GetUnicodeCharacter(i).ToString();
-
-                    find.Execute(
-                        ref findText,
-                        ref matchCase,
-                        ref matchWholeWord,
-                        ref matchWildcards,
-                        ref matchSoundsLike,
-                        ref matchAllWordForms,
-                        ref forward,
-                        ref wrap,
-                        ref format,
-                        ref replaceWith,
-                        ref replace,
-                        ref matchKashida,
-                        ref matchDiacritics,
-                        ref matchAlefHamza,
-                        ref matchControl);
+                    convertedRange = sel.Range;
+                    selectedFont = convertedRange.Font;
+                    selectedFont.Name = "Times New Roman";
+                }
+                finally
+                {
+                    if (convertedRange != null) Marshal.ReleaseComObject(convertedRange);
                 }
             }
             finally
             {
-                if (find != null)
-                    Marshal.ReleaseComObject(find);
+                app.ScreenUpdating = oldScreenUpdating;
+                app.StatusBar = oldStatusBar;
+                if (selectedFont != null) Marshal.ReleaseComObject(selectedFont);
+                if (selectedCells != null) Marshal.ReleaseComObject(selectedCells);
+                if (selectedRange != null) Marshal.ReleaseComObject(selectedRange);
             }
         }
 

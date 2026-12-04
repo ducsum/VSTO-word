@@ -147,7 +147,6 @@ namespace WordFontConverterAddin
             int originalStart = 0;
             int originalEnd = 0;
             bool oldScreenUpdating = app.ScreenUpdating;
-            string oldStatusBar = app.StatusBar;
 
             try
             {
@@ -242,7 +241,7 @@ namespace WordFontConverterAddin
             finally
             {
                 app.ScreenUpdating = oldScreenUpdating;
-                app.StatusBar = oldStatusBar;
+                app.StatusBar = false; // Reset Word's built-in status bar; StatusBar is write-only in the interop API.
                 if (selectedFont != null) Marshal.ReleaseComObject(selectedFont);
                 if (selectedCells != null) Marshal.ReleaseComObject(selectedCells);
                 if (selectedRange != null) Marshal.ReleaseComObject(selectedRange);

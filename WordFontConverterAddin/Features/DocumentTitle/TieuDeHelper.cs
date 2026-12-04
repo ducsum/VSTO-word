@@ -311,8 +311,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                     SetCellText(
                         table, 1, 1,
-                        "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\\r" +
-                        (string.IsNullOrWhiteSpace(departmentLine) ? string.Empty : departmentLine + "\\r") +
+                        "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\r" +
+                        (string.IsNullOrWhiteSpace(departmentLine) ? string.Empty : departmentLine + "\r") +
                         "NHÀ MÁY Z199");
 
                     // Dòng 1

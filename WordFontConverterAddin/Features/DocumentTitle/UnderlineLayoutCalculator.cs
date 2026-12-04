@@ -12,12 +12,16 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             float measuredTextWidthPoints,
             float maximumCellWidthPoints,
             float fraction,
-            float widthAdjustment)
+            float widthAdjustment,
+            float insetPerSidePoints)
         {
             if (!IsPositiveFinite(measuredTextWidthPoints) ||
                 !IsPositiveFinite(maximumCellWidthPoints) ||
                 !IsPositiveFinite(fraction) ||
-                !IsPositiveFinite(widthAdjustment))
+                !IsPositiveFinite(widthAdjustment) ||
+                insetPerSidePoints < 0f ||
+                float.IsNaN(insetPerSidePoints) ||
+                float.IsInfinity(insetPerSidePoints))
             {
                 return 0f;
             }
@@ -28,8 +32,13 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             if (!IsPositiveFinite(requestedWidth))
                 return 0f;
 
+            // Shorten both ends equally so the centered Shape fits the visible text.
+            float fittedWidth = requestedWidth - (2f * insetPerSidePoints);
+            if (!IsPositiveFinite(fittedWidth))
+                return 0f;
+
             // Never let a floating Shape extend beyond the usable cell width.
-            return Math.Min(requestedWidth, maximumCellWidthPoints);
+            return Math.Min(fittedWidth, maximumCellWidthPoints);
         }
 
         private static bool IsPositiveFinite(float value)

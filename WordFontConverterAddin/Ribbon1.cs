@@ -1031,6 +1031,11 @@ namespace WordFontConverterAddin
             TieuDeHelper.CreateTieuDe();
         }
 
+        private void btnTieuDeDonVi_Click(object sender, RibbonControlEventArgs e)
+        {
+            TieuDeHelper.CreateTieuDeDonVi();
+        }
+
         private void btnStyleBCTK_Click(
     object sender,
     RibbonControlEventArgs e)

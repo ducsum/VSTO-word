@@ -346,6 +346,24 @@ namespace WordFontConverterAddin
                             {
                                 object inTable = paragraphRange.get_Information(Word.WdInformation.wdWithInTable);
                                 paragraphInTable = inTable is bool && (bool)inTable;
+
+                                // The Information flag can be unreliable for a
+                                // paragraph collection obtained from a mixed selection.
+                                // Tables.Count is an independent structural check.
+                                if (!paragraphInTable)
+                                {
+                                    Word.Tables containingTables = null;
+                                    try
+                                    {
+                                        containingTables = paragraphRange.Tables;
+                                        paragraphInTable = containingTables != null && containingTables.Count > 0;
+                                    }
+                                    finally
+                                    {
+                                        if (containingTables != null)
+                                            Marshal.ReleaseComObject(containingTables);
+                                    }
+                                }
                             }
                             catch (COMException)
                             {

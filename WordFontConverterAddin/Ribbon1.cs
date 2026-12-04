@@ -164,8 +164,17 @@ namespace WordFontConverterAddin
                 // tables, or text on both sides of a table. Process table cells and
                 // non-table paragraphs separately so no assignment ever spans cell
                 // boundary markers.
-                selectedCells = selectedRange.Cells;
-                int cellCount = selectedCells.Count;
+                try
+                {
+                    selectedCells = selectedRange.Cells;
+                }
+                catch (COMException)
+                {
+                    // A selection containing only ordinary text has no Cells collection.
+                    selectedCells = null;
+                }
+
+                int cellCount = selectedCells != null ? selectedCells.Count : 0;
                 app.ScreenUpdating = false;
 
                 // First convert each intersecting table cell exactly once.

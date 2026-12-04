@@ -13,10 +13,7 @@ namespace WordFontConverterAddin.Tests
         [TestCase(100f, 100f, 0f, 1f)]
         [TestCase(100f, 100f, 1f, 0f)]
         public void CalculateLineWidth_InvalidGeometry_ReturnsZero(
-            float textWidth,
-            float cellWidth,
-            float fraction,
-            float adjustment)
+            float textWidth, float cellWidth, float fraction, float adjustment)
         {
             Assert.That(
                 UnderlineLayoutCalculator.CalculateLineWidth(
@@ -46,6 +43,24 @@ namespace WordFontConverterAddin.Tests
                 widthAdjustment: 1f);
 
             Assert.That(result, Is.EqualTo(100f).Within(0.001f));
+        }
+
+        [Test]
+        public void CalculateLineWidth_InsetShortensBothEndsByRequestedAmount()
+        {
+            var result = UnderlineLayoutCalculator.CalculateLineWidth(
+                200f, 250f, 1f, 1f, 7.086614f);
+
+            Assert.That(result, Is.EqualTo(185.82677f).Within(0.001f));
+        }
+
+        [Test]
+        public void CalculateLineWidth_ReturnsZeroWhenInsetsConsumeLine()
+        {
+            var result = UnderlineLayoutCalculator.CalculateLineWidth(
+                10f, 100f, 1f, 1f, 5f);
+
+            Assert.That(result, Is.EqualTo(0f));
         }
     }
 }

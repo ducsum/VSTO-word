@@ -154,58 +154,27 @@ namespace WordFontConverterAddin
                     return;
                 }
 
-                // A Word table selection contains cell-end markers (\\a).
-                // Assigning converted text to the whole selection can flatten the
-                // table payload into one cell. Convert each selected cell's content
-                // independently and leave its final cell marker intact.
-                // Range.Cells is valid for table ranges, but Word throws
-                // "There is no table at this location" for an ordinary text range.
-                // Treat that specific COM access path as "not a table" and continue
-                // through the normal text conversion below.
+                // Detect table context without requesting Range.Cells: Word throws
+                // COMException for ordinary text ranges when that collection is read.
+                bool isInTable = false;
                 try
                 {
-                    selectedCells = selectedRange.Cells;
+                    object inTable = sel.get_Information(Word.WdInformation.wdWithInTable);
+                    isInTable = inTable is bool && (bool)inTable;
                 }
                 catch (COMException)
                 {
-                    selectedCells = null;
+                    isInTable = false;
                 }
 
-                int selectedCellCount = selectedCells != null ? selectedCells.Count : 0;
-                if (selectedCellCount > 0)
+                if (isInTable)
                 {
-                    for (int i = 1; i <= selectedCellCount; i++)
-                    {
-                        Word.Cell cell = null;
-                        Word.Range cellRange = null;
-                        Word.Range contentRange = null;
+                    // Avoid enumerating cells (several COM calls per cell). Use Word's
+                    // native Find/ReplaceAll scoped to the selected Range, once per
+                    // distinct legacy character. Word edits each occurrence in place,
+                    // preserving cell boundaries, merged cells and paragraph structure.
+                    ConvertTcvn3InWordRange(selectedRange);
 
-                        try
-                        {
-                            cell = selectedCells[i];
-                            cellRange = cell.Range;
-                            contentRange = cellRange.Duplicate;
-
-                            // Exclude only Word's end-of-cell marker (Chr(7)).
-                            // Keep the paragraph mark inside the cell.
-                            contentRange.End = contentRange.End - 1;
-
-                            string cellText = contentRange.Text;
-                            if (!string.IsNullOrEmpty(cellText))
-                            {
-                                contentRange.Text = Tcvn3Converter.Convert(cellText);
-                            }
-                        }
-                        finally
-                        {
-                            if (contentRange != null) Marshal.ReleaseComObject(contentRange);
-                            if (cellRange != null) Marshal.ReleaseComObject(cellRange);
-                            if (cell != null) Marshal.ReleaseComObject(cell);
-                        }
-                    }
-
-                    // Apply the font once to the selected table range instead of
-                    // making one additional Font COM round-trip for every cell.
                     selectedFont = selectedRange.Font;
                     selectedFont.Name = "Times New Roman";
                     return;
@@ -233,6 +202,56 @@ namespace WordFontConverterAddin
                     Marshal.ReleaseComObject(selectedFont);
                 if (selectedRange != null)
                     Marshal.ReleaseComObject(selectedRange);
+            }
+        }
+
+        private static void ConvertTcvn3InWordRange(Word.Range targetRange)
+        {
+            Word.Find find = null;
+            try
+            {
+                find = targetRange.Find;
+                object matchCase = true;
+                object matchWholeWord = false;
+                object matchWildcards = false;
+                object matchSoundsLike = false;
+                object matchAllWordForms = false;
+                object forward = true;
+                object wrap = Word.WdFindWrap.wdFindStop;
+                object format = false;
+                object replace = Word.WdReplace.wdReplaceAll;
+                object matchKashida = false;
+                object matchDiacritics = false;
+                object matchAlefHamza = false;
+                object matchControl = false;
+
+                for (int i = 0; i < Tcvn3Converter.MappingCount; i++)
+                {
+                    object findText = Tcvn3Converter.GetSourceCharacter(i).ToString();
+                    object replaceWith = Tcvn3Converter.GetUnicodeCharacter(i).ToString();
+
+                    find.Execute(
+                        ref findText,
+                        ref matchCase,
+                        ref matchWholeWord,
+                        ref matchWildcards,
+                        ref matchSoundsLike,
+                        ref matchAllWordForms,
+                        ref forward,
+                        ref wrap,
+                        ref format,
+                        ref replaceWith,
+                        ref replace,
+                        ref matchKashida,
+                        ref matchDiacritics,
+                        ref matchAlefHamza,
+                        ref matchControl);
+                }
+            }
+            finally
+            {
+                if (find != null)
+                    Marshal.ReleaseComObject(find);
             }
         }
 

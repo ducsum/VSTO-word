@@ -262,14 +262,28 @@ namespace WordFontConverterAddin
 
                             if (!paragraphInTable && !overlapsProcessedCell)
                             {
-                                paragraphRange.Start = Math.Max(paragraphRange.Start, originalStart);
-                                paragraphRange.End = Math.Min(paragraphRange.End, originalEnd);
-                                if (paragraphRange.Start < paragraphRange.End)
+                                // Never replace a paragraph mark. In Word, the
+                                // trailing \r is structural: replacing it can join
+                                // this paragraph to the following table and move the
+                                // paragraph text into the first cell.
+                                Word.Range paragraphContent = null;
+                                try
                                 {
-                                    string paragraphText = paragraphRange.Text;
-                                    string convertedText = Tcvn3Converter.Convert(paragraphText);
-                                    if (!string.Equals(paragraphText, convertedText, StringComparison.Ordinal))
-                                        paragraphRange.Text = convertedText;
+                                    paragraphContent = paragraphRange.Duplicate;
+                                    paragraphContent.Start = Math.Max(paragraphContent.Start, originalStart);
+                                    paragraphContent.End = Math.Min(paragraphContent.End - 1, originalEnd);
+                                    if (paragraphContent.Start < paragraphContent.End)
+                                    {
+                                        string paragraphText = paragraphContent.Text;
+                                        string convertedText = Tcvn3Converter.Convert(paragraphText);
+                                        if (!string.Equals(paragraphText, convertedText, StringComparison.Ordinal))
+                                            paragraphContent.Text = convertedText;
+                                    }
+                                }
+                                finally
+                                {
+                                    if (paragraphContent != null)
+                                        Marshal.ReleaseComObject(paragraphContent);
                                 }
                             }
                         }

@@ -483,9 +483,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     AddUnderlineShape(
                         document,
                         ownedRange,
-                        fraction: 2f / 3f,
-                        name: "TieuDe_Line_NhaMayZ199",
-                        insetPerSidePoints: MmToPoint(2.5f));
+                        fraction: 1f,
+                        name: "TieuDe_Line_NhaMayZ199");
                 });
 
                 // =====================================================
@@ -505,8 +504,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         ownedRange,
                         fraction: 1f,
                         widthAdjustment: 1.0f,
-                        name: "TieuDe_Line_DocLapTuDoHanhPhuc",
-                        insetPerSidePoints: MmToPoint(2.5f));
+                        name: "TieuDe_Line_DocLapTuDoHanhPhuc");
                 });
 
                 // =====================================================

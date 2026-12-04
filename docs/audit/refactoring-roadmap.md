@@ -113,6 +113,7 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 - `PageNumberHelper` currently documents that each section restarts at 1, while Style BCTK configures continuous page numbering. These are separate buttons/operations with potentially conflicting document-wide effects; preserve both until the owner confirms intended precedence and test the interaction. Do not silently unify them.
 - `Ribbon2.cs` contains the standard unimplemented Ribbon XML activation TODO; `ThisAddIn.cs` has no observed `CreateRibbonExtensibilityObject` override. `Ribbon2.xml` contains an empty Add-ins group. Treat as likely inactive, but do not delete until runtime/solution evidence confirms it is not used.
 - `TieuDeHelper` and `OneRowSignHelper` are layout-heavy table/shape workflows; require DOCX and screenshot comparisons rather than unit tests alone.
+- **Roadmap PR-08 underline fit adjustment:** retain the existing table geometry, text measurement, centering and 2/3-vs-full-width policies; shorten each centered underline by a configurable 2.5 mm at each end to compensate for the observed Word measurement overrun. Validate with NUnit and Word Desktop screenshots; tune only the inset if the visual baseline still shows a measurable mismatch.
 
 ## 7. Automated test harness (implemented incrementally)
 

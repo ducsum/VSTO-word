@@ -175,6 +175,10 @@ namespace WordFontConverterAddin
                 }
 
                 int cellCount = selectedCells != null ? selectedCells.Count : 0;
+                // Keep the original document coordinates of every selected cell.
+                // Paragraph ranges returned for a mixed Word selection can straddle
+                // table boundaries, and wdWithInTable alone is not a safe filter.
+                var selectedCellSpans = new List<Tuple<int, int>>();
                 app.ScreenUpdating = false;
 
                 // First convert each intersecting table cell exactly once.
@@ -187,6 +191,9 @@ namespace WordFontConverterAddin
                     {
                         cell = selectedCells[i];
                         cellRange = cell.Range;
+                        int cellStart = cellRange.Start;
+                        int cellEnd = cellRange.End;
+                        selectedCellSpans.Add(Tuple.Create(cellStart, cellEnd));
                         contentRange = cellRange.Duplicate;
 
                         // Restrict the cell to the user's original selection.
@@ -232,6 +239,16 @@ namespace WordFontConverterAddin
                             paragraph = paragraphs[i];
                             paragraphRange = paragraph.Range;
 
+                            // Word can report wdWithInTable inconsistently for
+                            // paragraph ranges adjacent to a table. Never rewrite a
+                            // paragraph that intersects a cell already processed above:
+                            // assigning its Text can consume a cell boundary and move
+                            // the paragraph into the first table cell.
+                            int paragraphStart = paragraphRange.Start;
+                            int paragraphEnd = paragraphRange.End;
+                            bool overlapsProcessedCell = selectedCellSpans.Any(span =>
+                                paragraphStart < span.Item2 && paragraphEnd > span.Item1);
+
                             bool paragraphInTable = false;
                             try
                             {
@@ -240,10 +257,10 @@ namespace WordFontConverterAddin
                             }
                             catch (COMException)
                             {
-                                paragraphInTable = false;
+                                paragraphInTable = true; // Fail closed: do not risk table structure.
                             }
 
-                            if (!paragraphInTable)
+                            if (!paragraphInTable && !overlapsProcessedCell)
                             {
                                 paragraphRange.Start = Math.Max(paragraphRange.Start, originalStart);
                                 paragraphRange.End = Math.Min(paragraphRange.End, originalEnd);

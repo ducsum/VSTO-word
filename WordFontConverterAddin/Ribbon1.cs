@@ -143,7 +143,6 @@ namespace WordFontConverterAddin
             var sel = app.Selection; // Host-owned; do not release.
             Word.Range selectedRange = null;
             Word.Font selectedFont = null;
-            Word.Cells selectedCells = null;
 
             try
             {
@@ -196,8 +195,6 @@ namespace WordFontConverterAddin
             }
             finally
             {
-                if (selectedCells != null)
-                    Marshal.ReleaseComObject(selectedCells);
                 if (selectedFont != null)
                     Marshal.ReleaseComObject(selectedFont);
                 if (selectedRange != null)

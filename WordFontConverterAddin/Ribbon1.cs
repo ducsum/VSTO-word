@@ -237,7 +237,7 @@ namespace WordFontConverterAddin
             var app = Globals.ThisAddIn.Application;
             var sel = app.Selection; // Host-owned; do not release.
             Word.Range selectedRange = null;
-            Word.Cells selectedCells = null;
+            Word.Tables selectedTables = null;
             Word.Font selectedFont = null;
             int originalStart = 0;
             int originalEnd = 0;
@@ -255,62 +255,99 @@ namespace WordFontConverterAddin
                 originalStart = selectedRange.Start;
                 originalEnd = selectedRange.End;
 
-                // A mixed selection may contain ordinary paragraphs, complete
-                // tables, or text on both sides of a table. Process table cells and
-                // non-table paragraphs separately so no assignment ever spans cell
-                // boundary markers.
+                // Range.Cells can omit cells for mixed text/table selections.
+                // Enumerate tables intersecting the selection, then inspect their
+                // cells and clip each cell to the user's original selection.
                 try
                 {
-                    selectedCells = selectedRange.Cells;
+                    selectedTables = selectedRange.Tables;
                 }
                 catch (COMException)
                 {
-                    // A selection containing only ordinary text has no Cells collection.
-                    selectedCells = null;
+                    selectedTables = null;
                 }
 
-                int cellCount = selectedCells != null ? selectedCells.Count : 0;
-                // Keep the original document coordinates of every selected cell.
-                // Paragraph ranges returned for a mixed Word selection can straddle
-                // table boundaries, and wdWithInTable alone is not a safe filter.
                 var selectedCellSpans = new List<Tuple<int, int>>();
+                var processedCellSpans = new HashSet<string>(StringComparer.Ordinal);
                 app.ScreenUpdating = false;
 
-                // First convert each intersecting table cell exactly once.
-                for (int i = 1; i <= cellCount; i++)
+                int totalCells = 0;
+                if (selectedTables != null)
                 {
-                    Word.Cell cell = null;
-                    Word.Range cellRange = null;
-                    Word.Range contentRange = null;
+                    for (int tableIndex = 1; tableIndex <= selectedTables.Count; tableIndex++)
+                    {
+                        Word.Table table = null;
+                        Word.Cells tableCells = null;
+                        try
+                        {
+                            table = selectedTables[tableIndex];
+                            tableCells = table.Range.Cells;
+                            totalCells += tableCells.Count;
+                        }
+                        finally
+                        {
+                            if (tableCells != null) Marshal.ReleaseComObject(tableCells);
+                            if (table != null) Marshal.ReleaseComObject(table);
+                        }
+                    }
+                }
+
+                int processedCells = 0;
+                for (int tableIndex = 1; selectedTables != null && tableIndex <= selectedTables.Count; tableIndex++)
+                {
+                    Word.Table table = null;
+                    Word.Cells tableCells = null;
                     try
                     {
-                        cell = selectedCells[i];
-                        cellRange = cell.Range;
-                        int cellStart = cellRange.Start;
-                        int cellEnd = cellRange.End;
-                        selectedCellSpans.Add(Tuple.Create(cellStart, cellEnd));
-                        contentRange = cellRange.Duplicate;
-
-                        // Restrict the cell to the user's original selection.
-                        contentRange.Start = Math.Max(contentRange.Start, originalStart);
-                        contentRange.End = Math.Min(contentRange.End - 1, originalEnd);
-                        if (contentRange.Start < contentRange.End)
+                        table = selectedTables[tableIndex];
+                        tableCells = table.Range.Cells;
+                        for (int cellIndex = 1; cellIndex <= tableCells.Count; cellIndex++)
                         {
-                            ConvertLegacyVnTimeRuns(contentRange);
+                            Word.Cell cell = null;
+                            Word.Range cellRange = null;
+                            Word.Range contentRange = null;
+                            try
+                            {
+                                cell = tableCells[cellIndex];
+                                cellRange = cell.Range;
+                                int cellStart = cellRange.Start;
+                                int cellEnd = cellRange.End;
+                                string spanKey = cellStart.ToString() + ":" + cellEnd.ToString();
+                                if (!processedCellSpans.Add(spanKey))
+                                    continue;
+
+                                // Only cells intersecting the original selection are eligible.
+                                int clippedStart = Math.Max(cellStart, originalStart);
+                                int clippedEnd = Math.Min(cellEnd - 1, originalEnd);
+                                if (clippedStart < clippedEnd)
+                                {
+                                    selectedCellSpans.Add(Tuple.Create(cellStart, cellEnd));
+                                    contentRange = cellRange.Duplicate;
+                                    contentRange.SetRange(clippedStart, clippedEnd);
+                                    ConvertLegacyVnTimeRuns(contentRange);
+                                }
+                            }
+                            finally
+                            {
+                                if (contentRange != null) Marshal.ReleaseComObject(contentRange);
+                                if (cellRange != null) Marshal.ReleaseComObject(cellRange);
+                                if (cell != null) Marshal.ReleaseComObject(cell);
+                            }
+
+                            processedCells++;
+                            if (processedCells == 1 || processedCells == totalCells ||
+                                processedCells % Math.Max(1, totalCells / 50) == 0)
+                            {
+                                app.StatusBar = string.Format("Đang chuyển Unicode trong bảng: {0}/{1} ô ({2}%)",
+                                    processedCells, totalCells, totalCells == 0 ? 100 : (processedCells * 100) / totalCells);
+                                System.Windows.Forms.Application.DoEvents();
+                            }
                         }
                     }
                     finally
                     {
-                        if (contentRange != null) Marshal.ReleaseComObject(contentRange);
-                        if (cellRange != null) Marshal.ReleaseComObject(cellRange);
-                        if (cell != null) Marshal.ReleaseComObject(cell);
-                    }
-
-                    if (i == 1 || i == cellCount || i % Math.Max(1, cellCount / 50) == 0)
-                    {
-                        app.StatusBar = string.Format("Đang chuyển Unicode trong bảng: {0}/{1} ô ({2}%)",
-                            i, cellCount, (i * 100) / cellCount);
-                        System.Windows.Forms.Application.DoEvents();
+                        if (tableCells != null) Marshal.ReleaseComObject(tableCells);
+                        if (table != null) Marshal.ReleaseComObject(table);
                     }
                 }
 
@@ -426,7 +463,7 @@ namespace WordFontConverterAddin
                 app.ScreenUpdating = oldScreenUpdating;
                 app.StatusBar = string.Empty; // Clear custom progress text; Interop exposes StatusBar as a write-only string.
                 if (selectedFont != null) Marshal.ReleaseComObject(selectedFont);
-                if (selectedCells != null) Marshal.ReleaseComObject(selectedCells);
+                if (selectedTables != null) Marshal.ReleaseComObject(selectedTables);
                 if (selectedRange != null) Marshal.ReleaseComObject(selectedRange);
             }
         }

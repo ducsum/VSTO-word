@@ -13,7 +13,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             float maximumCellWidthPoints,
             float fraction,
             float widthAdjustment,
-            float insetPerSidePoints)
+            float insetPerSidePoints = 0f)
         {
             if (!IsPositiveFinite(measuredTextWidthPoints) ||
                 !IsPositiveFinite(maximumCellWidthPoints) ||

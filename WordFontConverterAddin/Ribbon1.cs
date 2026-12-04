@@ -160,67 +160,103 @@ namespace WordFontConverterAddin
                 originalStart = selectedRange.Start;
                 originalEnd = selectedRange.End;
 
-                bool isInTable = false;
-                try
-                {
-                    object inTable = sel.get_Information(Word.WdInformation.wdWithInTable);
-                    isInTable = inTable is bool && (bool)inTable;
-                }
-                catch (COMException)
-                {
-                    isInTable = false;
-                }
+                // A mixed selection may contain ordinary paragraphs, complete
+                // tables, or text on both sides of a table. Process table cells and
+                // non-table paragraphs separately so no assignment ever spans cell
+                // boundary markers.
+                selectedCells = selectedRange.Cells;
+                int cellCount = selectedCells.Count;
+                app.ScreenUpdating = false;
 
-                if (isInTable)
+                // First convert each intersecting table cell exactly once.
+                for (int i = 1; i <= cellCount; i++)
                 {
-                    // A single-pass in-memory conversion is essential: some Unicode
-                    // output characters also exist in the legacy source map. Word
-                    // Find/ReplaceAll passes therefore can convert an output again.
-                    // Read/convert/write each cell once to preserve table markers.
-                    selectedCells = selectedRange.Cells;
-                    int cellCount = selectedCells.Count;
-                    app.ScreenUpdating = false;
-
-                    for (int i = 1; i <= cellCount; i++)
+                    Word.Cell cell = null;
+                    Word.Range cellRange = null;
+                    Word.Range contentRange = null;
+                    try
                     {
-                        Word.Cell cell = null;
-                        Word.Range cellRange = null;
-                        Word.Range contentRange = null;
-                        try
-                        {
-                            cell = selectedCells[i];
-                            cellRange = cell.Range;
-                            contentRange = cellRange.Duplicate;
-                            contentRange.End = contentRange.End - 1; // Keep cell-end marker.
+                        cell = selectedCells[i];
+                        cellRange = cell.Range;
+                        contentRange = cellRange.Duplicate;
 
+                        // Restrict the cell to the user's original selection.
+                        contentRange.Start = Math.Max(contentRange.Start, originalStart);
+                        contentRange.End = Math.Min(contentRange.End - 1, originalEnd);
+                        if (contentRange.Start < contentRange.End)
+                        {
                             string cellText = contentRange.Text;
                             string convertedText = Tcvn3Converter.Convert(cellText);
                             if (!string.Equals(cellText, convertedText, StringComparison.Ordinal))
                                 contentRange.Text = convertedText;
                         }
+                    }
+                    finally
+                    {
+                        if (contentRange != null) Marshal.ReleaseComObject(contentRange);
+                        if (cellRange != null) Marshal.ReleaseComObject(cellRange);
+                        if (cell != null) Marshal.ReleaseComObject(cell);
+                    }
+
+                    if (i == 1 || i == cellCount || i % Math.Max(1, cellCount / 50) == 0)
+                    {
+                        app.StatusBar = string.Format("Đang chuyển Unicode trong bảng: {0}/{1} ô ({2}%)",
+                            i, cellCount, (i * 100) / cellCount);
+                        System.Windows.Forms.Application.DoEvents();
+                    }
+                }
+
+                // Then convert only the selected portions of paragraphs outside
+                // tables. Table paragraphs are skipped because their cells were
+                // already handled above.
+                Word.Paragraphs paragraphs = null;
+                try
+                {
+                    paragraphs = selectedRange.Paragraphs;
+                    int paragraphCount = paragraphs.Count;
+                    for (int i = 1; i <= paragraphCount; i++)
+                    {
+                        Word.Paragraph paragraph = null;
+                        Word.Range paragraphRange = null;
+                        try
+                        {
+                            paragraph = paragraphs[i];
+                            paragraphRange = paragraph.Range;
+
+                            bool paragraphInTable = false;
+                            try
+                            {
+                                object inTable = paragraphRange.get_Information(Word.WdInformation.wdWithInTable);
+                                paragraphInTable = inTable is bool && (bool)inTable;
+                            }
+                            catch (COMException)
+                            {
+                                paragraphInTable = false;
+                            }
+
+                            if (!paragraphInTable)
+                            {
+                                paragraphRange.Start = Math.Max(paragraphRange.Start, originalStart);
+                                paragraphRange.End = Math.Min(paragraphRange.End, originalEnd);
+                                if (paragraphRange.Start < paragraphRange.End)
+                                {
+                                    string paragraphText = paragraphRange.Text;
+                                    string convertedText = Tcvn3Converter.Convert(paragraphText);
+                                    if (!string.Equals(paragraphText, convertedText, StringComparison.Ordinal))
+                                        paragraphRange.Text = convertedText;
+                                }
+                            }
+                        }
                         finally
                         {
-                            if (contentRange != null) Marshal.ReleaseComObject(contentRange);
-                            if (cellRange != null) Marshal.ReleaseComObject(cellRange);
-                            if (cell != null) Marshal.ReleaseComObject(cell);
-                        }
-
-                        if (i == 1 || i == cellCount || i % Math.Max(1, cellCount / 50) == 0)
-                        {
-                            app.StatusBar = string.Format("Đang chuyển Unicode trong bảng: {0}/{1} ô ({2}%)",
-                                i, cellCount, (i * 100) / cellCount);
-                            System.Windows.Forms.Application.DoEvents();
+                            if (paragraphRange != null) Marshal.ReleaseComObject(paragraphRange);
+                            if (paragraph != null) Marshal.ReleaseComObject(paragraph);
                         }
                     }
                 }
-                else
+                finally
                 {
-                    string sourceText = selectedRange.Text;
-                    if (!string.IsNullOrWhiteSpace(sourceText))
-                    {
-                        string convertedText = Tcvn3Converter.Convert(sourceText);
-                        selectedRange.Text = convertedText;
-                    }
+                    if (paragraphs != null) Marshal.ReleaseComObject(paragraphs);
                 }
 
                 // Re-select the original document span (mapping is one UTF-16 char

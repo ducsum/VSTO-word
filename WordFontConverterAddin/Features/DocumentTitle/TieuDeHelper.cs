@@ -972,7 +972,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             Word.Range textRange,
             float fraction,
             string name,
-            float widthAdjustment = 1f)
+            float widthAdjustment = 1f,
+            float insetPerSidePoints = 0f)
         {
             Word.Shape line = null;
             Word.Range anchorRange = null;
@@ -1086,7 +1087,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     measuredTextWidthPoints,
                     maxCellWidthPoints,
                     fraction,
-                    widthAdjustment);
+                    widthAdjustment,
+                    insetPerSidePoints: MmToPoint(2.5f));
 
                 if (lineWidth <= 0)
                 {

@@ -241,7 +241,7 @@ namespace WordFontConverterAddin
             finally
             {
                 app.ScreenUpdating = oldScreenUpdating;
-                app.StatusBar = false; // Reset Word's built-in status bar; StatusBar is write-only in the interop API.
+                app.StatusBar = string.Empty; // Clear custom progress text; Interop exposes StatusBar as a write-only string.
                 if (selectedFont != null) Marshal.ReleaseComObject(selectedFont);
                 if (selectedCells != null) Marshal.ReleaseComObject(selectedCells);
                 if (selectedRange != null) Marshal.ReleaseComObject(selectedRange);

@@ -484,6 +484,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         document,
                         ownedRange,
                         fraction: 1f,
+                        widthAdjustment: 0.7f,
                         name: "TieuDe_Line_NhaMayZ199");
                 });
 
@@ -503,7 +504,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         document,
                         ownedRange,
                         fraction: 1f,
-                        widthAdjustment: 1.0f,
+                        widthAdjustment: 1.2f,
                         name: "TieuDe_Line_DocLapTuDoHanhPhuc");
                 });
 

@@ -137,6 +137,101 @@ namespace WordFontConverterAddin
         }
 
     
+        // Convert only legacy VnTime-family runs. This includes .VnTime,
+        // .VnTimeH, VnTime, VnTimeH and other names containing "VnTime".
+        // Inspecting each character avoids Font.Name returning null for mixed-font ranges.
+        private static void ConvertLegacyVnTimeRuns(Word.Range targetRange)
+        {
+            if (targetRange == null)
+                return;
+
+            Word.Characters characters = null;
+            Word.Range runRange = null;
+            int runStart = -1;
+            int runEnd = -1;
+
+            try
+            {
+                characters = targetRange.Characters;
+                int count = characters.Count;
+
+                for (int i = 1; i <= count; i++)
+                {
+                    Word.Range characterRange = null;
+                    Word.Font characterFont = null;
+                    bool isLegacyFont = false;
+                    int charStart = 0;
+                    int charEnd = 0;
+
+                    try
+                    {
+                        characterRange = characters[i];
+                        charStart = characterRange.Start;
+                        charEnd = characterRange.End;
+                        characterFont = characterRange.Font;
+                        string fontName = characterFont.Name as string;
+                        isLegacyFont = !string.IsNullOrEmpty(fontName) &&
+                            fontName.IndexOf("VnTime", StringComparison.OrdinalIgnoreCase) >= 0;
+                    }
+                    finally
+                    {
+                        if (characterFont != null) Marshal.ReleaseComObject(characterFont);
+                        if (characterRange != null) Marshal.ReleaseComObject(characterRange);
+                    }
+
+                    if (isLegacyFont)
+                    {
+                        if (runStart < 0)
+                            runStart = charStart;
+                        runEnd = charEnd;
+                    }
+                    else if (runStart >= 0)
+                    {
+                        ConvertLegacyRun(targetRange, runStart, runEnd);
+                        runStart = -1;
+                        runEnd = -1;
+                    }
+                }
+
+                if (runStart >= 0)
+                    ConvertLegacyRun(targetRange, runStart, runEnd);
+            }
+            finally
+            {
+                if (runRange != null) Marshal.ReleaseComObject(runRange);
+                if (characters != null) Marshal.ReleaseComObject(characters);
+            }
+        }
+
+        private static void ConvertLegacyRun(Word.Range parentRange, int start, int end)
+        {
+            Word.Range run = null;
+            Word.Font font = null;
+            try
+            {
+                if (parentRange == null || start >= end)
+                    return;
+
+                run = parentRange.Duplicate;
+                run.SetRange(start, end);
+                string sourceText = run.Text;
+                if (string.IsNullOrEmpty(sourceText))
+                    return;
+
+                string convertedText = Tcvn3Converter.Convert(sourceText);
+                if (!string.Equals(sourceText, convertedText, StringComparison.Ordinal))
+                    run.Text = convertedText;
+
+                font = run.Font;
+                font.Name = "Times New Roman";
+            }
+            finally
+            {
+                if (font != null) Marshal.ReleaseComObject(font);
+                if (run != null) Marshal.ReleaseComObject(run);
+            }
+        }
+
         private void button1_Click(object sender, RibbonControlEventArgs e)
         {
             var app = Globals.ThisAddIn.Application;
@@ -201,10 +296,7 @@ namespace WordFontConverterAddin
                         contentRange.End = Math.Min(contentRange.End - 1, originalEnd);
                         if (contentRange.Start < contentRange.End)
                         {
-                            string cellText = contentRange.Text;
-                            string convertedText = Tcvn3Converter.Convert(cellText);
-                            if (!string.Equals(cellText, convertedText, StringComparison.Ordinal))
-                                contentRange.Text = convertedText;
+                            ConvertLegacyVnTimeRuns(contentRange);
                         }
                     }
                     finally
@@ -274,10 +366,7 @@ namespace WordFontConverterAddin
                                     paragraphContent.End = Math.Min(paragraphContent.End - 1, originalEnd);
                                     if (paragraphContent.Start < paragraphContent.End)
                                     {
-                                        string paragraphText = paragraphContent.Text;
-                                        string convertedText = Tcvn3Converter.Convert(paragraphText);
-                                        if (!string.Equals(paragraphText, convertedText, StringComparison.Ordinal))
-                                            paragraphContent.Text = convertedText;
+                                        ConvertLegacyVnTimeRuns(paragraphContent);
                                     }
                                 }
                                 finally

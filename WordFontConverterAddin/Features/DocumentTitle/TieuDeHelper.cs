@@ -484,7 +484,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         document,
                         ownedRange,
                         fraction: 2f / 3f,
-                        name: "TieuDe_Line_NhaMayZ199");
+                        name: "TieuDe_Line_NhaMayZ199",
+                        insetPerSidePoints: MmToPoint(2.5f));
                 });
 
                 // =====================================================
@@ -504,7 +505,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         ownedRange,
                         fraction: 1f,
                         widthAdjustment: 1.0f,
-                        name: "TieuDe_Line_DocLapTuDoHanhPhuc");
+                        name: "TieuDe_Line_DocLapTuDoHanhPhuc",
+                        insetPerSidePoints: MmToPoint(2.5f));
                 });
 
                 // =====================================================
@@ -972,7 +974,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             Word.Range textRange,
             float fraction,
             string name,
-            float widthAdjustment = 1f)
+            float widthAdjustment = 1f,
+            float insetPerSidePoints = 0f)
         {
             Word.Shape line = null;
             Word.Range anchorRange = null;
@@ -1086,7 +1089,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     measuredTextWidthPoints,
                     maxCellWidthPoints,
                     fraction,
-                    widthAdjustment);
+                    widthAdjustment,
+                    insetPerSidePoints: insetPerSidePoints);
 
                 if (lineWidth <= 0)
                 {

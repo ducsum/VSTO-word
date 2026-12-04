@@ -158,15 +158,27 @@ namespace WordFontConverterAddin
                 // Assigning converted text to the whole selection can flatten the
                 // table payload into one cell. Convert each selected cell's content
                 // independently and leave its final cell marker intact.
-                selectedCells = selectedRange.Cells;
-                if (selectedCells != null && selectedCells.Count > 0)
+                // Range.Cells is valid for table ranges, but Word throws
+                // "There is no table at this location" for an ordinary text range.
+                // Treat that specific COM access path as "not a table" and continue
+                // through the normal text conversion below.
+                try
                 {
-                    for (int i = 1; i <= selectedCells.Count; i++)
+                    selectedCells = selectedRange.Cells;
+                }
+                catch (COMException)
+                {
+                    selectedCells = null;
+                }
+
+                int selectedCellCount = selectedCells != null ? selectedCells.Count : 0;
+                if (selectedCellCount > 0)
+                {
+                    for (int i = 1; i <= selectedCellCount; i++)
                     {
                         Word.Cell cell = null;
                         Word.Range cellRange = null;
                         Word.Range contentRange = null;
-                        Word.Font cellFont = null;
 
                         try
                         {
@@ -182,19 +194,20 @@ namespace WordFontConverterAddin
                             if (!string.IsNullOrEmpty(cellText))
                             {
                                 contentRange.Text = Tcvn3Converter.Convert(cellText);
-                                cellFont = contentRange.Font;
-                                cellFont.Name = "Times New Roman";
                             }
                         }
                         finally
                         {
-                            if (cellFont != null) Marshal.ReleaseComObject(cellFont);
                             if (contentRange != null) Marshal.ReleaseComObject(contentRange);
                             if (cellRange != null) Marshal.ReleaseComObject(cellRange);
                             if (cell != null) Marshal.ReleaseComObject(cell);
                         }
                     }
 
+                    // Apply the font once to the selected table range instead of
+                    // making one additional Font COM round-trip for every cell.
+                    selectedFont = selectedRange.Font;
+                    selectedFont.Name = "Times New Roman";
                     return;
                 }
 

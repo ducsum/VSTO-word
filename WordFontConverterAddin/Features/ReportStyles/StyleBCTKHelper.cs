@@ -167,6 +167,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 SetStyleAlignment(heading5, Word.WdParagraphAlignment.wdAlignParagraphJustify);
                 SetStyleAlignment(heading6, Word.WdParagraphAlignment.wdAlignParagraphJustify);
 
+                // Final pass on the live ListTemplate bound to Heading 1 after all
+                // style-linking, paragraph restoration, and alignment updates so
+                // Levels 1-9 retain exact NumberPosition and TextPosition values.
+                EnforceHeadingMultilevelPositions(heading1);
+
                 currentStep = "Cấu hình list a";
                 Word.Style listA = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list a"));
                 SetBaseStyle(listA, normal);
@@ -950,10 +955,16 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
             try
             {
-                // Reuse the template already linked to Heading 1. Creating a new
-                // template on every button click causes document-level list
-                // template accumulation and can destabilize heading numbering.
+                // Reuse the outline-numbered template already linked to Heading 1.
+                // If Heading 1 has no template or is linked to a single-level
+                // (non-outline) template, create a 9-level outline-numbered template.
                 listTemplate = heading1.ListTemplate;
+                if (listTemplate != null && !listTemplate.OutlineNumbered)
+                {
+                    Marshal.ReleaseComObject(listTemplate);
+                    listTemplate = null;
+                }
+
                 if (listTemplate == null)
                 {
                     listTemplates = document.ListTemplates;
@@ -962,27 +973,39 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 ConfigureListLevel(listTemplate,
                     1, Word.WdListNumberStyle.wdListNumberStyleArabic,
-                    "Phần %1.", 1, 0, heading1.NameLocal, 0, 12.7f);
+                    "Phần %1.", 1, 0, heading1.NameLocal,
+                    StyleBCTKMultilevelLayout.Level1NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     2, Word.WdListNumberStyle.wdListNumberStyleUppercaseRoman,
-                    "%2.", 2, 1, heading2.NameLocal, 12.7f, 25.4f);
+                    "%2.", 2, 1, heading2.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     3, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.", 3, 2, heading3.NameLocal, 0, 12.7f);
+                    "%1.%3.", 3, 2, heading3.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     4, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.", 4, 3, heading4.NameLocal, 0, 12.7f);
+                    "%1.%3.%4.", 4, 3, heading4.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     5, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.%5.", 5, 4, heading5.NameLocal, 0, 12.7f);
+                    "%1.%3.%4.%5.", 5, 4, heading5.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     6, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.%5.%6.", 6, 5, heading6.NameLocal, 0, 12.7f);
+                    "%1.%3.%4.%5.%6.", 6, 5, heading6.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 LinkStyleToListLevel(heading1, listTemplate, 1);
                 LinkStyleToListLevel(heading2, listTemplate, 2);
@@ -997,6 +1020,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 RestoreParagraphSettings(heading4, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
                 RestoreParagraphSettings(heading5, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
                 RestoreParagraphSettings(heading6, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
+
+                // Explicitly set NumberPosition (Level 1 = 0 pt / 0 mm;
+                // Levels 2-9 = 36 pt / 12.7 mm) and TextPosition = 0 pt (0 mm)
+                // across all 9 levels after linking and paragraph restoration.
+                SetAllMultilevelPositions(listTemplate);
             }
             finally
             {
@@ -1027,16 +1055,69 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 listLevel.NumberStyle = numberStyle;
                 listLevel.NumberFormat = numberFormat;
                 listLevel.TrailingCharacter = Word.WdTrailingCharacter.wdTrailingSpace;
+                listLevel.ResetOnHigher = restartAfter;
+                // Link the style before setting positions so Word does not overwrite
+                // NumberPosition/TextPosition with the style's prior indents.
+                listLevel.LinkedStyle = linkedStyle;
                 listLevel.NumberPosition = numberPositionMm * MM_TO_POINT;
                 listLevel.TextPosition = textPositionMm * MM_TO_POINT;
                 listLevel.TabPosition = textPositionMm * MM_TO_POINT;
-                listLevel.ResetOnHigher = restartAfter;
-                listLevel.LinkedStyle = linkedStyle;
             }
             finally
             {
                 if (listLevel != null)
                     Marshal.ReleaseComObject(listLevel);
+                if (listLevels != null)
+                    Marshal.ReleaseComObject(listLevels);
+            }
+        }
+
+        private static void EnforceHeadingMultilevelPositions(Word.Style heading1)
+        {
+            Word.ListTemplate liveTemplate = null;
+            try
+            {
+                liveTemplate = heading1.ListTemplate;
+                if (liveTemplate != null)
+                    SetAllMultilevelPositions(liveTemplate);
+            }
+            finally
+            {
+                if (liveTemplate != null)
+                    Marshal.ReleaseComObject(liveTemplate);
+            }
+        }
+
+        private static void SetAllMultilevelPositions(Word.ListTemplate template)
+        {
+            Word.ListLevels listLevels = null;
+            try
+            {
+                listLevels = template.ListLevels;
+                int availableLevels = listLevels.Count;
+
+                StyleBCTKMultilevelLayout.ApplyAlignmentAndTextIndentToAllLevels(
+                    (levelIndex, numberPositionPoints, textPositionPoints) =>
+                    {
+                        if (levelIndex > availableLevels)
+                            return;
+
+                        Word.ListLevel listLevel = null;
+                        try
+                        {
+                            listLevel = listLevels[levelIndex];
+                            listLevel.NumberPosition = numberPositionPoints;
+                            listLevel.TextPosition = textPositionPoints;
+                        }
+                        finally
+                        {
+                            if (listLevel != null)
+                                Marshal.ReleaseComObject(listLevel);
+                        }
+                    });
+            }
+            finally
+            {
                 if (listLevels != null)
                     Marshal.ReleaseComObject(listLevels);
             }

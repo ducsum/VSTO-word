@@ -81,23 +81,23 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         /// </summary>
         public static void CreateTieuDe()
         {
-            CreateTieuDeCore(null);
+            CreateTieuDeCore(DocumentTitleHeaderSpec.Standard);
         }
 
         /// <summary>
-        /// Tạo tiêu đề dành cho cơ quan cấp dưới, bổ sung dòng "PHÒNG KTCN"
-        /// giữa tên Tổng cục và tên Nhà máy.
+        /// Tạo tiêu đề đơn vị với ô tiêu đề trái chỉ chứa dòng "PHÒNG KTCN"
+        /// (Times New Roman 13, in đậm, căn giữa) cùng đường gạch chân tương ứng.
         /// </summary>
         public static void CreateTieuDeDonVi()
         {
-            CreateTieuDeCore("PHÒNG KTCN");
+            CreateTieuDeCore(DocumentTitleHeaderSpec.Unit);
         }
 
         // Shared implementation keeps geometry, typography, date layout,
-        // COM ownership and verified underline widths identical.
-        private static void CreateTieuDeCore(string departmentLine)
+        // COM ownership and monitor-independent underline widths consistent.
+        private static void CreateTieuDeCore(DocumentTitleHeaderSpec headerSpec)
         {
-            int unitTitleParagraph = string.IsNullOrWhiteSpace(departmentLine) ? 2 : 3;
+            int unitTitleParagraph = headerSpec.UnitTitleParagraphIndex;
             Word.Table table = null;
             Word.Document document = null;
             Word.Range insertRange = null;
@@ -314,51 +314,34 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                     SetCellText(
                         table, 1, 1,
-                        "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\r" +
-                        (string.IsNullOrWhiteSpace(departmentLine) ? string.Empty : departmentLine + "\r") +
-                        "NHÀ MÁY Z199");
+                        headerSpec.BuildLeftCellText());
 
-                    // Dòng 1
-                    WithOwnedRange(GetParagraphContent(table, 1, 1, 1), ownedRange =>
-                {
-
-                    SetFont(
-                        ownedRange,
-                        size: 13,
-                        bold: false,
-                        italic: false,
-                        underline: Word.WdUnderline.wdUnderlineNone,
-                        scaling: 90,
-                        spacing: -1);
-
-                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                });
-
-                // Dòng tên phòng (chỉ có ở mẫu tiêu đề cơ quan cấp dưới).
-                if (!string.IsNullOrWhiteSpace(departmentLine))
-                {
-                    WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
+                    // Dòng cơ quan chủ quản (chỉ có ở mẫu tiêu đề chuẩn).
+                    if (headerSpec.HasParentOrganizationLine)
                     {
-                        SetFont(
-                            ownedRange,
-                            size: 13,
-                            bold: false,
-                            italic: false,
-                            underline: Word.WdUnderline.wdUnderlineNone,
-                            scaling: 100,
-                            spacing: 0);
+                        WithOwnedRange(GetParagraphContent(table, 1, 1, 1), ownedRange =>
+                        {
+                            SetFont(
+                                ownedRange,
+                                size: DocumentTitleHeaderSpec.DefaultFontSize,
+                                bold: false,
+                                italic: false,
+                                underline: Word.WdUnderline.wdUnderlineNone,
+                                scaling: 90,
+                                spacing: -1);
 
-                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                    });
-                }
+                            SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                        });
+                    }
 
-                // Dòng tên đơn vị: paragraph 2 ở mẫu thường, paragraph 3 ở mẫu cơ quan cấp dưới.
+                // Dòng tên đơn vị: paragraph 2 ở mẫu chuẩn ("NHÀ MÁY Z199"),
+                // paragraph 1 ở mẫu tiêu đề đơn vị ("PHÒNG KTCN").
                 WithOwnedRange(GetParagraphContent(table, 1, 1, unitTitleParagraph), ownedRange =>
                 {
                     SetFont(
                         ownedRange,
-                        size: 13,
-                        bold: true,
+                        size: headerSpec.UnitFontSize,
+                        bold: headerSpec.UnitBold,
                         italic: false,
                         underline: Word.WdUnderline.wdUnderlineNone,
                         scaling: 100,
@@ -517,12 +500,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 WithOwnedRange(GetParagraphContent(table, 1, 1, unitTitleParagraph), ownedRange =>
                 {
 
-                    currentStep = "Tạo đường gạch dưới Nhà máy Z199";
+                    currentStep = "Tạo đường gạch dưới tiêu đề đơn vị";
                     AddUnderlineShape(
                         document,
                         ownedRange,
                         fraction: 1f,
-                        widthAdjustment: 0.7f,
+                        widthAdjustment: DocumentTitleHeaderSpec.UnitUnderlineWidthAdjustment,
                         name: "TieuDe_Line_NhaMayZ199");
                 });
 
@@ -542,7 +525,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         document,
                         ownedRange,
                         fraction: 1f,
-                        widthAdjustment: 1.2f,
+                        widthAdjustment: DocumentTitleHeaderSpec.MottoUnderlineWidthAdjustment,
                         name: "TieuDe_Line_DocLapTuDoHanhPhuc");
                 });
 

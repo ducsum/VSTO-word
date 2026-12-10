@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using WordFontConverterAddin.Diagnostics;
 using WordFontConverterAddin.Helper;
 using WordFontConverterAddin.Features.Captions;
 using WordFontConverterAddin.Features.ReportStyles;
@@ -920,8 +921,8 @@ namespace WordFontConverterAddin
             float rightMm)
         {
             Word.Application app = Globals.ThisAddIn.Application;
-            Word.Document document = app.ActiveDocument;
-            Word.Selection selection = app.Selection;
+            Word.Document document = null;
+            Word.Selection selection = null;
             Word.Range selectionRange = null;
             Word.Sections selectedSections = null;
             Word.Section firstSelectedSection = null;
@@ -930,12 +931,17 @@ namespace WordFontConverterAddin
 
             try
             {
-                if (document == null)
+                if (!TryGetActiveDocument(app, out document))
                 {
-                    MessageBox.Show("Không có tài liệu Word đang mở.");
+                    MessageBox.Show(
+                        DiagnosticLogger.MissingDocumentWarningMessage,
+                        "Word Font Converter",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
                     return;
                 }
 
+                selection = app.Selection;
                 if (selection == null)
                     return;
 
@@ -974,8 +980,15 @@ namespace WordFontConverterAddin
             }
             catch (Exception ex)
             {
+                string diagnosticId = DiagnosticLogger.LogException(
+                    "Thiết lập khổ giấy cho vùng đã chọn",
+                    ex);
                 MessageBox.Show(
-                    "Không thể thiết lập khổ giấy cho vùng đã chọn.\n\n" + ex.Message,
+                    DiagnosticLogger.FormatUserErrorMessage(
+                        "Không thể thiết lập khổ giấy cho vùng đã chọn.",
+                        null,
+                        ex,
+                        diagnosticId),
                     "Word Font Converter",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
@@ -1067,10 +1080,13 @@ namespace WordFontConverterAddin
             try
             {
                 Word.Application app = Globals.ThisAddIn.Application;
-                document = app.ActiveDocument;
-                if (document == null)
+                if (!TryGetActiveDocument(app, out document))
                 {
-                    MessageBox.Show("Không có tài liệu Word đang mở.");
+                    MessageBox.Show(
+                        DiagnosticLogger.MissingDocumentWarningMessage,
+                        "Word Font Converter",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
                     return;
                 }
 
@@ -1143,8 +1159,15 @@ namespace WordFontConverterAddin
             }
             catch (Exception ex)
             {
+                string diagnosticId = DiagnosticLogger.LogException(
+                    "Tạo hoặc cập nhật mục lục",
+                    ex);
                 MessageBox.Show(
-                    "Không thể tạo hoặc cập nhật mục lục. Hãy kiểm tra tài liệu có sử dụng Heading 1–6.\n\n" + ex.Message,
+                    DiagnosticLogger.FormatUserErrorMessage(
+                        "Không thể tạo hoặc cập nhật mục lục. Hãy kiểm tra tài liệu có sử dụng Heading 1–6.",
+                        null,
+                        ex,
+                        diagnosticId),
                     "Word Font Converter",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -1160,6 +1183,37 @@ namespace WordFontConverterAddin
                 if (tablesOfContents != null)
                     Marshal.ReleaseComObject(tablesOfContents);
                 // ActiveDocument is host-owned; do not release it here.
+            }
+        }
+
+        private static bool TryGetActiveDocument(
+            Word.Application app,
+            out Word.Document document)
+        {
+            document = null;
+            if (app == null)
+                return false;
+
+            Word.Documents documents = null;
+            try
+            {
+                documents = app.Documents;
+                int openCount = documents != null ? documents.Count : 0;
+                if (openCount <= 0)
+                    return false;
+
+                document = app.ActiveDocument;
+                return DiagnosticLogger.HasActiveDocument(openCount, document != null);
+            }
+            catch (COMException)
+            {
+                document = null;
+                return false;
+            }
+            finally
+            {
+                if (documents != null)
+                    Marshal.ReleaseComObject(documents);
             }
         }
     }

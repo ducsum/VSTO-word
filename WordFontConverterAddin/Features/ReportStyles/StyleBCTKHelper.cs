@@ -2,6 +2,7 @@
 using System.Drawing;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using WordFontConverterAddin.Diagnostics;
 using Word = Microsoft.Office.Interop.Word;
 using Office = Microsoft.Office.Core;
 
@@ -28,12 +29,10 @@ namespace WordFontConverterAddin.Features.ReportStyles
             try
             {
                 Word.Application app = Globals.ThisAddIn.Application;
-                document = app.ActiveDocument;
-
-                if (document == null)
+                if (!TryGetActiveDocument(app, out document))
                 {
                     System.Windows.Forms.MessageBox.Show(
-                        "Vui lòng mở một tài liệu Word trước.",
+                        DiagnosticLogger.MissingDocumentWarningMessage,
                         "Style BCTK",
                         System.Windows.Forms.MessageBoxButtons.OK,
                         System.Windows.Forms.MessageBoxIcon.Warning);
@@ -240,10 +239,15 @@ namespace WordFontConverterAddin.Features.ReportStyles
             }
             catch (Exception ex)
             {
+                string diagnosticId = DiagnosticLogger.LogException(
+                    "Tạo/cập nhật Style BCTK - " + currentStep,
+                    ex);
                 System.Windows.Forms.MessageBox.Show(
-                    "Không thể tạo/cập nhật Style BCTK.\n\n" +
-                    "Công đoạn: " + currentStep + "\n\n" +
-                    "Chi tiết:\n" + ex,
+                    DiagnosticLogger.FormatUserErrorMessage(
+                        "Không thể tạo/cập nhật Style BCTK.",
+                        currentStep,
+                        ex,
+                        diagnosticId),
                     "Style BCTK",
                     System.Windows.Forms.MessageBoxButtons.OK,
                     System.Windows.Forms.MessageBoxIcon.Error);
@@ -266,6 +270,37 @@ namespace WordFontConverterAddin.Features.ReportStyles
         // ==========================================================
         // TỰ ĐỘNG ÁP STYLE CHO BẢNG VÀ HÌNH ẢNH
         // ==========================================================
+
+        private static bool TryGetActiveDocument(
+            Word.Application app,
+            out Word.Document document)
+        {
+            document = null;
+            if (app == null)
+                return false;
+
+            Word.Documents documents = null;
+            try
+            {
+                documents = app.Documents;
+                int openCount = documents != null ? documents.Count : 0;
+                if (openCount <= 0)
+                    return false;
+
+                document = app.ActiveDocument;
+                return DiagnosticLogger.HasActiveDocument(openCount, document != null);
+            }
+            catch (COMException)
+            {
+                document = null;
+                return false;
+            }
+            finally
+            {
+                if (documents != null)
+                    Marshal.ReleaseComObject(documents);
+            }
+        }
 
         private static HashSet<string> CollectManagedStyleNames(IList<Word.Style> ownedStyles)
         {

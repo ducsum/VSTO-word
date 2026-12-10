@@ -5,14 +5,65 @@ using System.Text;
 namespace WordFontConverterAddin.Diagnostics
 {
     /// <summary>
-    /// Writes exception diagnostics to the current user's local application data.
+    /// Writes exception diagnostics to the current user's local application data
+    /// and formats concise user-facing error messages with diagnostic IDs.
     /// Document text and document paths are deliberately not included.
     /// </summary>
-    internal static class DiagnosticLogger
+    public static class DiagnosticLogger
     {
+        public const string MissingDocumentWarningMessage =
+            "Vui lòng mở một tài liệu Word trước.";
+
         private static readonly object SyncRoot = new object();
 
-        internal static string LogException(string operation, Exception exception)
+        /// <summary>
+        /// Pure guard check used before accessing document-dependent Word APIs.
+        /// </summary>
+        public static bool HasActiveDocument(int openDocumentCount, bool hasActiveDocumentInstance)
+        {
+            return openDocumentCount > 0 && hasActiveDocumentInstance;
+        }
+
+        /// <summary>
+        /// Formats a concise user-facing Vietnamese error message containing only
+        /// the summary, optional step, Exception.Message (never a raw stack trace),
+        /// and diagnostic identifier.
+        /// </summary>
+        public static string FormatUserErrorMessage(
+            string summary,
+            string step,
+            Exception exception,
+            string diagnosticId)
+        {
+            var sb = new StringBuilder();
+            sb.Append(string.IsNullOrWhiteSpace(summary)
+                ? "Đã xảy ra lỗi khi thực hiện thao tác."
+                : summary.Trim());
+
+            if (!string.IsNullOrWhiteSpace(step))
+            {
+                sb.AppendLine();
+                sb.AppendLine();
+                sb.Append("Công đoạn: ").Append(step.Trim());
+            }
+
+            string detail = exception?.Message;
+            if (!string.IsNullOrWhiteSpace(detail))
+            {
+                sb.AppendLine();
+                sb.Append("Chi tiết: ").Append(detail.Trim());
+            }
+
+            if (!string.IsNullOrWhiteSpace(diagnosticId))
+            {
+                sb.AppendLine();
+                sb.Append("Mã chẩn đoán: ").Append(diagnosticId.Trim());
+            }
+
+            return sb.ToString();
+        }
+
+        public static string LogException(string operation, Exception exception)
         {
             string diagnosticId = Guid.NewGuid().ToString("N").Substring(0, 12);
             if (exception == null)

@@ -13,6 +13,7 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="All" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\WordFontConverterAddin\Diagnostics\DiagnosticLogger.cs" Link="Production\DiagnosticLogger.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\TextConversion\Tcvn3Converter.cs" Link="Production\Tcvn3Converter.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\TextConversion\MeasurementConverter.cs" Link="Production\MeasurementConverter.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\TextConversion\DateTextFormatter.cs" Link="Production\DateTextFormatter.cs" />

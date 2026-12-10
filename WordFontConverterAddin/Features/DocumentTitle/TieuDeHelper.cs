@@ -109,8 +109,26 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             try
                 {
                     Word.Application app = Globals.ThisAddIn.Application;
-                    document = app.ActiveDocument;
+                    if (!TryGetActiveDocument(app, out document))
+                    {
+                        System.Windows.Forms.MessageBox.Show(
+                            DiagnosticLogger.MissingDocumentWarningMessage,
+                            "Word Font Converter",
+                            System.Windows.Forms.MessageBoxButtons.OK,
+                            System.Windows.Forms.MessageBoxIcon.Warning);
+                        return;
+                    }
+
                     Word.Selection selection = app.Selection;
+                    if (selection == null)
+                    {
+                        System.Windows.Forms.MessageBox.Show(
+                            "Không xác định được vị trí con trỏ trong tài liệu Word.",
+                            "Word Font Converter",
+                            System.Windows.Forms.MessageBoxButtons.OK,
+                            System.Windows.Forms.MessageBoxIcon.Warning);
+                        return;
+                    }
 
                     // =====================================================
                     // 1. XÁC ĐỊNH VỊ TRÍ CHÈN
@@ -617,6 +635,37 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // ActiveDocument is owned by the Word host. Keep its RCW
                 // alive for VSTO and other callbacks that may share it.
+            }
+        }
+
+        private static bool TryGetActiveDocument(
+            Word.Application app,
+            out Word.Document document)
+        {
+            document = null;
+            if (app == null)
+                return false;
+
+            Word.Documents documents = null;
+            try
+            {
+                documents = app.Documents;
+                int openCount = documents != null ? documents.Count : 0;
+                if (openCount <= 0)
+                    return false;
+
+                document = app.ActiveDocument;
+                return DiagnosticLogger.HasActiveDocument(openCount, document != null);
+            }
+            catch (COMException)
+            {
+                document = null;
+                return false;
+            }
+            finally
+            {
+                if (documents != null)
+                    Marshal.ReleaseComObject(documents);
             }
         }
 

@@ -109,8 +109,26 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             try
                 {
                     Word.Application app = Globals.ThisAddIn.Application;
-                    document = app.ActiveDocument;
+                    if (!ActiveDocumentGuard.TryGetActiveDocument(app, out document))
+                    {
+                        System.Windows.Forms.MessageBox.Show(
+                            DiagnosticLogger.MissingDocumentWarningMessage,
+                            "Word Font Converter",
+                            System.Windows.Forms.MessageBoxButtons.OK,
+                            System.Windows.Forms.MessageBoxIcon.Warning);
+                        return;
+                    }
+
                     Word.Selection selection = app.Selection;
+                    if (selection == null)
+                    {
+                        System.Windows.Forms.MessageBox.Show(
+                            ActiveDocumentGuard.MissingSelectionWarningMessage,
+                            "Word Font Converter",
+                            System.Windows.Forms.MessageBoxButtons.OK,
+                            System.Windows.Forms.MessageBoxIcon.Warning);
+                        return;
+                    }
 
                     // =====================================================
                     // 1. XÁC ĐỊNH VỊ TRÍ CHÈN

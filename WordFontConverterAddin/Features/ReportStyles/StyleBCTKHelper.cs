@@ -2,6 +2,8 @@
 using System.Drawing;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using WordFontConverterAddin.Diagnostics;
+using WordFontConverterAddin.Helper;
 using Word = Microsoft.Office.Interop.Word;
 using Office = Microsoft.Office.Core;
 
@@ -28,12 +30,10 @@ namespace WordFontConverterAddin.Features.ReportStyles
             try
             {
                 Word.Application app = Globals.ThisAddIn.Application;
-                document = app.ActiveDocument;
-
-                if (document == null)
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out document))
                 {
                     System.Windows.Forms.MessageBox.Show(
-                        "Vui lòng mở một tài liệu Word trước.",
+                        DiagnosticLogger.MissingDocumentWarningMessage,
                         "Style BCTK",
                         System.Windows.Forms.MessageBoxButtons.OK,
                         System.Windows.Forms.MessageBoxIcon.Warning);
@@ -240,10 +240,15 @@ namespace WordFontConverterAddin.Features.ReportStyles
             }
             catch (Exception ex)
             {
+                string diagnosticId = DiagnosticLogger.LogException(
+                    "Tạo/cập nhật Style BCTK - " + currentStep,
+                    ex);
                 System.Windows.Forms.MessageBox.Show(
-                    "Không thể tạo/cập nhật Style BCTK.\n\n" +
-                    "Công đoạn: " + currentStep + "\n\n" +
-                    "Chi tiết:\n" + ex,
+                    DiagnosticLogger.FormatUserErrorMessage(
+                        "Không thể tạo/cập nhật Style BCTK.",
+                        currentStep,
+                        ex,
+                        diagnosticId),
                     "Style BCTK",
                     System.Windows.Forms.MessageBoxButtons.OK,
                     System.Windows.Forms.MessageBoxIcon.Error);

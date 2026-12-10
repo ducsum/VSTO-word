@@ -29,14 +29,22 @@ dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj -
 
 The NUnit project targets .NET Framework 4.8 and links only pure production code that has no Word COM dependency. This deliberately avoids launching Word or automating Office from automated tests. NUnit is run locally by the project owner; this repository does not use GitHub Actions for test execution.
 
-Current automated coverage:
-- TCVN3-to-Unicode mapping: every mapping pair, mixed text, ASCII and non-overlapping Unicode passthrough, empty input and null input. Legacy TCVN3 byte values decoded through Windows code pages can overlap Unicode code points; the converter preserves its existing character-by-character mapping behavior and cannot infer the source font/encoding from text alone.
-- Measurement conversion: millimeters/centimeters to Word points, zero/negative values, equivalence between 1 cm and 10 mm, and linearity.
-- Vietnamese date text formatting: deterministic day/month padding rules, custom format strings and null-format validation.
-- Paragraph-spacing input parsing: legacy 1–2 ASCII digit suffixes, whitespace trimming, conversion to Word's multiple-spacing point value, and invalid-input boundaries. The established formula is preserved exactly: `(1 + suffix / 100) * 12` points.
-- A performance smoke measurement over 100,000 characters. It asserts output correctness and reports throughput; it is informational, not a flaky machine-dependent pass/fail time threshold.
+Current automated coverage (11 fixtures, 136 tests after PR #17 deduplication):
+- **TCVN3-to-Unicode (`Tcvn3ConverterTests`):** every mapping pair (74 chars), mixed text, ASCII/Unicode passthrough, empty/null input, and an informational 100,000-character throughput smoke test.
+- **Measurement conversion (`MeasurementConverterTests`):** mm/cm to Word points, zero/negative values, 1 cm = 10 mm equivalence, and linearity.
+- **Vietnamese date formatting (`DateTextFormatterTests`):** day/month padding conventions, custom format strings, and null-format validation.
+- **Paragraph spacing parser (`ParagraphSpacingValueParserTests`):** legacy 1–2 ASCII digit suffixes, whitespace trimming, `(1 + suffix / 100) * 12` pt formula, and invalid-input boundaries.
+- **Two-line signatures (`TwoLineSignatureLayoutTests`):** line-ending normalization, five blank paragraphs, and title/name segment offsets.
+- **Document title & multi-monitor underline (`UnderlineLayoutCalculatorTests`, `DocumentTitleHeaderSpecTests`):** `CalculateLineWidth` clamping/insets/overflow, Word-native position delta (`TryCalculateRangeWidthFromPositions` incl. `wdUndefined` and wrapped-line rejection), multi-monitor DPI/zoom normalization (`ConvertScreenPixelsToPoints`), standard vs two-line unit title specs, and `0.58f * (2f/3f)` / `1.0f` underline ratios.
+- **Nơi nhận (`NoiNhanSpecTests`):** exact 4-paragraph text (`Nơi nhận:`, `- Như trên;`, `- Lưu: VT, B8. Đ02.`, `M`), font sizes/emphasis, no underline, Left alignment, 1.15 spacing, slice offsets, and pure selection-replacement/empty-cursor semantics.
+- **StyleBCTK (`StyleBCTKPaginationOptionsTests`, `StyleBCTKMultilevelLayoutTests`):** Word `0` False constants for `WidowControl`/`KeepWithNext`/`KeepTogether`, managed-style filtering (TOC exclusion), and 9-level `NumberPosition` (Level 1 = `0 pt`, Levels 2–9 = `36 pt`) + `TextPosition = 0 pt`.
+- **Diagnostics (`DiagnosticLoggerTests`):** `HasActiveDocument` guard logic, concise Vietnamese error formatting without stack traces, and 12-char diagnostic ID generation.
 
-As pure logic is extracted from UI/Interop helpers, add tests for boundary conditions, malformed inputs, deterministic formatting calculations and regression cases. Keep tests independent from Word COM.
+### How to add new tests
+1. Extract pure, Word-COM-free calculation/specification logic into a class under `WordFontConverterAddin/Features/<Feature>/`.
+2. Register the file in `WordFontConverterAddin/WordFontConverterAddin.csproj` (`<Compile Include="..." />`).
+3. Link the pure file into `WordFontConverterAddin.Tests/WordFontConverterAddin.Tests.csproj` (`<Compile Include="..\WordFontConverterAddin\..." Link="Production\..." />`).
+4. Add a matching NUnit `[TestFixture]` under `WordFontConverterAddin.Tests/<Feature>/` and run both Debug and Release NUnit suites.
 
 ### Stage 2 — actual product in Microsoft Word Desktop
 
@@ -59,6 +67,6 @@ NUnit success does not prove Word Interop correctness, Ribbon loading, COM lifet
 
 ## Current limitations
 
-- The current NUnit slice tests extracted pure text-conversion, measurement-conversion and date-formatting logic.
-- Word-dependent features (Style BCTK, captions, title Shapes, signatures and page numbering) remain Stage 2 integration/manual tests until a safe Word-hosted integration harness is designed.
-- The VSTO solution build still requires Visual Studio with Office/VSTO tooling and a local signing certificate configuration. The NUnit project is intended to be run locally; there is no GitHub Actions test workflow. No automated test claims to build or run the VSTO add-in.
+- Headless NUnit covers pure .NET logic only; live Word COM calls (`StyleBCTKHelper`, `TieuDeHelper`, `NoiNhanHelper`, `FigureCaptionHelper`, `CaptionWorkflowHelper`, `OneRowSignHelper`, `FontSpacingHelper`, `ActiveDocumentGuard`, and `Ribbon1.cs` handlers) remain Stage 2 manual Word Desktop checks.
+- Pure logic has not yet been extracted/tested for `Features/Captions/` or `Helper/FontSpacingHelper.cs`.
+- The VSTO solution build requires Visual Studio with Office/VSTO tooling and local signing certificate configuration. There is no GitHub Actions workflow.

@@ -1,5 +1,7 @@
 # Performance Audit
 
+> **Historical snapshot (PR-01):** Preserved as the original performance inventory; `Tcvn3Converter` extraction and shared formatting orchestration have since been merged.
+
 ## 1. Current evidence
 
 No performance measurements, profiling traces, representative benchmark documents, or Word runtime tests were available. Therefore this report does **not** claim a measured bottleneck or quantified speedup opportunity.

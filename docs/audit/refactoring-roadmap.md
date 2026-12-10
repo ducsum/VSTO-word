@@ -1,6 +1,16 @@
-# Refactoring Roadmap After PR-01
+# Refactoring Roadmap (Updated Through PR #17)
 
-## 1. Dependency-aware PR sequence
+## 0. Current Milestone Status Summary (Post-PR #16)
+
+| Status | Merged / Active Work |
+|---|---|
+| **Completed** | PR-01 (initial audit), PR-02 (local build/test baseline, no GitHub Actions), PR-03 (initial `DiagnosticLogger`), PR-04 (COM lifetime hardening), PR-05 (`Tcvn3Converter`), PR-06 (Ribbon formatting deduplication), PR-07 (`TwoLineSignatureLayout`), PR #9–#14 (unit title button `Tiêu đề đơn vị`, multi-monitor/zoom-independent underline measurement & `0.58f * (2f/3f)` / `1.0f` ratios, StyleBCTK pagination disabling & 9-level multilevel alignment, `Nơi nhận` button with selection replacement and `M` label), PR #15 (`.agents/mcp_config.json`), PR #16 (`ActiveDocumentGuard` + `DiagnosticLogger` consistency across title, StyleBCTK, page setup, and TOC). |
+| **In progress** | PR #17 (remove duplicate root `UnderlineLayoutCalculatorTests.cs`, remove unused `Ribbon2.*`, refresh active docs, add project-scoped Antigravity agents/skills and root `AGENTS.md`). |
+| **Proposed** | Shared `MM_TO_POINT` consolidation, pure-logic NUnit coverage for `Captions/`, incremental extraction of remaining inline `Ribbon1.cs` handlers (Page Layout, TOC, Grayscale, TCVN3). |
+| **Deferred** | Mixed-selection TCVN3 range partitioning optimization, Office.js feasibility spike, performance profiling (`PERF-003`). |
+| **Owner decision required** | PFX signing-key disposition (`WordFontConverterAddin_TemporaryKey.pfx`), Ribbon icon/label polish (`btnTieuDeDonVi`/`btnNoiNhan` icons, `"Cài firgure"`/`"Times13"`), historical branch/stash cleanup. |
+
+## 1. Original Dependency-Aware Work Package Table (PR-01 Historical Reference)
 
 The earlier broad 15-work-package outline is refined here based on source evidence. These rows are implementation work packages, not a requirement to open 15 GitHub PRs. Group related packages into coherent milestone PRs; merge a completed milestone only after the Project Owner explicitly approves it, then open the next focused PR from updated `main`. Do not push directly to `main` or silently broaden an approved work package.
 
@@ -85,7 +95,7 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 - **Style BCTK:** intentionally normalizes the entire active document's style system, regardless of selection. Preserve this document-wide scope. Optimize implementation for repeatability (idempotence), controlled Word COM access, and clear failure reporting; do not narrow it to the selection.
 - **Two-line signature:** preserve title/name content and five blank paragraphs; insert exactly once. Title and name are separate formatting segments (13 pt / 14 pt defaults). Verify selected/collapsed ranges and mixed formatting in Word.
 - **One Row Sign:** preserve the 1x2 equal-width, borderless table, Times New Roman 13 bold formatting, cursor in cell 2, and insertion at the end of a non-empty selection without deleting selected text.
-- **Signing material:** add deny-by-default `.gitignore` rules for PFX/P12/private-key files. This has been implemented in PR-01. The currently tracked PFX is intentionally not untracked or deleted yet; ignore rules do not remove already tracked files. Certificate disposition and any Git history cleanup remain deferred to the owner.
+- **Signing material (historical owner decision):** add deny-by-default `.gitignore` rules for PFX/P12/private-key files. This was implemented in PR-01. The currently tracked PFX is intentionally not untracked or deleted yet; ignore rules do not remove already tracked files. Certificate disposition and any Git history cleanup remain deferred to the owner. This historical record must **not** be interpreted as permission to modify signing settings, certificates, or `.pfx` files without fresh explicit Project Owner approval.
 
 ### Recommended implementation sequence across milestone PRs
 
@@ -102,7 +112,7 @@ Suggested first Office.js candidates: pure TCVN3 conversion, basic font formatti
 ### Parallel workstreams added by the Project Owner
 
 - **Folder architecture:** proceed alongside feature fixes, not as a final cleanup phase. Move one cohesive helper at a time into `Features/<FeatureName>/`, updating namespace, call sites, explicit `.csproj` Compile entries and documentation together. Keep VSTO-generated Ribbon/ThisAddIn files and resource pairs in their current locations until a dedicated Visual Studio validation step.
-- **Ribbon icon system:** inventory all 28 controls and current resource keys; export and preserve the owner's existing custom icons; define one consistent visual language; render missing 16x16/32x32 transparent assets in small approved batches; import via `Ribbon1.resx`; validate actual Word Ribbon display at common scaling factors. Detailed acceptance criteria are in `docs/development/ribbon-icon-design-plan.md`.
+- **Ribbon icon system:** the original PR-01 pass inventoried all 28 baseline controls and current resource keys; the current Ribbon baseline (through PR #16) has **31 controls**, adding `btnTieuDeDonVi`, `btnNoiNhan`, and `btnCreateToc`. Preserve the owner's existing custom icons; define one consistent visual language; render any remaining missing or distinct 16x16/32x32 transparent assets (including distinct icons for `btnTieuDeDonVi` and `btnNoiNhan` if approved) in small owner-approved batches; import via `Ribbon1.resx`; validate actual Word Ribbon display at common scaling factors. Detailed acceptance criteria are in `docs/development/ribbon-icon-design-plan.md`.
 - **Future product development:** official-document `.dotx` profiles, Heading/TOC manager, Figure/Table list and cross-reference manager, document preflight inspector, diagnostics export, NUnit pure-logic tests, Word integration regression suite, compatibility matrix and release packaging remain tracked future work rather than being mixed into the current stabilization scope.
 
 ### Additional source-review findings to carry into the plan

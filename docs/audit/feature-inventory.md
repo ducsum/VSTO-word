@@ -26,13 +26,15 @@ This inventory reflects controls and call paths visible in the committed Ribbon 
 | A4 ngang | Applies A4 landscape to selected sections | `Ribbon1.cs`, `Helper.cs` |
 | Set All | Sets A4 portrait margins then inserts top-center page numbers | `Ribbon1.cs`, `Helper.cs` |
 | tbl 1 row | Creates 1-row, 2-column borderless signature table | `Ribbon1.cs`, `OneRowSignHelper.cs` |
-| Normal | Applies/configures normal style/formatting (callback delegates to helper) | `Ribbon1.cs`, `StyleBCTKHelper.cs` / helper path to verify |
-| Tiêu đề | Creates formatted administrative heading table and underline shapes | `Ribbon1.cs`, `TieuDeHelper.cs` |
-| StyleBCTK | Configures Heading 1–6, report/table/caption styles, list styles and continuous page numbering | `Ribbon1.cs`, `StyleBCTKHelper.cs` |
-| Cài firgure | Inserts figure or table caption using native Word caption fields | `Ribbon1.cs`, `FigureCaptionHelper.cs` |
-| Caption workflow menu | Opens native caption insertion, List of Figures, List of Tables, and hyperlink cross-reference actions (label+number or entire caption) | `Ribbon1.cs`, `CaptionWorkflowHelper.cs`, `FigureCaptionHelper.cs` |
+| Normal | Resets character spacing to normal (`FontSpacingHelper.SetNormalCharacterSpacing`) | `Ribbon1.cs`, `Helper/FontSpacingHelper.cs` |
+| Tiêu đề / `btnTieuDe_Click` | Creates 2×2 official header table (`TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG` / `NHÀ MÁY Z199`), `Số:` + `V/v`, Vietnamese date, and monitor-independent underline Shapes (`UnitUnderlineWidthAdjustment = 0.58f * (2f/3f)`, `MottoUnderlineWidthAdjustment = 1.0f`) | `Ribbon1.cs`, `Features/DocumentTitle/TieuDeHelper.cs`, `DocumentTitleHeaderSpec.cs`, `UnderlineLayoutCalculator.cs` |
+| Tiêu đề đơn vị / `btnTieuDeDonVi_Click` | Creates 2×2 unit header table with 2 left lines (`NHÀ MÁY Z199` regular, `PHÒNG KTCN` bold with underline anchored to paragraph 2), no `Số:`/`V/v` in lower-left cell, retaining right-side date line | `Ribbon1.cs`, `Features/DocumentTitle/TieuDeHelper.cs`, `DocumentTitleHeaderSpec.cs` |
+| Nơi nhận / `btnNoiNhan_Click` | Inserts 4-paragraph recipient block (`Nơi nhận:`, `- Như trên;`, `- Lưu: VT, B8. Đ02.`, `M`) with Left alignment, 1.15 spacing, literal hyphens, replacing non-empty selection or inserting at empty cursor, cursor after `M` | `Ribbon1.cs`, `Features/NoiNhan/NoiNhanHelper.cs`, `NoiNhanSpec.cs` |
+| StyleBCTK / `btnStyleBCTK_Click` | Configures 15 document-local report styles (`Normal`, `Heading_font`, `Heading 1–6`, `Table_heading`, `table_normal`, `image_normal`, `Firgure_table`, `Firgure_image`, `list a/-/+`), disables `WidowControl`/`KeepWithNext`/`KeepTogether` (0) on styles and BCTK-managed paragraphs, sets 9-level multilevel list alignment (Level 1 `0 mm` / Levels 2–9 `12.7 mm`, all `TextPosition = 0 mm`), continuous page numbering, and `DiagnosticLogger` error reporting | `Ribbon1.cs`, `Features/ReportStyles/StyleBCTKHelper.cs`, `StyleBCTKPaginationOptions.cs`, `StyleBCTKMultilevelLayout.cs` |
+| Cài firgure / `btnSetFirgure_Click` | Opens native caption insertion (`Hình`/`Bảng`), List of Figures, List of Tables, and hyperlink cross-reference workflow | `Ribbon1.cs`, `Features/Captions/CaptionWorkflowHelper.cs`, `FigureCaptionHelper.cs` |
+| Tạo / cập nhật / `btnCreateToc_Click` | Creates or updates native Word TOC (Heading 1–6, right-aligned page numbers, dot leaders, hyperlinks) with active-document/selection guards and `DiagnosticLogger` | `Ribbon1.cs`, `Helper/ActiveDocumentGuard.cs` |
 
-**Inventory caveat:** the designer has 28 button controls, including 7 signature controls. Callback mapping should be rechecked in the generated designer and Ribbon event code before changing labels or grouping. The visible controls are not proof that every handler is used in production.
+**Inventory note (updated through PR #16):** `Ribbon1.Designer.cs` declares **31 button controls** (including 7 signature controls, `btnTieuDeDonVi`, `btnNoiNhan`, and `btnCreateToc`). Entry-point active-document and selection guards (`ActiveDocumentGuard`) and `DiagnosticLogger` reporting are implemented across `TieuDeHelper`, `StyleBCTKHelper`, `ApplyPageSetupToSelection`, and `btnCreateToc_Click`. Callback mapping should be rechecked in the generated designer and Ribbon event code before changing labels or grouping.
 
 ## 2. High-risk regression areas
 

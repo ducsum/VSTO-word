@@ -1,5 +1,7 @@
 # Architecture Audit — VSTO Word Add-in
 
+> **Historical snapshot (PR-01, `ba5928a`):** Preserved as the original pre-refactor baseline. For current post-PR #16 architecture, see `docs/development/folder-structure.md` and `docs/audit/PR17_REPOSITORY_HYGIENE_AUDIT.md`.
+
 - Audit date: 2026-12-03
 - Audited ref: `main` at `ba5928a892845279481cf37f8dcad638c2b6d12c`
 - Scope: static review of repository contents; no source/configuration edits and no build/runtime execution.

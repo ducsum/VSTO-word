@@ -78,6 +78,23 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         /// </summary>
         public static void CreateTieuDe()
         {
+            CreateTieuDeCore(null);
+        }
+
+        /// <summary>
+        /// Tạo tiêu đề dành cho cơ quan cấp dưới, bổ sung dòng "PHÒNG KTCN"
+        /// giữa tên Tổng cục và tên Nhà máy.
+        /// </summary>
+        public static void CreateTieuDeDonVi()
+        {
+            CreateTieuDeCore("PHÒNG KTCN");
+        }
+
+        // Shared implementation keeps geometry, typography, date layout,
+        // COM ownership and verified underline widths identical.
+        private static void CreateTieuDeCore(string departmentLine)
+        {
+            int unitTitleParagraph = string.IsNullOrWhiteSpace(departmentLine) ? 2 : 3;
             Word.Table table = null;
             Word.Document document = null;
             Word.Range insertRange = null;
@@ -295,6 +312,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     SetCellText(
                         table, 1, 1,
                         "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\r" +
+                        (string.IsNullOrWhiteSpace(departmentLine) ? string.Empty : departmentLine + "\r") +
                         "NHÀ MÁY Z199");
 
                     // Dòng 1
@@ -313,10 +331,27 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
                 });
 
-                // Dòng 2
-                WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
+                // Dòng tên phòng (chỉ có ở mẫu tiêu đề cơ quan cấp dưới).
+                if (!string.IsNullOrWhiteSpace(departmentLine))
                 {
+                    WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
+                    {
+                        SetFont(
+                            ownedRange,
+                            size: 13,
+                            bold: false,
+                            italic: false,
+                            underline: Word.WdUnderline.wdUnderlineNone,
+                            scaling: 100,
+                            spacing: 0);
 
+                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                    });
+                }
+
+                // Dòng tên đơn vị: paragraph 2 ở mẫu thường, paragraph 3 ở mẫu cơ quan cấp dưới.
+                WithOwnedRange(GetParagraphContent(table, 1, 1, unitTitleParagraph), ownedRange =>
+                {
                     SetFont(
                         ownedRange,
                         size: 13,
@@ -476,7 +511,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // Nằm chính giữa chữ.
                 // =====================================================
 
-                WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
+                WithOwnedRange(GetParagraphContent(table, 1, 1, unitTitleParagraph), ownedRange =>
                 {
 
                     currentStep = "Tạo đường gạch dưới Nhà máy Z199";

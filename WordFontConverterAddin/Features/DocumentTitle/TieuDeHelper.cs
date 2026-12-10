@@ -40,6 +40,9 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         // Độ dày đường line.
         private const float LINE_WEIGHT = 0.75f;
 
+        [DllImport("user32.dll")]
+        private static extern uint GetDpiForWindow(IntPtr hwnd);
+
         // ============================================================
         // HÀM CHÍNH
         // ============================================================
@@ -1036,88 +1039,36 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 anchorRange = textRange.Duplicate;
 
                 // =========================================================
-                // 1. Lấy chiều rộng thực tế của đoạn text trên màn hình
+                // 1. Đo chiều rộng thực tế của đoạn text theo đơn vị Point
+                //    (ưu tiên đo trực tiếp từ layout engine của Word để
+                //    không phụ thuộc màn hình, DPI hay mức zoom).
                 // =========================================================
-                // Initialize outputs because GetPoint can throw before assigning them.
-                // The fallback path below then safely supplies a usable width.
-                int screenLeft = 0;
-                int screenTop = 0;
-                int screenWidth = 0;
-                int screenHeight = 0;
+                float cellWidthPoints;
+                bool hasCellWidth = TryGetCellWidthPoints(anchorRange, out cellWidthPoints);
 
-                object rangeObject = anchorRange;
-
-                try
+                float measuredTextWidthPoints;
+                if (!TryMeasureTextWidthInPoints(anchorRange, out measuredTextWidthPoints) &&
+                    !TryMeasureTextWidthFromWindowPixels(window, anchorRange, out measuredTextWidthPoints))
                 {
-                    window.GetPoint(
-                        out screenLeft,
-                        out screenTop,
-                        out screenWidth,
-                        out screenHeight,
-                        rangeObject);
-                }
-                catch (COMException)
-                {
-                    // GetPoint may reject ranges that are clipped or wrapped
-                    // across pages (common on A5). Fall back to the containing
-                    // cell width instead of aborting title creation.
-                    Word.Cells cells = null;
-                    Word.Cell cell = null;
-                    try
-                    {
-                        cells = anchorRange.Cells;
-                        if (cells != null && cells.Count > 0)
-                        {
-                            cell = cells[1];
-                            screenWidth = (int)(cell.Width * 96f / 72f);
-                        }
-                    }
-                    finally
-                    {
-                        if (cell != null) Marshal.ReleaseComObject(cell);
-                        if (cells != null) Marshal.ReleaseComObject(cells);
-                    }
+                    // Word layout/GetPoint may reject ranges that are clipped or wrapped
+                    // across pages (common on A5). Fall back directly to the containing
+                    // cell width in Points instead of aborting title creation.
+                    measuredTextWidthPoints = hasCellWidth ? cellWidthPoints : 0f;
                 }
 
                 // =========================================================
-                // 2. Đổi pixel -> point và giới hạn trong chiều rộng ô.
+                // 2. Giới hạn chiều rộng line trong chiều rộng ô.
                 // =========================================================
-                if (screenWidth <= 0)
+                if (measuredTextWidthPoints <= 0f)
                 {
                     // Shape is optional. If Word cannot provide usable geometry,
                     // leave the title text unchanged and continue without a line.
                     return;
                 }
 
-                float dpiX = 96f;
-                using (System.Drawing.Graphics g =
-                       System.Drawing.Graphics.FromHwnd(IntPtr.Zero))
-                {
-                    dpiX = g.DpiX;
-                }
-
-                // A zero/invalid DPI must never produce invalid Shape geometry.
-                if (dpiX <= 0 || float.IsNaN(dpiX) || float.IsInfinity(dpiX))
-                    dpiX = 96f;
-
-                float measuredTextWidthPoints = screenWidth / (dpiX / 72f);
-                float maxCellWidthPoints = 0f;
-                Word.Cells cellsForWidth = null;
-                Word.Cell cellForWidth = null;
-                try
-                {
-                    cellsForWidth = anchorRange.Cells;
-                    if (cellsForWidth != null && cellsForWidth.Count > 0)
-                    {
-                        cellForWidth = cellsForWidth[1];
-                        maxCellWidthPoints = cellForWidth.Width - MmToPoint(2f);
-                    }
-                }
-                finally
-                {
-                    if (cellForWidth != null) Marshal.ReleaseComObject(cellForWidth);
-                    if (cellsForWidth != null) Marshal.ReleaseComObject(cellsForWidth);
-                }
+                float maxCellWidthPoints = hasCellWidth
+                    ? cellWidthPoints - MmToPoint(2f)
+                    : 0f;
 
                 float lineWidth = UnderlineLayoutCalculator.CalculateLineWidth(
                     measuredTextWidthPoints,
@@ -1246,6 +1197,207 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     Marshal.ReleaseComObject(line);
                     line = null;
                 }
+            }
+        }
+
+        private static bool TryMeasureTextWidthInPoints(
+            Word.Range textRange,
+            out float widthPoints)
+        {
+            widthPoints = 0f;
+            Word.Range startRange = null;
+            Word.Range endRange = null;
+
+            try
+            {
+                startRange = textRange.Duplicate;
+                startRange.Collapse(Word.WdCollapseDirection.wdCollapseStart);
+
+                endRange = textRange.Duplicate;
+                endRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                float startX = Convert.ToSingle(
+                    startRange.Information[Word.WdInformation.wdHorizontalPositionRelativeToPage]);
+                float endX = Convert.ToSingle(
+                    endRange.Information[Word.WdInformation.wdHorizontalPositionRelativeToPage]);
+                float startY = Convert.ToSingle(
+                    startRange.Information[Word.WdInformation.wdVerticalPositionRelativeToPage]);
+                float endY = Convert.ToSingle(
+                    endRange.Information[Word.WdInformation.wdVerticalPositionRelativeToPage]);
+
+                return UnderlineLayoutCalculator.TryCalculateRangeWidthFromPositions(
+                    startX,
+                    endX,
+                    startY,
+                    endY,
+                    out widthPoints);
+            }
+            catch (COMException)
+            {
+                return false;
+            }
+            finally
+            {
+                if (endRange != null)
+                    Marshal.ReleaseComObject(endRange);
+                if (startRange != null)
+                    Marshal.ReleaseComObject(startRange);
+            }
+        }
+
+        private static bool TryMeasureTextWidthFromWindowPixels(
+            Word.Window window,
+            Word.Range anchorRange,
+            out float widthPoints)
+        {
+            widthPoints = 0f;
+
+            try
+            {
+                int screenLeft = 0;
+                int screenTop = 0;
+                int screenWidth = 0;
+                int screenHeight = 0;
+                object rangeObject = anchorRange;
+
+                window.GetPoint(
+                    out screenLeft,
+                    out screenTop,
+                    out screenWidth,
+                    out screenHeight,
+                    rangeObject);
+
+                if (screenWidth <= 0)
+                    return false;
+
+                float dpiX = GetWindowDpiX(window);
+                float zoomPercentage = GetWindowZoomPercentage(window);
+                widthPoints = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(
+                    screenWidth,
+                    dpiX,
+                    zoomPercentage);
+
+                return widthPoints > 0f;
+            }
+            catch (COMException)
+            {
+                return false;
+            }
+        }
+
+        private static float GetWindowDpiX(Word.Window window)
+        {
+            IntPtr hwnd = IntPtr.Zero;
+            try
+            {
+                hwnd = new IntPtr(window.Hwnd);
+            }
+            catch (COMException)
+            {
+                hwnd = IntPtr.Zero;
+            }
+
+            if (hwnd != IntPtr.Zero)
+            {
+                try
+                {
+                    uint windowDpi = GetDpiForWindow(hwnd);
+                    if (windowDpi > 0)
+                        return windowDpi;
+                }
+                catch (EntryPointNotFoundException)
+                {
+                    // Pre-Windows 10 1607 fallback below.
+                }
+                catch (DllNotFoundException)
+                {
+                    // Fallback below.
+                }
+            }
+
+            try
+            {
+                using (System.Drawing.Graphics g =
+                       System.Drawing.Graphics.FromHwnd(hwnd))
+                {
+                    float dpiX = g.DpiX;
+                    if (dpiX > 0f && !float.IsNaN(dpiX) && !float.IsInfinity(dpiX))
+                        return dpiX;
+                }
+            }
+            catch
+            {
+                // Fall back to standard 96 DPI below.
+            }
+
+            return UnderlineLayoutCalculator.DefaultDpi;
+        }
+
+        private static float GetWindowZoomPercentage(Word.Window window)
+        {
+            Word.View view = null;
+            Word.Zoom zoom = null;
+
+            try
+            {
+                view = window.View;
+                if (view == null)
+                    return UnderlineLayoutCalculator.DefaultZoomPercentage;
+
+                zoom = view.Zoom;
+                if (zoom == null)
+                    return UnderlineLayoutCalculator.DefaultZoomPercentage;
+
+                int percentage = zoom.Percentage;
+                return percentage > 0
+                    ? percentage
+                    : UnderlineLayoutCalculator.DefaultZoomPercentage;
+            }
+            catch (COMException)
+            {
+                return UnderlineLayoutCalculator.DefaultZoomPercentage;
+            }
+            finally
+            {
+                if (zoom != null)
+                    Marshal.ReleaseComObject(zoom);
+                if (view != null)
+                    Marshal.ReleaseComObject(view);
+            }
+        }
+
+        private static bool TryGetCellWidthPoints(
+            Word.Range range,
+            out float cellWidthPoints)
+        {
+            cellWidthPoints = 0f;
+            Word.Cells cells = null;
+            Word.Cell cell = null;
+
+            try
+            {
+                cells = range.Cells;
+                if (cells == null || cells.Count == 0)
+                    return false;
+
+                cell = cells[1];
+                float width = cell.Width;
+                if (width <= 0f || float.IsNaN(width) || float.IsInfinity(width))
+                    return false;
+
+                cellWidthPoints = width;
+                return true;
+            }
+            catch (COMException)
+            {
+                return false;
+            }
+            finally
+            {
+                if (cell != null)
+                    Marshal.ReleaseComObject(cell);
+                if (cells != null)
+                    Marshal.ReleaseComObject(cells);
             }
         }
     }

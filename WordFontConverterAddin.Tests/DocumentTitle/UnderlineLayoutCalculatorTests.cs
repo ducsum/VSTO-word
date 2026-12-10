@@ -71,5 +71,116 @@ namespace WordFontConverterAddin.Tests.DocumentTitle
 
             Assert.That(actual, Is.EqualTo(0f));
         }
+
+        [Test]
+        public void TryCalculateRangeWidthFromPositions_ReturnsExactWidthForSingleLine()
+        {
+            bool ok = UnderlineLayoutCalculator.TryCalculateRangeWidthFromPositions(
+                startHorizontalPoints: 112.5f,
+                endHorizontalPoints: 212.5f,
+                startVerticalPoints: 72f,
+                endVerticalPoints: 72f,
+                out float widthPoints);
+
+            Assert.That(ok, Is.True);
+            Assert.That(widthPoints, Is.EqualTo(100f).Within(0.001f));
+        }
+
+        [Test]
+        public void TryCalculateRangeWidthFromPositions_RejectsWrappedMultiLineRange()
+        {
+            bool ok = UnderlineLayoutCalculator.TryCalculateRangeWidthFromPositions(
+                startHorizontalPoints: 100f,
+                endHorizontalPoints: 180f,
+                startVerticalPoints: 72f,
+                endVerticalPoints: 88f,
+                out float widthPoints);
+
+            Assert.That(ok, Is.False);
+            Assert.That(widthPoints, Is.EqualTo(0f));
+        }
+
+        [TestCase(-1f, 150f, 72f, 72f)]
+        [TestCase(100f, -1f, 72f, 72f)]
+        [TestCase(100f, 150f, -1f, 72f)]
+        [TestCase(100f, 150f, 72f, -1f)]
+        [TestCase(150f, 150f, 72f, 72f)]
+        [TestCase(160f, 150f, 72f, 72f)]
+        [TestCase(float.NaN, 150f, 72f, 72f)]
+        public void TryCalculateRangeWidthFromPositions_RejectsInvalidPositions(
+            float startX, float endX, float startY, float endY)
+        {
+            bool ok = UnderlineLayoutCalculator.TryCalculateRangeWidthFromPositions(
+                startX, endX, startY, endY, out float widthPoints);
+
+            Assert.That(ok, Is.False);
+            Assert.That(widthPoints, Is.EqualTo(0f));
+        }
+
+        [TestCase(160, 96f, 100f, 120f)]
+        [TestCase(200, 120f, 100f, 120f)]
+        [TestCase(240, 144f, 100f, 120f)]
+        [TestCase(320, 192f, 100f, 120f)]
+        public void ConvertScreenPixelsToPoints_ProducesIdenticalPointsAcrossMonitorDpis(
+            int screenPixels, float monitorDpiX, float zoomPercentage, float expectedPoints)
+        {
+            float actual = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(
+                screenPixels, monitorDpiX, zoomPercentage);
+
+            Assert.That(actual, Is.EqualTo(expectedPoints).Within(0.001f));
+        }
+
+        [TestCase(120, 96f, 75f, 120f)]
+        [TestCase(160, 96f, 100f, 120f)]
+        [TestCase(200, 96f, 125f, 120f)]
+        [TestCase(300, 120f, 150f, 120f)]
+        public void ConvertScreenPixelsToPoints_NormalizesZoomAndDpiToIdenticalPoints(
+            int screenPixels, float monitorDpiX, float zoomPercentage, float expectedPoints)
+        {
+            float actual = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(
+                screenPixels, monitorDpiX, zoomPercentage);
+
+            Assert.That(actual, Is.EqualTo(expectedPoints).Within(0.001f));
+        }
+
+        [Test]
+        public void ConvertScreenPixelsToPoints_PreservesPr9UnderlineWidthsAcrossMonitors()
+        {
+            // Simulated 100 pt "NHÀ MÁY Z199" and 165 pt "Độc lập - Tự do - Hạnh phúc"
+            // across a 125% (120 DPI) 24-inch monitor and a 100% (96 DPI) 19-inch monitor.
+            float monitor24UnitTextPt = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(167, 120f, 100f);
+            float monitor19UnitTextPt = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(133, 96f, 100f);
+
+            float monitor24UnitLine = UnderlineLayoutCalculator.CalculateLineWidth(
+                monitor24UnitTextPt, 220f, fraction: 1f, widthAdjustment: 0.7f);
+            float monitor19UnitLine = UnderlineLayoutCalculator.CalculateLineWidth(
+                monitor19UnitTextPt, 220f, fraction: 1f, widthAdjustment: 0.7f);
+
+            Assert.That(monitor19UnitLine, Is.EqualTo(monitor24UnitLine).Within(0.5f));
+
+            float monitor24MottoTextPt = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(275, 120f, 100f);
+            float monitor19MottoTextPt = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(220, 96f, 100f);
+
+            float monitor24MottoLine = UnderlineLayoutCalculator.CalculateLineWidth(
+                monitor24MottoTextPt, 222f, fraction: 1f, widthAdjustment: 1.2f);
+            float monitor19MottoLine = UnderlineLayoutCalculator.CalculateLineWidth(
+                monitor19MottoTextPt, 222f, fraction: 1f, widthAdjustment: 1.2f);
+
+            Assert.That(monitor19MottoLine, Is.EqualTo(monitor24MottoLine).Within(0.5f));
+        }
+
+        [TestCase(0, 96f, 100f, 0f)]
+        [TestCase(-10, 96f, 100f, 0f)]
+        [TestCase(160, 0f, 100f, 120f)]
+        [TestCase(160, float.NaN, 100f, 120f)]
+        [TestCase(160, 96f, 0f, 120f)]
+        public void ConvertScreenPixelsToPoints_HandlesInvalidInputsSafely(
+            int screenPixels, float monitorDpiX, float zoomPercentage, float expectedPoints)
+        {
+            float actual = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(
+                screenPixels, monitorDpiX, zoomPercentage);
+
+            Assert.That(actual, Is.EqualTo(expectedPoints).Within(0.001f));
+        }
     }
 }

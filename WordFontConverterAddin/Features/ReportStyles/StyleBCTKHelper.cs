@@ -429,11 +429,21 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 paragraphFormat.LeftIndent = 0;
                 paragraphFormat.RightIndent = 0;
                 paragraphFormat.FirstLineIndent = 0;
+                DisableParagraphPagination(paragraphFormat);
             }
             finally
             {
                 if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
             }
+        }
+
+        private static void DisableParagraphPagination(Word.ParagraphFormat paragraphFormat)
+        {
+            // Explicitly turn off the three Line and Page Breaks pagination flags
+            // using Word's integer False value (0).
+            paragraphFormat.WidowControl = StyleBCTKPaginationOptions.WidowControl;
+            paragraphFormat.KeepWithNext = StyleBCTKPaginationOptions.KeepWithNext;
+            paragraphFormat.KeepTogether = StyleBCTKPaginationOptions.KeepTogether;
         }
 
         private static void ApplyParagraphStyle(
@@ -828,6 +838,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 // LinesToPoints(1.15) maps to the actual Multiple 1.15 in Word.
                 paragraphFormat.LineSpacing = app.LinesToPoints(lineSpacingMultiple);
                 paragraphFormat.OutlineLevel = outlineLevel;
+                DisableParagraphPagination(paragraphFormat);
             }
             finally
             {
@@ -1045,6 +1056,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 paragraphFormat.SpaceAfter = afterPt;
                 paragraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceMultiple;
                 paragraphFormat.LineSpacing = app.LinesToPoints(lineSpacingMultiple);
+                DisableParagraphPagination(paragraphFormat);
             }
             finally
             {

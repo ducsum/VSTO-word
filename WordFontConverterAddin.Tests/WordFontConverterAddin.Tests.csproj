@@ -19,5 +19,6 @@
     <Compile Include="..\WordFontConverterAddin\Features\Signatures\TwoLineSignatureLayout.cs" Link="Production\TwoLineSignatureLayout.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\Typography\ParagraphSpacingValueParser.cs" Link="Production\ParagraphSpacingValueParser.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\DocumentTitle\UnderlineLayoutCalculator.cs" Link="Production\UnderlineLayoutCalculator.cs" />
+    <Compile Include="..\WordFontConverterAddin\Features\ReportStyles\StyleBCTKPaginationOptions.cs" Link="Production\StyleBCTKPaginationOptions.cs" />
   </ItemGroup>
 </Project>

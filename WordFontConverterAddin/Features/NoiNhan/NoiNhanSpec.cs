@@ -71,7 +71,7 @@ namespace WordFontConverterAddin.Features.NoiNhan
         /// Pure model of Word Range.Text replacement semantics:
         /// inserts the 4-paragraph block when selectionStart == selectionEnd,
         /// or replaces [selectionStart, selectionEnd) when non-empty, returning
-        /// the cursor position immediately after "M:".
+        /// the cursor position immediately after "M".
         /// </summary>
         public static string ApplyToText(
             string documentText,
@@ -100,7 +100,7 @@ namespace WordFontConverterAddin.Features.NoiNhan
                 new { Text = "Nơi nhận:", FontSize = 12f, Bold = true, Italic = true },
                 new { Text = "- Như trên;", FontSize = 11f, Bold = false, Italic = false },
                 new { Text = "- Lưu: VT, B8. Đ02.", FontSize = 11f, Bold = false, Italic = false },
-                new { Text = "M:", FontSize = 14f, Bold = true, Italic = false }
+                new { Text = "M", FontSize = 14f, Bold = true, Italic = false }
             };
 
             var specs = new NoiNhanParagraphSpec[raw.Length];

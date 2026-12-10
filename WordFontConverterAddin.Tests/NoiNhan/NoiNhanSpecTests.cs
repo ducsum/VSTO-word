@@ -15,7 +15,7 @@ namespace WordFontConverterAddin.Tests.NoiNhan
             Assert.That(NoiNhanSpec.Paragraphs[0].Text, Is.EqualTo("Nơi nhận:"));
             Assert.That(NoiNhanSpec.Paragraphs[1].Text, Is.EqualTo("- Như trên;"));
             Assert.That(NoiNhanSpec.Paragraphs[2].Text, Is.EqualTo("- Lưu: VT, B8. Đ02."));
-            Assert.That(NoiNhanSpec.Paragraphs[3].Text, Is.EqualTo("M:"));
+            Assert.That(NoiNhanSpec.Paragraphs[3].Text, Is.EqualTo("M"));
 
             // Literal hyphen prefixes (not automatic bullets).
             Assert.That(NoiNhanSpec.Paragraphs[1].Text, Does.StartWith("- "));
@@ -29,7 +29,7 @@ namespace WordFontConverterAddin.Tests.NoiNhan
 
             Assert.That(
                 text,
-                Is.EqualTo("Nơi nhận:\r- Như trên;\r- Lưu: VT, B8. Đ02.\rM:"));
+                Is.EqualTo("Nơi nhận:\r- Như trên;\r- Lưu: VT, B8. Đ02.\rM"));
             Assert.That(text, Does.Not.EndWith("\r"));
             Assert.That(text.Split('\r').Length, Is.EqualTo(4));
         }
@@ -88,7 +88,7 @@ namespace WordFontConverterAddin.Tests.NoiNhan
             string expectedBlock = NoiNhanSpec.BuildWordText();
             Assert.That(result, Is.EqualTo(before + expectedBlock + after));
             Assert.That(cursorPosition, Is.EqualTo(before.Length + expectedBlock.Length));
-            Assert.That(result.Substring(cursorPosition - 2, 2), Is.EqualTo("M:"));
+            Assert.That(result.Substring(cursorPosition - 1, 1), Is.EqualTo("M"));
         }
 
         [Test]
@@ -111,7 +111,7 @@ namespace WordFontConverterAddin.Tests.NoiNhan
             Assert.That(result, Does.StartWith(before));
             Assert.That(result, Does.EndWith(after));
             Assert.That(cursorPosition, Is.EqualTo(before.Length + expectedBlock.Length));
-            Assert.That(result.Substring(cursorPosition - 2, 2), Is.EqualTo("M:"));
+            Assert.That(result.Substring(cursorPosition - 1, 1), Is.EqualTo("M"));
         }
     }
 }

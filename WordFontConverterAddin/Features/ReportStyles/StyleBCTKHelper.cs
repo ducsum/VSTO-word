@@ -210,10 +210,13 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 ResetStyleIndents(tableNormal);
 
                 // Automatically normalize paragraph styles inside tables and
-                // paragraphs that contain pictures. Applying paragraph styles
-                // preserves direct character formatting such as bold/italic.
+                // paragraphs that contain pictures, and clear direct pagination
+                // overrides on paragraphs using BCTK-managed styles. Applying
+                // paragraph styles preserves direct character formatting such as
+                // bold/italic.
                 currentStep = "Áp Style cho nội dung bảng và hình ảnh";
-                ApplyDocumentContentStyles(document, tableNormal, imageNormal);
+                HashSet<string> managedStyleNames = CollectManagedStyleNames(ownedStyles);
+                ApplyDocumentContentStyles(document, tableNormal, imageNormal, managedStyleNames);
 
                 System.Windows.Forms.MessageBox.Show(
                     "Đã tạo/cập nhật các Style báo cáo.\n\n" +
@@ -259,10 +262,28 @@ namespace WordFontConverterAddin.Features.ReportStyles
         // TỰ ĐỘNG ÁP STYLE CHO BẢNG VÀ HÌNH ẢNH
         // ==========================================================
 
+        private static HashSet<string> CollectManagedStyleNames(IList<Word.Style> ownedStyles)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < ownedStyles.Count; i++)
+            {
+                Word.Style style = ownedStyles[i];
+                if (style == null)
+                    continue;
+
+                string name = style.NameLocal;
+                if (!string.IsNullOrWhiteSpace(name))
+                    names.Add(name);
+            }
+
+            return names;
+        }
+
         private static void ApplyDocumentContentStyles(
             Word.Document document,
             Word.Style tableStyle,
-            Word.Style imageStyle)
+            Word.Style imageStyle,
+            ISet<string> managedStyleNames)
         {
             Word.StoryRanges storyRanges = null;
 
@@ -290,7 +311,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                         while (story != null)
                         {
-                            ApplyStoryRangeStyles(story, tableStyle, imageStyle);
+                            ApplyStoryRangeStyles(story, tableStyle, imageStyle, managedStyleNames);
 
                             Word.Range nextStory = null;
                             try
@@ -321,7 +342,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
         private static void ApplyStoryRangeStyles(
             Word.Range story,
             Word.Style tableStyle,
-            Word.Style imageStyle)
+            Word.Style imageStyle,
+            ISet<string> managedStyleNames)
         {
             Word.Tables tables = null;
             Word.InlineShapes inlineShapes = null;
@@ -411,6 +433,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                         }
                     }
                 }
+
+                ClearDirectPaginationOverridesOnManagedParagraphs(story, managedStyleNames);
             }
             finally
             {
@@ -444,6 +468,71 @@ namespace WordFontConverterAddin.Features.ReportStyles
             paragraphFormat.WidowControl = StyleBCTKPaginationOptions.WidowControl;
             paragraphFormat.KeepWithNext = StyleBCTKPaginationOptions.KeepWithNext;
             paragraphFormat.KeepTogether = StyleBCTKPaginationOptions.KeepTogether;
+        }
+
+        private static void ClearDirectPaginationOverridesOnManagedParagraphs(
+            Word.Range story,
+            ISet<string> managedStyleNames)
+        {
+            if (managedStyleNames == null || managedStyleNames.Count == 0)
+                return;
+
+            Word.ParagraphFormat storyFormat = null;
+            Word.Paragraphs paragraphs = null;
+            try
+            {
+                // Fast path: if every paragraph in the story already has all three
+                // flags set to 0, avoid iterating individual paragraphs over COM.
+                storyFormat = story.ParagraphFormat;
+                if (!StyleBCTKPaginationOptions.NeedsPaginationReset(
+                        storyFormat.WidowControl,
+                        storyFormat.KeepWithNext,
+                        storyFormat.KeepTogether))
+                {
+                    return;
+                }
+
+                paragraphs = story.Paragraphs;
+                int count = paragraphs.Count;
+                for (int i = 1; i <= count; i++)
+                {
+                    Word.Paragraph paragraph = null;
+                    Word.ParagraphFormat paragraphFormat = null;
+                    Word.Style paragraphStyle = null;
+                    try
+                    {
+                        paragraph = paragraphs[i];
+                        paragraphFormat = paragraph.Format;
+                        if (!StyleBCTKPaginationOptions.NeedsPaginationReset(
+                                paragraphFormat.WidowControl,
+                                paragraphFormat.KeepWithNext,
+                                paragraphFormat.KeepTogether))
+                        {
+                            continue;
+                        }
+
+                        paragraphStyle = paragraph.get_Style() as Word.Style;
+                        if (paragraphStyle != null &&
+                            StyleBCTKPaginationOptions.IsManagedStyleName(
+                                paragraphStyle.NameLocal,
+                                managedStyleNames))
+                        {
+                            DisableParagraphPagination(paragraphFormat);
+                        }
+                    }
+                    finally
+                    {
+                        if (paragraphStyle != null) Marshal.ReleaseComObject(paragraphStyle);
+                        if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
+                        if (paragraph != null) Marshal.ReleaseComObject(paragraph);
+                    }
+                }
+            }
+            finally
+            {
+                if (paragraphs != null) Marshal.ReleaseComObject(paragraphs);
+                if (storyFormat != null) Marshal.ReleaseComObject(storyFormat);
+            }
         }
 
         private static void ApplyParagraphStyle(

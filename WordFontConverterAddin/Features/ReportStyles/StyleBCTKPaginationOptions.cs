@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace WordFontConverterAddin.Features.ReportStyles
 {
@@ -15,6 +16,30 @@ namespace WordFontConverterAddin.Features.ReportStyles
         public static int KeepWithNext => WordFalse;
 
         public static int KeepTogether => WordFalse;
+
+        /// <summary>
+        /// Returns true if any of the three pagination flags is enabled (-1)
+        /// or mixed/undefined (e.g. wdUndefined = 9999999 across a range).
+        /// </summary>
+        public static bool NeedsPaginationReset(
+            int widowControl,
+            int keepWithNext,
+            int keepTogether)
+        {
+            return widowControl != WordFalse ||
+                   keepWithNext != WordFalse ||
+                   keepTogether != WordFalse;
+        }
+
+        public static bool IsManagedStyleName(
+            string styleName,
+            ISet<string> managedStyleNames)
+        {
+            if (string.IsNullOrWhiteSpace(styleName) || managedStyleNames == null)
+                return false;
+
+            return managedStyleNames.Contains(styleName);
+        }
 
         public static void ApplyDisabledPagination(
             Action<int> setWidowControl,

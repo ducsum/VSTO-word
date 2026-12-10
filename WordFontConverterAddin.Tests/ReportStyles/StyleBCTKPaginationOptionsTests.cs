@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using WordFontConverterAddin.Features.ReportStyles;
 
@@ -42,6 +43,46 @@ namespace WordFontConverterAddin.Tests.ReportStyles
                 StyleBCTKPaginationOptions.ApplyDisabledPagination(_ => { }, null, _ => { }));
             Assert.Throws<ArgumentNullException>(() =>
                 StyleBCTKPaginationOptions.ApplyDisabledPagination(_ => { }, _ => { }, null));
+        }
+
+        [TestCase(0, 0, 0, false)]
+        [TestCase(-1, 0, 0, true)]
+        [TestCase(0, -1, 0, true)]
+        [TestCase(0, 0, -1, true)]
+        [TestCase(9999999, 0, 0, true)]
+        [TestCase(0, 9999999, 0, true)]
+        [TestCase(0, 0, 9999999, true)]
+        public void NeedsPaginationReset_DetectsEnabledOrMixedFlags(
+            int widowControl, int keepWithNext, int keepTogether, bool expected)
+        {
+            bool actual = StyleBCTKPaginationOptions.NeedsPaginationReset(
+                widowControl, keepWithNext, keepTogether);
+
+            Assert.That(actual, Is.EqualTo(expected));
+        }
+
+        [TestCase("Normal", true)]
+        [TestCase("heading 1", true)]
+        [TestCase("Firgure_table", true)]
+        [TestCase("list a", true)]
+        [TestCase("TOC 1", false)]
+        [TestCase("CustomUnrelatedStyle", false)]
+        [TestCase("", false)]
+        [TestCase(null, false)]
+        public void IsManagedStyleName_MatchesOnlyBctkManagedStyles(
+            string styleName, bool expected)
+        {
+            var managed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Normal",
+                "Heading 1",
+                "Firgure_table",
+                "list a"
+            };
+
+            bool actual = StyleBCTKPaginationOptions.IsManagedStyleName(styleName, managed);
+
+            Assert.That(actual, Is.EqualTo(expected));
         }
     }
 }

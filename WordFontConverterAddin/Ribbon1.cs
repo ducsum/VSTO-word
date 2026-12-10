@@ -118,24 +118,84 @@ namespace WordFontConverterAddin
             return bitmap;
         }
 
+        private static void SafeReleaseCom(object comObj)
+        {
+            if (comObj == null || !Marshal.IsComObject(comObj))
+                return;
+
+            try
+            {
+                Marshal.ReleaseComObject(comObj);
+            }
+            catch (COMException)
+            {
+            }
+            catch (InvalidComObjectException)
+            {
+            }
+        }
+
+        private static void ShowMissingDocumentWarning()
+        {
+            MessageBox.Show(
+                DiagnosticLogger.MissingDocumentWarningMessage,
+                "Word Font Converter",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+
+        private static void ShowMissingSelectionWarning()
+        {
+            MessageBox.Show(
+                ActiveDocumentGuard.MissingSelectionWarningMessage,
+                "Word Font Converter",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+        }
+
+        private static void ReportRibbonException(
+            string operation,
+            string userSummary,
+            Exception ex,
+            MessageBoxIcon icon)
+        {
+            string diagnosticId = DiagnosticLogger.LogException(operation, ex);
+            MessageBox.Show(
+                DiagnosticLogger.FormatUserErrorMessage(userSummary, null, ex, diagnosticId),
+                "Word Font Converter",
+                MessageBoxButtons.OK,
+                icon);
+        }
+
         private void btnSetAll_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            var doc = app?.ActiveDocument;
-            if (doc == null)
+            try
             {
-                System.Windows.Forms.MessageBox.Show("Không có tài liệu Word đang mở.");
-                return;
+                var app = Globals.ThisAddIn.Application;
+                Word.Document doc;
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out doc))
+                {
+                    ShowMissingDocumentWarning();
+                    return;
+                }
+
+                PageSetupHelper.SetPage(
+                    doc,
+                    Word.WdPaperSize.wdPaperA4,
+                    Word.WdOrientation.wdOrientPortrait,
+                    35, 15, 25, 20
+                );
+
+                PageNumberHelper.InsertPageNumberTopCenter(doc);
             }
-
-            PageSetupHelper.SetPage(
-                doc,
-                Word.WdPaperSize.wdPaperA4,
-                Word.WdOrientation.wdOrientPortrait,
-                35, 15, 25, 20
-            );
-
-            PageNumberHelper.InsertPageNumberTopCenter(doc);
+            catch (Exception ex)
+            {
+                ReportRibbonException(
+                    "Thiết lập khổ giấy và đánh số trang",
+                    "Không thể thiết lập khổ giấy và đánh số trang cho tài liệu.",
+                    ex,
+                    MessageBoxIcon.Error);
+            }
         }
 
     
@@ -236,17 +296,33 @@ namespace WordFontConverterAddin
 
         private void button1_Click(object sender, RibbonControlEventArgs e)
         {
-            var app = Globals.ThisAddIn.Application;
-            var sel = app.Selection; // Host-owned; do not release.
+            Word.Application app = Globals.ThisAddIn.Application;
+            Word.Selection sel = null;
             Word.Range selectedRange = null;
             Word.Tables selectedTables = null;
             Word.Font selectedFont = null;
             int originalStart = 0;
             int originalEnd = 0;
-            bool oldScreenUpdating = app.ScreenUpdating;
+            bool oldScreenUpdating = true;
+            bool screenUpdatingChanged = false;
+            bool statusBarChanged = false;
 
             try
             {
+                Word.Document activeDocument;
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out activeDocument))
+                {
+                    ShowMissingDocumentWarning();
+                    return;
+                }
+
+                sel = app.Selection;
+                if (sel == null)
+                {
+                    ShowMissingSelectionWarning();
+                    return;
+                }
+
                 selectedRange = sel.Range;
                 if (selectedRange == null || selectedRange.Start == selectedRange.End)
                 {
@@ -257,9 +333,6 @@ namespace WordFontConverterAddin
                 originalStart = selectedRange.Start;
                 originalEnd = selectedRange.End;
 
-                // Range.Cells can omit cells for mixed text/table selections.
-                // Enumerate tables intersecting the selection, then inspect their
-                // cells and clip each cell to the user's original selection.
                 try
                 {
                     selectedTables = selectedRange.Tables;
@@ -271,7 +344,9 @@ namespace WordFontConverterAddin
 
                 var selectedCellSpans = new List<Tuple<int, int>>();
                 var processedCellSpans = new HashSet<string>(StringComparer.Ordinal);
+                oldScreenUpdating = app.ScreenUpdating;
                 app.ScreenUpdating = false;
+                screenUpdatingChanged = true;
 
                 int totalCells = 0;
                 if (selectedTables != null)
@@ -279,17 +354,20 @@ namespace WordFontConverterAddin
                     for (int tableIndex = 1; tableIndex <= selectedTables.Count; tableIndex++)
                     {
                         Word.Table table = null;
+                        Word.Range tableRange = null;
                         Word.Cells tableCells = null;
                         try
                         {
                             table = selectedTables[tableIndex];
-                            tableCells = table.Range.Cells;
+                            tableRange = table.Range;
+                            tableCells = tableRange.Cells;
                             totalCells += tableCells.Count;
                         }
                         finally
                         {
-                            if (tableCells != null) Marshal.ReleaseComObject(tableCells);
-                            if (table != null) Marshal.ReleaseComObject(table);
+                            SafeReleaseCom(tableCells);
+                            SafeReleaseCom(tableRange);
+                            SafeReleaseCom(table);
                         }
                     }
                 }
@@ -298,11 +376,13 @@ namespace WordFontConverterAddin
                 for (int tableIndex = 1; selectedTables != null && tableIndex <= selectedTables.Count; tableIndex++)
                 {
                     Word.Table table = null;
+                    Word.Range tableRange = null;
                     Word.Cells tableCells = null;
                     try
                     {
                         table = selectedTables[tableIndex];
-                        tableCells = table.Range.Cells;
+                        tableRange = table.Range;
+                        tableCells = tableRange.Cells;
                         for (int cellIndex = 1; cellIndex <= tableCells.Count; cellIndex++)
                         {
                             Word.Cell cell = null;
@@ -318,7 +398,6 @@ namespace WordFontConverterAddin
                                 if (!processedCellSpans.Add(spanKey))
                                     continue;
 
-                                // Only cells intersecting the original selection are eligible.
                                 int clippedStart = Math.Max(cellStart, originalStart);
                                 int clippedEnd = Math.Min(cellEnd - 1, originalEnd);
                                 if (clippedStart < clippedEnd)
@@ -331,9 +410,9 @@ namespace WordFontConverterAddin
                             }
                             finally
                             {
-                                if (contentRange != null) Marshal.ReleaseComObject(contentRange);
-                                if (cellRange != null) Marshal.ReleaseComObject(cellRange);
-                                if (cell != null) Marshal.ReleaseComObject(cell);
+                                SafeReleaseCom(contentRange);
+                                SafeReleaseCom(cellRange);
+                                SafeReleaseCom(cell);
                             }
 
                             processedCells++;
@@ -342,20 +421,18 @@ namespace WordFontConverterAddin
                             {
                                 app.StatusBar = string.Format("Đang chuyển Unicode trong bảng: {0}/{1} ô ({2}%)",
                                     processedCells, totalCells, totalCells == 0 ? 100 : (processedCells * 100) / totalCells);
-                                System.Windows.Forms.Application.DoEvents();
+                                statusBarChanged = true;
                             }
                         }
                     }
                     finally
                     {
-                        if (tableCells != null) Marshal.ReleaseComObject(tableCells);
-                        if (table != null) Marshal.ReleaseComObject(table);
+                        SafeReleaseCom(tableCells);
+                        SafeReleaseCom(tableRange);
+                        SafeReleaseCom(table);
                     }
                 }
 
-                // Then convert only the selected portions of paragraphs outside
-                // tables. Table paragraphs are skipped because their cells were
-                // already handled above.
                 Word.Paragraphs paragraphs = null;
                 try
                 {
@@ -370,11 +447,6 @@ namespace WordFontConverterAddin
                             paragraph = paragraphs[i];
                             paragraphRange = paragraph.Range;
 
-                            // Word can report wdWithInTable inconsistently for
-                            // paragraph ranges adjacent to a table. Never rewrite a
-                            // paragraph that intersects a cell already processed above:
-                            // assigning its Text can consume a cell boundary and move
-                            // the paragraph into the first table cell.
                             int paragraphStart = paragraphRange.Start;
                             int paragraphEnd = paragraphRange.End;
                             bool overlapsProcessedCell = selectedCellSpans.Any(span =>
@@ -386,9 +458,6 @@ namespace WordFontConverterAddin
                                 object inTable = paragraphRange.get_Information(Word.WdInformation.wdWithInTable);
                                 paragraphInTable = inTable is bool && (bool)inTable;
 
-                                // The Information flag can be unreliable for a
-                                // paragraph collection obtained from a mixed selection.
-                                // Tables.Count is an independent structural check.
                                 if (!paragraphInTable)
                                 {
                                     Word.Tables containingTables = null;
@@ -399,22 +468,17 @@ namespace WordFontConverterAddin
                                     }
                                     finally
                                     {
-                                        if (containingTables != null)
-                                            Marshal.ReleaseComObject(containingTables);
+                                        SafeReleaseCom(containingTables);
                                     }
                                 }
                             }
                             catch (COMException)
                             {
-                                paragraphInTable = true; // Fail closed: do not risk table structure.
+                                paragraphInTable = true;
                             }
 
                             if (!paragraphInTable && !overlapsProcessedCell)
                             {
-                                // Never replace a paragraph mark. In Word, the
-                                // trailing \r is structural: replacing it can join
-                                // this paragraph to the following table and move the
-                                // paragraph text into the first cell.
                                 Word.Range paragraphContent = null;
                                 try
                                 {
@@ -428,25 +492,22 @@ namespace WordFontConverterAddin
                                 }
                                 finally
                                 {
-                                    if (paragraphContent != null)
-                                        Marshal.ReleaseComObject(paragraphContent);
+                                    SafeReleaseCom(paragraphContent);
                                 }
                             }
                         }
                         finally
                         {
-                            if (paragraphRange != null) Marshal.ReleaseComObject(paragraphRange);
-                            if (paragraph != null) Marshal.ReleaseComObject(paragraph);
+                            SafeReleaseCom(paragraphRange);
+                            SafeReleaseCom(paragraph);
                         }
                     }
                 }
                 finally
                 {
-                    if (paragraphs != null) Marshal.ReleaseComObject(paragraphs);
+                    SafeReleaseCom(paragraphs);
                 }
 
-                // Re-select the original document span (mapping is one UTF-16 char
-                // to one UTF-16 char) and apply the font once to the complete result.
                 sel.SetRange(originalStart, originalEnd);
                 Word.Range convertedRange = null;
                 try
@@ -457,16 +518,29 @@ namespace WordFontConverterAddin
                 }
                 finally
                 {
-                    if (convertedRange != null) Marshal.ReleaseComObject(convertedRange);
+                    SafeReleaseCom(convertedRange);
                 }
+            }
+            catch (Exception ex)
+            {
+                ReportRibbonException(
+                    "Chuyển mã TCVN3 sang Unicode",
+                    "Không thể chuyển đổi phông chữ cho vùng văn bản đã chọn.",
+                    ex,
+                    MessageBoxIcon.Error);
             }
             finally
             {
-                app.ScreenUpdating = oldScreenUpdating;
-                app.StatusBar = string.Empty; // Clear custom progress text; Interop exposes StatusBar as a write-only string.
-                if (selectedFont != null) Marshal.ReleaseComObject(selectedFont);
-                if (selectedTables != null) Marshal.ReleaseComObject(selectedTables);
-                if (selectedRange != null) Marshal.ReleaseComObject(selectedRange);
+                RibbonCleanupRunner.RunSafely(
+                    () => RibbonCleanupRunner.RestoreIfChanged(
+                        screenUpdatingChanged && app != null,
+                        () => app.ScreenUpdating = oldScreenUpdating),
+                    () => RibbonCleanupRunner.RestoreIfChanged(
+                        statusBarChanged && app != null,
+                        () => app.StatusBar = string.Empty),
+                    () => SafeReleaseCom(selectedFont),
+                    () => SafeReleaseCom(selectedTables),
+                    () => SafeReleaseCom(selectedRange));
             }
         }
 
@@ -481,19 +555,36 @@ namespace WordFontConverterAddin
                 throw new ArgumentNullException(nameof(formatter));
 
             Word.Application app = Globals.ThisAddIn.Application;
-            Word.Selection selection = app.Selection; // Host-owned; do not release.
+            Word.Selection selection = null;
             Word.Range selectionRange = null;
             Word.ShapeRange selectedShapes = null;
             bool applicationStateChanged = false;
             Cursor previousCursor = Cursor.Current;
-            bool previousScreenUpdating = app.ScreenUpdating;
+            bool previousScreenUpdating = true;
 
             try
             {
-                selectionRange = selection.Range;
+                Word.Document activeDocument;
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out activeDocument))
+                {
+                    ShowMissingDocumentWarning();
+                    return;
+                }
 
-                // ShapeRange is optional: Word throws when the current selection
-                // does not contain drawing objects.
+                selection = app.Selection;
+                if (selection == null)
+                {
+                    ShowMissingSelectionWarning();
+                    return;
+                }
+
+                selectionRange = selection.Range;
+                if (selectionRange == null)
+                {
+                    ShowMissingSelectionWarning();
+                    return;
+                }
+
                 try
                 {
                     selectedShapes = selection.ShapeRange;
@@ -507,6 +598,7 @@ namespace WordFontConverterAddin
                     (selectedShapes == null || selectedShapes.Count == 0))
                     return;
 
+                previousScreenUpdating = app.ScreenUpdating;
                 applicationStateChanged = true;
                 Cursor.Current = Cursors.WaitCursor;
                 app.ScreenUpdating = false;
@@ -568,10 +660,10 @@ namespace WordFontConverterAddin
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    ex.Message,
-                    "Word Font Converter",
-                    MessageBoxButtons.OK,
+                ReportRibbonException(
+                    "Áp dụng định dạng cho vùng đã chọn",
+                    "Không thể áp dụng định dạng cho vùng văn bản được chọn.",
+                    ex,
                     MessageBoxIcon.Warning);
             }
             finally
@@ -701,48 +793,57 @@ namespace WordFontConverterAddin
             float before,
             float after)
         {
-            var app = Globals.ThisAddIn.Application;
-            var sel = app.Selection;
-
-            if (sel == null)
-            {
-                MessageBox.Show("Không xác định được vùng văn bản.");
-                return;
-            }
-
             Word.Range range = null;
             Word.ParagraphFormat paragraphFormat = null;
             try
             {
+                var app = Globals.ThisAddIn.Application;
+                Word.Document activeDocument;
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out activeDocument))
+                {
+                    ShowMissingDocumentWarning();
+                    return;
+                }
+
+                var sel = app.Selection;
+                if (sel == null)
+                {
+                    ShowMissingSelectionWarning();
+                    return;
+                }
+
                 range = sel.Range;
                 if (range == null)
                 {
-                    MessageBox.Show("Không xác định được vùng văn bản.");
+                    ShowMissingSelectionWarning();
                     return;
                 }
 
                 paragraphFormat = range.ParagraphFormat;
 
-                // Rule giãn dòng
                 paragraphFormat.LineSpacingRule = lineRule;
 
                 if (lineRule == Word.WdLineSpacing.wdLineSpaceMultiple)
                     paragraphFormat.LineSpacing = lineSpacing;
 
-                // Before / After
                 paragraphFormat.SpaceBefore = before;
                 paragraphFormat.SpaceAfter = after;
 
-                // Tắt auto spacing
                 paragraphFormat.SpaceBeforeAuto = 0;
                 paragraphFormat.SpaceAfterAuto = 0;
             }
+            catch (Exception ex)
+            {
+                ReportRibbonException(
+                    "Thiết lập giãn dòng đoạn văn",
+                    "Không thể áp dụng giãn dòng cho vùng văn bản được chọn.",
+                    ex,
+                    MessageBoxIcon.Warning);
+            }
             finally
             {
-                if (paragraphFormat != null)
-                    Marshal.ReleaseComObject(paragraphFormat);
-                if (range != null)
-                    Marshal.ReleaseComObject(range);
+                SafeReleaseCom(paragraphFormat);
+                SafeReleaseCom(range);
             }
         }
 
@@ -769,18 +870,22 @@ namespace WordFontConverterAddin
 
         private void btnSpacingUser_Click(object sender, RibbonControlEventArgs e)
         {
-            // Hộp thoại nhập chuỗi
+            Word.Document activeDocument;
+            if (!ActiveDocumentGuard.TryGetActiveDocument(Globals.ThisAddIn.Application, out activeDocument))
+            {
+                ShowMissingDocumentWarning();
+                return;
+            }
+
             string input = Microsoft.VisualBasic.Interaction.InputBox(
                 "Nhập phần đuôi giãn dòng (ví dụ: 3 → giãn 1,3; 26 → 1,26; 05 → 1,05):",
                 "Nhập giá trị giãn dòng",
-                "15"    // giá trị mặc định
+                "15"
             );
 
             if (string.IsNullOrWhiteSpace(input))
                 return;
 
-            // Preserve the established 1–2 ASCII digit input convention.
-            // The pure parser is independently covered by NUnit tests.
             float lineSpacingPt;
             if (!ParagraphSpacingValueParser.TryParseSuffixToPoints(input, out lineSpacingPt))
             {
@@ -788,23 +893,53 @@ namespace WordFontConverterAddin
                 return;
             }
 
-            // Áp dụng bằng hàm chung
             ApplyParagraphSpacing(
                 Word.WdLineSpacing.wdLineSpaceMultiple,
                 lineSpacingPt,
-                1f,   // before
-                1f    // after
+                1f,
+                1f
             );
+        }
+
+        private void ApplyIndent(float leftMm, float rightMm, float firstLineIndentMm)
+        {
+            try
+            {
+                var app = Globals.ThisAddIn.Application;
+                Word.Document activeDocument;
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out activeDocument))
+                {
+                    ShowMissingDocumentWarning();
+                    return;
+                }
+
+                var sel = app.Selection;
+                if (sel == null)
+                {
+                    ShowMissingSelectionWarning();
+                    return;
+                }
+
+                IndentHelper.SetIndent(leftMm, rightMm, firstLineIndentMm);
+            }
+            catch (Exception ex)
+            {
+                ReportRibbonException(
+                    "Thiết lập thụt lề đoạn văn",
+                    "Không thể áp dụng thụt lề cho vùng văn bản được chọn.",
+                    ex,
+                    MessageBoxIcon.Warning);
+            }
         }
 
         private void btnL0_R0_Click(object sender, RibbonControlEventArgs e)
         {
-            IndentHelper.SetIndent(0f, 0f, 0f);
+            ApplyIndent(0f, 0f, 0f);
         }
 
         private void btnL10_R0_Click(object sender, RibbonControlEventArgs e)
         {
-            IndentHelper.SetIndent(0f, 0f, 12.7f);
+            ApplyIndent(0f, 0f, 12.7f);
         }
 
         private void WithSelectedRange(Action<Word.Range> action)
@@ -815,13 +950,41 @@ namespace WordFontConverterAddin
             Word.Range range = null;
             try
             {
-                range = Globals.ThisAddIn.Application.Selection.Range;
+                var app = Globals.ThisAddIn.Application;
+                Word.Document activeDocument;
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out activeDocument))
+                {
+                    ShowMissingDocumentWarning();
+                    return;
+                }
+
+                var selection = app.Selection;
+                if (selection == null)
+                {
+                    ShowMissingSelectionWarning();
+                    return;
+                }
+
+                range = selection.Range;
+                if (range == null)
+                {
+                    ShowMissingSelectionWarning();
+                    return;
+                }
+
                 action(range);
+            }
+            catch (Exception ex)
+            {
+                ReportRibbonException(
+                    "Chèn nội dung tại vị trí con trỏ",
+                    "Không thể chèn nội dung tại vị trí con trỏ hiện tại.",
+                    ex,
+                    MessageBoxIcon.Warning);
             }
             finally
             {
-                if (range != null && Marshal.IsComObject(range))
-                    Marshal.ReleaseComObject(range);
+                SafeReleaseCom(range);
             }
         }
 
@@ -1012,15 +1175,26 @@ namespace WordFontConverterAddin
 
         private void btnPageNumber_Click(object sender, RibbonControlEventArgs e)
         {
-            var doc = Globals.ThisAddIn.Application.ActiveDocument;
-
-            if (doc == null)
+            try
             {
-                System.Windows.Forms.MessageBox.Show("Không có tài liệu Word đang mở.");
-                return;
-            }
+                var app = Globals.ThisAddIn.Application;
+                Word.Document doc;
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out doc))
+                {
+                    ShowMissingDocumentWarning();
+                    return;
+                }
 
-            PageNumberHelper.InsertPageNumberTopCenter(doc);
+                PageNumberHelper.InsertPageNumberTopCenter(doc);
+            }
+            catch (Exception ex)
+            {
+                ReportRibbonException(
+                    "Đánh số trang",
+                    "Không thể đánh số trang cho tài liệu hiện tại.",
+                    ex,
+                    MessageBoxIcon.Error);
+            }
         }
 
         private void btnThoDuc_Click(object sender, RibbonControlEventArgs e)

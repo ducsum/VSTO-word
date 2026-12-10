@@ -187,6 +187,7 @@
   -->
   <ItemGroup>
     <Compile Include="Diagnostics\DiagnosticLogger.cs" />
+    <Compile Include="Diagnostics\RibbonCleanupRunner.cs" />
     <Compile Include="Features\Captions\FigureCaptionHelper.cs" />
     <Compile Include="Features\Captions\CaptionWorkflowHelper.cs" />
     <Compile Include="Features\TextConversion\Tcvn3Converter.cs" />

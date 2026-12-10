@@ -1205,15 +1205,43 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             out float widthPoints)
         {
             widthPoints = 0f;
+            Word.Range measureRange = null;
             Word.Range startRange = null;
             Word.Range endRange = null;
 
             try
             {
-                startRange = textRange.Duplicate;
+                measureRange = textRange.Duplicate;
+
+                // Strip trailing paragraph/end-of-cell markers (\r, \a) and
+                // whitespace on the local measurement copy so endRange sits
+                // immediately after the last visible glyph (last paragraph in
+                // a table cell ends with \r\a, where GetParagraphContent only
+                // trims 1 character).
+                string rawText = measureRange.Text;
+                if (!string.IsNullOrEmpty(rawText))
+                {
+                    int trimCount = 0;
+                    for (int i = rawText.Length - 1; i >= 0; i--)
+                    {
+                        char c = rawText[i];
+                        if (c == '\r' || c == '\a' || c == ' ' || c == '\t')
+                            trimCount++;
+                        else
+                            break;
+                    }
+
+                    if (trimCount > 0)
+                        measureRange.End = Math.Max(measureRange.Start, measureRange.End - trimCount);
+                }
+
+                if (measureRange.End <= measureRange.Start)
+                    return false;
+
+                startRange = measureRange.Duplicate;
                 startRange.Collapse(Word.WdCollapseDirection.wdCollapseStart);
 
-                endRange = textRange.Duplicate;
+                endRange = measureRange.Duplicate;
                 endRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
 
                 float startX = Convert.ToSingle(
@@ -1236,12 +1264,18 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             {
                 return false;
             }
+            catch (InvalidCastException)
+            {
+                return false;
+            }
             finally
             {
                 if (endRange != null)
                     Marshal.ReleaseComObject(endRange);
                 if (startRange != null)
                     Marshal.ReleaseComObject(startRange);
+                if (measureRange != null)
+                    Marshal.ReleaseComObject(measureRange);
             }
         }
 
@@ -1325,7 +1359,15 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         return dpiX;
                 }
             }
-            catch
+            catch (ExternalException)
+            {
+                // Fall back to standard 96 DPI below.
+            }
+            catch (ArgumentException)
+            {
+                // Fall back to standard 96 DPI below.
+            }
+            catch (InvalidOperationException)
             {
                 // Fall back to standard 96 DPI below.
             }

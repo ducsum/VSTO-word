@@ -107,6 +107,9 @@ namespace WordFontConverterAddin.Tests.DocumentTitle
         [TestCase(150f, 150f, 72f, 72f)]
         [TestCase(160f, 150f, 72f, 72f)]
         [TestCase(float.NaN, 150f, 72f, 72f)]
+        [TestCase(9999999f, 150f, 72f, 72f)]
+        [TestCase(100f, 9999999f, 72f, 72f)]
+        [TestCase(100f, 150f, 9999999f, 72f)]
         public void TryCalculateRangeWidthFromPositions_RejectsInvalidPositions(
             float startX, float endX, float startY, float endY)
         {

@@ -12,12 +12,13 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         public const float PointsPerInch = 72f;
         public const float DefaultZoomPercentage = 100f;
         public const float SingleLineVerticalTolerancePoints = 2f;
+        public const float WordUndefinedSentinel = 9999999f;
 
         /// <summary>
         /// Calculates the horizontal width in Word Points from Word-native
         /// start/end page positions when both endpoints lie on the same visual line.
-        /// Returns false if Word reported an unavailable position (e.g. -1) or if
-        /// the text wrapped across multiple lines.
+        /// Returns false if Word reported an unavailable position (e.g. -1 or wdUndefined)
+        /// or if the text wrapped across multiple lines.
         /// </summary>
         public static bool TryCalculateRangeWidthFromPositions(
             float startHorizontalPoints,
@@ -28,10 +29,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         {
             widthPoints = 0f;
 
-            if (!IsNonNegativeFinite(startHorizontalPoints) ||
-                !IsNonNegativeFinite(endHorizontalPoints) ||
-                !IsNonNegativeFinite(startVerticalPoints) ||
-                !IsNonNegativeFinite(endVerticalPoints))
+            if (!IsValidWordCoordinate(startHorizontalPoints) ||
+                !IsValidWordCoordinate(endHorizontalPoints) ||
+                !IsValidWordCoordinate(startVerticalPoints) ||
+                !IsValidWordCoordinate(endVerticalPoints))
             {
                 return false;
             }
@@ -104,9 +105,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             return value > 0f && !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
-        private static bool IsNonNegativeFinite(float value)
+        private static bool IsValidWordCoordinate(float value)
         {
-            return value >= 0f && !float.IsNaN(value) && !float.IsInfinity(value);
+            return value >= 0f &&
+                   value < WordUndefinedSentinel &&
+                   !float.IsNaN(value) &&
+                   !float.IsInfinity(value);
         }
     }
 }

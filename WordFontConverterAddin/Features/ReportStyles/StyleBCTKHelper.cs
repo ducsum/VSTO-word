@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using WordFontConverterAddin.Diagnostics;
+using WordFontConverterAddin.Helper;
 using Word = Microsoft.Office.Interop.Word;
 using Office = Microsoft.Office.Core;
 
@@ -29,7 +30,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
             try
             {
                 Word.Application app = Globals.ThisAddIn.Application;
-                if (!TryGetActiveDocument(app, out document))
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out document))
                 {
                     System.Windows.Forms.MessageBox.Show(
                         DiagnosticLogger.MissingDocumentWarningMessage,
@@ -270,37 +271,6 @@ namespace WordFontConverterAddin.Features.ReportStyles
         // ==========================================================
         // TỰ ĐỘNG ÁP STYLE CHO BẢNG VÀ HÌNH ẢNH
         // ==========================================================
-
-        private static bool TryGetActiveDocument(
-            Word.Application app,
-            out Word.Document document)
-        {
-            document = null;
-            if (app == null)
-                return false;
-
-            Word.Documents documents = null;
-            try
-            {
-                documents = app.Documents;
-                int openCount = documents != null ? documents.Count : 0;
-                if (openCount <= 0)
-                    return false;
-
-                document = app.ActiveDocument;
-                return DiagnosticLogger.HasActiveDocument(openCount, document != null);
-            }
-            catch (COMException)
-            {
-                document = null;
-                return false;
-            }
-            finally
-            {
-                if (documents != null)
-                    Marshal.ReleaseComObject(documents);
-            }
-        }
 
         private static HashSet<string> CollectManagedStyleNames(IList<Word.Style> ownedStyles)
         {

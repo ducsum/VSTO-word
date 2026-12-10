@@ -9,9 +9,9 @@ namespace WordFontConverterAddin.Diagnostics
     /// and formats concise user-facing error messages with diagnostic IDs.
     /// Document text and document paths are deliberately not included.
     /// </summary>
-    public static class DiagnosticLogger
+    internal static class DiagnosticLogger
     {
-        public const string MissingDocumentWarningMessage =
+        internal const string MissingDocumentWarningMessage =
             "Vui lòng mở một tài liệu Word trước.";
 
         private static readonly object SyncRoot = new object();
@@ -19,7 +19,7 @@ namespace WordFontConverterAddin.Diagnostics
         /// <summary>
         /// Pure guard check used before accessing document-dependent Word APIs.
         /// </summary>
-        public static bool HasActiveDocument(int openDocumentCount, bool hasActiveDocumentInstance)
+        internal static bool HasActiveDocument(int openDocumentCount, bool hasActiveDocumentInstance)
         {
             return openDocumentCount > 0 && hasActiveDocumentInstance;
         }
@@ -29,7 +29,7 @@ namespace WordFontConverterAddin.Diagnostics
         /// the summary, optional step, Exception.Message (never a raw stack trace),
         /// and diagnostic identifier.
         /// </summary>
-        public static string FormatUserErrorMessage(
+        internal static string FormatUserErrorMessage(
             string summary,
             string step,
             Exception exception,
@@ -63,7 +63,7 @@ namespace WordFontConverterAddin.Diagnostics
             return sb.ToString();
         }
 
-        public static string LogException(string operation, Exception exception)
+        internal static string LogException(string operation, Exception exception)
         {
             string diagnosticId = Guid.NewGuid().ToString("N").Substring(0, 12);
             if (exception == null)

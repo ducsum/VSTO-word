@@ -109,7 +109,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
             try
                 {
                     Word.Application app = Globals.ThisAddIn.Application;
-                    if (!TryGetActiveDocument(app, out document))
+                    if (!ActiveDocumentGuard.TryGetActiveDocument(app, out document))
                     {
                         System.Windows.Forms.MessageBox.Show(
                             DiagnosticLogger.MissingDocumentWarningMessage,
@@ -123,7 +123,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     if (selection == null)
                     {
                         System.Windows.Forms.MessageBox.Show(
-                            "Không xác định được vị trí con trỏ trong tài liệu Word.",
+                            ActiveDocumentGuard.MissingSelectionWarningMessage,
                             "Word Font Converter",
                             System.Windows.Forms.MessageBoxButtons.OK,
                             System.Windows.Forms.MessageBoxIcon.Warning);
@@ -635,37 +635,6 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                 // ActiveDocument is owned by the Word host. Keep its RCW
                 // alive for VSTO and other callbacks that may share it.
-            }
-        }
-
-        private static bool TryGetActiveDocument(
-            Word.Application app,
-            out Word.Document document)
-        {
-            document = null;
-            if (app == null)
-                return false;
-
-            Word.Documents documents = null;
-            try
-            {
-                documents = app.Documents;
-                int openCount = documents != null ? documents.Count : 0;
-                if (openCount <= 0)
-                    return false;
-
-                document = app.ActiveDocument;
-                return DiagnosticLogger.HasActiveDocument(openCount, document != null);
-            }
-            catch (COMException)
-            {
-                document = null;
-                return false;
-            }
-            finally
-            {
-                if (documents != null)
-                    Marshal.ReleaseComObject(documents);
             }
         }
 

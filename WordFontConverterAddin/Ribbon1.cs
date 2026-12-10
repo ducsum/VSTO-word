@@ -931,7 +931,7 @@ namespace WordFontConverterAddin
 
             try
             {
-                if (!TryGetActiveDocument(app, out document))
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out document))
                 {
                     MessageBox.Show(
                         DiagnosticLogger.MissingDocumentWarningMessage,
@@ -943,7 +943,14 @@ namespace WordFontConverterAddin
 
                 selection = app.Selection;
                 if (selection == null)
+                {
+                    MessageBox.Show(
+                        ActiveDocumentGuard.MissingSelectionWarningMessage,
+                        "Word Font Converter",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
                     return;
+                }
 
                 selectionRange = selection.Range;
                 selectedSections = selectionRange.Sections;
@@ -1080,7 +1087,7 @@ namespace WordFontConverterAddin
             try
             {
                 Word.Application app = Globals.ThisAddIn.Application;
-                if (!TryGetActiveDocument(app, out document))
+                if (!ActiveDocumentGuard.TryGetActiveDocument(app, out document))
                 {
                     MessageBox.Show(
                         DiagnosticLogger.MissingDocumentWarningMessage,
@@ -1122,6 +1129,16 @@ namespace WordFontConverterAddin
                 }
 
                 Word.Selection selection = app.Selection; // Host-owned.
+                if (selection == null)
+                {
+                    MessageBox.Show(
+                        ActiveDocumentGuard.MissingSelectionWarningMessage,
+                        "Word Font Converter",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
                 selectionRange = selection.Range;
                 insertionRange = selectionRange.Duplicate;
                 if (insertionRange.Start != insertionRange.End)
@@ -1183,37 +1200,6 @@ namespace WordFontConverterAddin
                 if (tablesOfContents != null)
                     Marshal.ReleaseComObject(tablesOfContents);
                 // ActiveDocument is host-owned; do not release it here.
-            }
-        }
-
-        private static bool TryGetActiveDocument(
-            Word.Application app,
-            out Word.Document document)
-        {
-            document = null;
-            if (app == null)
-                return false;
-
-            Word.Documents documents = null;
-            try
-            {
-                documents = app.Documents;
-                int openCount = documents != null ? documents.Count : 0;
-                if (openCount <= 0)
-                    return false;
-
-                document = app.ActiveDocument;
-                return DiagnosticLogger.HasActiveDocument(openCount, document != null);
-            }
-            catch (COMException)
-            {
-                document = null;
-                return false;
-            }
-            finally
-            {
-                if (documents != null)
-                    Marshal.ReleaseComObject(documents);
             }
         }
     }

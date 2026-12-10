@@ -67,6 +67,32 @@ namespace WordFontConverterAddin.Features.NoiNhan
             return string.Join("\r", parts);
         }
 
+        /// <summary>
+        /// Pure model of Word Range.Text replacement semantics:
+        /// inserts the 4-paragraph block when selectionStart == selectionEnd,
+        /// or replaces [selectionStart, selectionEnd) when non-empty, returning
+        /// the cursor position immediately after "M:".
+        /// </summary>
+        public static string ApplyToText(
+            string documentText,
+            int selectionStart,
+            int selectionEnd,
+            out int cursorPosition)
+        {
+            if (documentText == null)
+                throw new ArgumentNullException(nameof(documentText));
+            if (selectionStart < 0 || selectionStart > documentText.Length)
+                throw new ArgumentOutOfRangeException(nameof(selectionStart));
+            if (selectionEnd < selectionStart || selectionEnd > documentText.Length)
+                throw new ArgumentOutOfRangeException(nameof(selectionEnd));
+
+            string blockText = BuildWordText();
+            cursorPosition = selectionStart + blockText.Length;
+            return documentText.Substring(0, selectionStart)
+                + blockText
+                + documentText.Substring(selectionEnd);
+        }
+
         private static NoiNhanParagraphSpec[] BuildParagraphSpecs()
         {
             var raw = new[]

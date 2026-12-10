@@ -10,8 +10,9 @@ namespace WordFontConverterAddin.Features.NoiNhan
     {
         /// <summary>
         /// Inserts the standardized 4-paragraph "Nơi nhận" recipient block at the
-        /// current cursor or end of selection without using the clipboard, formatting
-        /// each paragraph independently and releasing all acquired COM wrappers.
+        /// current cursor position, or replaces the current selection when text is
+        /// selected, without using the clipboard, formatting each paragraph
+        /// independently and releasing all acquired COM wrappers.
         /// </summary>
         public static void CreateNoiNhan()
         {
@@ -44,16 +45,12 @@ namespace WordFontConverterAddin.Features.NoiNhan
                 selectedRange = selection.Range;
                 insertRange = selectedRange.Duplicate;
 
-                // Preserve existing selected text: insert at selection end rather than replacing it.
-                if (insertRange.Start != insertRange.End)
-                {
-                    insertRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
-                }
-
+                // Keep insertRange uncollapsed so assigning insertRange.Text inserts
+                // at the cursor when empty, or replaces the entire selection when non-empty.
                 currentStep = "Chèn nội dung Nơi nhận";
                 string blockText = NoiNhanSpec.BuildWordText();
-                int blockStart = insertRange.Start;
                 insertRange.Text = blockText;
+                int blockStart = insertRange.Start;
 
                 currentStep = "Định dạng đoạn văn Nơi nhận";
                 float lineSpacingPoints = app.LinesToPoints(NoiNhanSpec.LineSpacingMultiple);

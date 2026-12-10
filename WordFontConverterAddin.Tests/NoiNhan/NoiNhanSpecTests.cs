@@ -71,5 +71,47 @@ namespace WordFontConverterAddin.Tests.NoiNhan
                 Assert.That(spec.EndOffset, Is.EqualTo(spec.StartOffset + spec.Length));
             }
         }
+
+        [Test]
+        public void ApplyToText_EmptySelectionInsertsAtCursorAndPreservesSurroundingText()
+        {
+            string before = "Đoạn trước\r";
+            string after = "\rĐoạn sau";
+            string document = before + after;
+
+            string result = NoiNhanSpec.ApplyToText(
+                document,
+                selectionStart: before.Length,
+                selectionEnd: before.Length,
+                out int cursorPosition);
+
+            string expectedBlock = NoiNhanSpec.BuildWordText();
+            Assert.That(result, Is.EqualTo(before + expectedBlock + after));
+            Assert.That(cursorPosition, Is.EqualTo(before.Length + expectedBlock.Length));
+            Assert.That(result.Substring(cursorPosition - 2, 2), Is.EqualTo("M:"));
+        }
+
+        [Test]
+        public void ApplyToText_NonEmptySelectionReplacesSelectedTextAndPreservesSurroundingText()
+        {
+            string before = "Đoạn trước\r";
+            string selected = "Văn bản cũ cần thay thế";
+            string after = "\rĐoạn sau";
+            string document = before + selected + after;
+
+            string result = NoiNhanSpec.ApplyToText(
+                document,
+                selectionStart: before.Length,
+                selectionEnd: before.Length + selected.Length,
+                out int cursorPosition);
+
+            string expectedBlock = NoiNhanSpec.BuildWordText();
+            Assert.That(result, Is.EqualTo(before + expectedBlock + after));
+            Assert.That(result, Does.Not.Contain(selected));
+            Assert.That(result, Does.StartWith(before));
+            Assert.That(result, Does.EndWith(after));
+            Assert.That(cursorPosition, Is.EqualTo(before.Length + expectedBlock.Length));
+            Assert.That(result.Substring(cursorPosition - 2, 2), Is.EqualTo("M:"));
+        }
     }
 }

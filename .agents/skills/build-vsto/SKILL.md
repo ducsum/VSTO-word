@@ -47,6 +47,13 @@ Repeatable workflow to build `WordFontConverterAddin.sln` (classic VSTO `.NET Fr
    ```
    *(Or run `.\scripts\build-word-addin.ps1`, which discovers MSBuild via `vswhere` and builds both configurations.)*
 6. **Run NUnit tests (Debug and Release):**
+   Before running `dotnet test --no-build` for a given `<Configuration>` (`Debug` or `Release`), verify these preconditions:
+   - The test project (`WordFontConverterAddin.Tests`) has already been built for that exact `<Configuration>` (from Step 4 or Step 5).
+   - The expected test assembly exists and is up to date at `WordFontConverterAddin.Tests\bin\<Configuration>\net48\WordFontConverterAddin.Tests.dll`.
+   - The NUnit test adapter and test discovery are available for that output directory.
+   - Never run Debug tests against Release output or Release tests against Debug output (`-c` must match the built configuration).
+   - If the expected test assembly is missing or stale, **stop** and explain that the test project must be built for that configuration first before running `--no-build`.
+
    ```powershell
    dotnet test WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj --no-build -c Debug --verbosity minimal
    dotnet test WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj --no-build -c Release --verbosity minimal

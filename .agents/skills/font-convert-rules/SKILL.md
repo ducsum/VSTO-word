@@ -55,10 +55,9 @@ Always inspect these authoritative source files before any edit:
    - Replaces `run.Text` only when `convertedText != sourceText`, then sets `run.Font.Name = "Times New Roman"`.
    - Does **not** explicitly modify `Size`, `Bold`, `Italic`, `Underline`, `Color`, `Spacing`, or `ParagraphFormat`.
    - **Caveat (requires Word Desktop verification):** Assigning `run.Text` across a contiguous `VnTime` run with mixed character emphasis inside that run can cause Word to apply the first character's formatting to the replaced run.
-3. **Idempotence & safety:**
-   - **Verified by NUnit:** `Tcvn3Converter.Convert` preserves standard Unicode Vietnamese input unchanged (`UnicodeInput_IsPreserved`).
-   - **Verified by source inspection:** Converted runs have `Font.Name` set to `"Times New Roman"`, so re-running `button1_Click` skips them (`isLegacyFont == false`).
-   - **Requires Word Desktop verification:** Mixed legacy/Unicode selections, partial table-cell selections, nested tables, and formatting preservation under repeated runs.
+3. **Idempotence & safety (pure converter vs complete Word workflow):**
+   - **Pure converter idempotence (verified by NUnit):** `Tcvn3Converter.Convert` preserves standard Unicode Vietnamese input unchanged (`UnicodeInput_IsPreserved`).
+   - **Complete Word selection workflow (source inspection + Word Desktop required):** Converted runs have `Font.Name` set to `"Times New Roman"`, so re-running `button1_Click` skips them (`isLegacyFont == false`). However, **idempotence of the pure converter does not prove idempotence of the complete Word selection workflow. Mixed-font runs, partial table selections, nested tables, and repeated execution require Word Desktop verification.**
 
 ## Step-by-Step Workflow
 

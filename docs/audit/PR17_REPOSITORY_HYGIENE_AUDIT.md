@@ -1,5 +1,7 @@
 # PR17 – Repository Hygiene & Dead Code Audit (Phase 1: Read-Only)
 
+> **Phase 2 note:** Phase 1 was strictly read-only and its original findings below are preserved verbatim. PR #17 Phase 2 implements the approved recommendations from Section 8 (removing the duplicate root test file, removing `Ribbon2.cs`/`Ribbon2.xml`, and updating active documentation) alongside project-scoped Antigravity agent/skill configuration.
+
 **Repository:** `ducsum/VSTO-word`  
 **Audit Date:** 2026-12-10  
 **Audited Baseline (`origin/main`):** `55a3fe98399799a356f5bb1a3c9d0544fab827ee` (`Merge pull request #16 from ducsum/fix/null-guards-and-diagnostics`)  

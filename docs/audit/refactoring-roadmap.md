@@ -1,6 +1,16 @@
-# Refactoring Roadmap After PR-01
+# Refactoring Roadmap (Updated Through PR #17)
 
-## 1. Dependency-aware PR sequence
+## 0. Current Milestone Status Summary (Post-PR #16)
+
+| Status | Merged / Active Work |
+|---|---|
+| **Completed** | PR-01 (initial audit), PR-02 (local build/test baseline, no GitHub Actions), PR-03 (initial `DiagnosticLogger`), PR-04 (COM lifetime hardening), PR-05 (`Tcvn3Converter`), PR-06 (Ribbon formatting deduplication), PR-07 (`TwoLineSignatureLayout`), PR #9–#14 (unit title button `Tiêu đề đơn vị`, multi-monitor/zoom-independent underline measurement & `0.58f * (2f/3f)` / `1.0f` ratios, StyleBCTK pagination disabling & 9-level multilevel alignment, `Nơi nhận` button with selection replacement and `M` label), PR #15 (`.agents/mcp_config.json`), PR #16 (`ActiveDocumentGuard` + `DiagnosticLogger` consistency across title, StyleBCTK, page setup, and TOC). |
+| **In progress** | PR #17 (remove duplicate root `UnderlineLayoutCalculatorTests.cs`, remove unused `Ribbon2.*`, refresh active docs, add project-scoped Antigravity agents/skills and root `AGENTS.md`). |
+| **Proposed** | Shared `MM_TO_POINT` consolidation, pure-logic NUnit coverage for `Captions/`, incremental extraction of remaining inline `Ribbon1.cs` handlers (Page Layout, TOC, Grayscale, TCVN3). |
+| **Deferred** | Mixed-selection TCVN3 range partitioning optimization, Office.js feasibility spike, performance profiling (`PERF-003`). |
+| **Owner decision required** | PFX signing-key disposition (`WordFontConverterAddin_TemporaryKey.pfx`), Ribbon icon/label polish (`btnTieuDeDonVi`/`btnNoiNhan` icons, `"Cài firgure"`/`"Times13"`), historical branch/stash cleanup. |
+
+## 1. Original Dependency-Aware Work Package Table (PR-01 Historical Reference)
 
 The earlier broad 15-work-package outline is refined here based on source evidence. These rows are implementation work packages, not a requirement to open 15 GitHub PRs. Group related packages into coherent milestone PRs; merge a completed milestone only after the Project Owner explicitly approves it, then open the next focused PR from updated `main`. Do not push directly to `main` or silently broaden an approved work package.
 

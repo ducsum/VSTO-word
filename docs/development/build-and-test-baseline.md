@@ -22,11 +22,20 @@ This document defines the repeatable local validation path for the classic VSTO 
 The Project Owner reported successful Debug and Release builds on the current Visual Studio installation. Exact Visual Studio edition/build, Word version/build, Office bitness and Windows version are not yet recorded as a formal compatibility baseline; record them when collecting the first full environment report.
 
 ## Build the VSTO solution
+Do **not** use `dotnet build` for the classic VSTO add-in project (`WordFontConverterAddin.csproj`); use Visual Studio MSBuild discovered via `vswhere`.
+
 Run from the repository root in PowerShell:
 
     .\scripts\build-word-addin.ps1
 
-The script discovers the latest Visual Studio MSBuild using vswhere, builds Debug and Release, and writes separate logs under TestResults. It stops with a non-zero error if either configuration fails.
+The script discovers the latest Visual Studio MSBuild using `vswhere`, builds Debug and Release, and writes separate logs under `TestResults`. It stops with a non-zero error if either configuration fails.
+
+Direct MSBuild invocation (example for Visual Studio 18):
+
+    & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" WordFontConverterAddin.sln /p:Configuration=Debug /m /v:minimal
+    & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" WordFontConverterAddin.sln /p:Configuration=Release /m /v:minimal
+
+Verified baseline (through PR #16): Debug and Release MSBuild pass with **0 warnings, 0 errors**.
 
 Build one configuration:
 
@@ -50,9 +59,10 @@ Include the informational performance smoke test:
 
 Direct invocation:
 
-    dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj --configuration Release
+    dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj --no-build -c Debug --verbosity minimal
+    dotnet test .\WordFontConverterAddin.Tests\WordFontConverterAddin.Tests.csproj --no-build -c Release --verbosity minimal
 
-TRX and build logs are local artifacts under TestResults and must not be committed.
+Verified baseline (after removing the duplicate root `UnderlineLayoutCalculatorTests.cs` in PR #17): **136 NUnit tests** across 11 pure-logic fixtures, passing in both Debug and Release. TRX and build logs are local artifacts under `TestResults` and must not be committed.
 
 ## Manual Word Desktop validation
 NUnit covers pure C# logic only. After a successful VSTO build, load the add-in in Word and follow regression-test-matrix.md using disposable copies of DOCX files.

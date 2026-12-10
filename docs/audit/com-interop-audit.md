@@ -1,5 +1,7 @@
 # Word COM Interop and Lifetime Audit
 
+> **Historical snapshot (PR-01):** Preserved as the original COM risk inventory; see `docs/audit/com-lifetime-hardening.md` and PR #11–#16 for subsequent hardening.
+
 ## 1. Summary
 
 The code uses `Microsoft.Office.Interop.Word` extensively. Some helpers explicitly release selected COM wrappers, but release coverage is inconsistent and several methods create COM objects through property chains or enumerators. This is a **lifetime-risk inventory**, not proof of a memory leak.

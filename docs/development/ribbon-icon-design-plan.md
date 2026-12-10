@@ -5,12 +5,11 @@ Scope: visual refresh of the Word VSTO Ribbon while preserving the current contr
 
 ## 1. Source-backed baseline
 
-- The Ribbon currently declares 28 buttons in `Ribbon1.Designer.cs`.
-- The designer loads button images from `Ribbon1.resx` through strongly typed resource keys such as `btnConvert.Image`, `btnBnW.Image`, `btnTimes14.Image`, and `btnTimes13.Image`.
-- Exactly four image resources are currently assigned in `Ribbon1.resx` (`btnConvert.Image`, `btnBnW.Image`, `btnTimes14.Image`, `btnTimes13.Image`); the remaining 24 buttons have no assigned image. The four existing owner-designed images were inspected from the embedded resource data and are preserved as visual references, not casually replaced.
+- The Ribbon currently declares **31 buttons** in `Ribbon1.Designer.cs` (expanded from the original 28-button baseline by `btnTieuDeDonVi`, `btnNoiNhan`, and `btnCreateToc`).
+- The designer loads button images from `Ribbon1.resx` through strongly typed resource keys such as `btnConvert.Image`, `btnBnW.Image`, `btnTimes14.Image`, and `btnTimes13.Image` (`btnTieuDeDonVi` and `btnNoiNhan` currently reuse `btnTieuDe.Image`).
 - The current project uses classic VSTO / .NET Framework 4.8 and System.Drawing Bitmap resources. Keep that mechanism unless a separate compatibility-tested change is approved.
 
-Completed for the first pass: all 28 buttons are inventoried in `resource/ribbon-icons/README.md`, including group, exact label, callback, image key and whether image/size/display properties are currently set. No ScreenTipText or SuperTip is assigned. The four existing images were visually inspected from their embedded resource data; final native/scaled comparison remains part of the Windows review. Do not infer icon appearance from resource key names.
+Initial concept pass: the original 28 buttons were inventoried in `resource/ribbon-icons/README.md`; the 3 newer controls (`btnTieuDeDonVi`, `btnNoiNhan`, `btnCreateToc`) remain to be assigned distinct custom icons if approved by the Project Owner. No ScreenTipText or SuperTip is assigned. Do not infer icon appearance from resource key names.
 
 ## 2. Visual direction
 

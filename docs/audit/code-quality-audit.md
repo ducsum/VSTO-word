@@ -1,5 +1,7 @@
 # Code Quality Audit
 
+> **Historical snapshot (PR-01, `ba5928a`):** Preserved as the original baseline; several items (such as `Tcvn3Converter`, `DiagnosticLogger`, and `Ribbon2` removal) have since been addressed in PR #3–#17.
+
 - Audited ref: `main` / `ba5928a892845279481cf37f8dcad638c2b6d12c`
 - Method: static source review. Findings are not a substitute for compiler diagnostics or runtime tests.
 

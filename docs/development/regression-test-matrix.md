@@ -42,7 +42,11 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 | DOC-29 | Create TOC with Heading 1–6, then modify headings and page flow and press the TOC button again | TOC | First invocation creates a native Word TOC with right-aligned page numbers, dot leaders and hyperlinks; subsequent invocation updates existing TOC(s) without inserting duplicates; only Heading 1–6 are included |
 | DOC-30 | Inspect all Ribbon groups at 100%, 125% and 150% Windows scaling | Ribbon icons | All 24 previously unillustrated buttons and the new TOC button display their intended 16 × 16 images at normal control size; the four pre-existing large images remain unchanged; no missing-resource errors appear |
 | DOC-31 | Inspect signature controls in each Ribbon group at 100%, 125% and 150% Windows scaling | Signature icons | Director, deputy technical director (TT Đức), deputy production director (K. Dũng), department head (Tăng) and deputy department head (Hào) are visually distinguishable; duplicate controls for the same role use the same role pictogram; no resource or initialization errors appear |
-| DOC-32 | Create title on a page with at least 160 mm usable text width; inspect both underline shapes | Document title | Table measures 160 mm total with 79.5/80.5 mm columns; the underlines sit approximately 0.5 mm lower than the text and the national-motto underline does not extend unnecessarily beyond the text width |
+| DOC-32 | Create title on a page with at least 160 mm usable text width; inspect both underline shapes | Document title | Table measures 160 mm total with 79.5/80.5 mm columns; underlines sit ~0.5 mm below text; `MottoUnderlineWidthAdjustment = 1.0f` fits `Độc lập - Tự do - Hạnh phúc` and `UnitUnderlineWidthAdjustment = 0.58f * (2f/3f)` fits the unit line |
+| DOC-33 | Create unit title (`Tiêu đề đơn vị`) on A4/A5 across 24" and 19" monitors | Unit title, multi-monitor | Left cell `(1,1)` has exactly 2 lines (`NHÀ MÁY Z199` regular TNR 13 + `PHÒNG KTCN` bold TNR 13, centered), underline anchored to paragraph 2 (`PHÒNG KTCN`), lower-left cell `(2,1)` empty (no `Số:`/`V/v`), right date line retained, identical underline proportions after dragging Word between monitors |
+| DOC-34 | Click `Nơi nhận` at empty cursor and with non-empty text selection | Nơi nhận | Inserts 4 paragraphs (`Nơi nhận:` 12 B+I, `- Như trên;` 11 R, `- Lưu: VT, B8. Đ02.` 11 R, `M` 14 B), Left-aligned, 1.15 spacing, literal hyphens (not bullets), replaces selected text when non-empty, preserves surrounding text, cursor finishes right after `M` |
+| DOC-35 | Click `StyleBCTK` on document with Normal, Heading 1–6, tables, pictures, captions, lists, TOC, and pre-existing direct pagination overrides | StyleBCTK pagination & 9-level list | Paragraph > Line and Page Breaks has `Widow/Orphan`, `Keep with next`, `Keep lines together` unchecked on all BCTK-managed paragraphs; Define New Multilevel List shows Level 1 `Aligned at = 0 mm` / `Text indent at = 0 mm` and Levels 2–9 `Aligned at = 12.7 mm` / `Text indent at = 0 mm`; TOC and `Normal.dotm` unchanged |
+| DOC-36 | Close all Word documents while keeping Word open; click `Tiêu đề`, `Tiêu đề đơn vị`, `StyleBCTK`, `A4 đứng/ngang`, `Tạo / cập nhật` | Entry-point guards (PR #16) | Each button shows concise Vietnamese warning (`Vui lòng mở một tài liệu Word trước.`) with no unhandled exception or stack trace |
 
 ## Required evidence per run
 - Screenshot before/after for layout-sensitive cases.
@@ -51,9 +55,11 @@ Run on a disposable copy of each DOCX. Record Word version/build, Office bitness
 - Error dialog text and operation stage if a failure occurs.
 - Build configuration and build output; do not report only “build succeeded”.
 
-## Automated Stage 1 coverage
+## Automated Stage 1 coverage vs Manual Stage 2 vs Not-Yet-Implemented
 
-The separate NUnit suite is documented in `automated-test-strategy.md`. Current automated coverage exercises every TCVN3 mapping pair, passthrough behavior, null/empty inputs and an informational 100,000-character performance measurement. These tests do not exercise Word COM.
+- **NUnit-automated (Stage 1, pure .NET logic only — no Word COM):** `Tcvn3ConverterTests`, `MeasurementConverterTests`, `DateTextFormatterTests`, `ParagraphSpacingValueParserTests`, `TwoLineSignatureLayoutTests`, `UnderlineLayoutCalculatorTests`, `DocumentTitleHeaderSpecTests`, `NoiNhanSpecTests`, `StyleBCTKPaginationOptionsTests`, `StyleBCTKMultilevelLayoutTests`, `DiagnosticLoggerTests` (136 tests after removing the duplicate root `UnderlineLayoutCalculatorTests.cs` in PR #17).
+- **Manual Word Desktop (Stage 2):** All `DOC-*` and `TXT-*` rows above, including Ribbon load smoke check after `Ribbon2` removal.
+- **Not yet automated:** `Captions/` pure numbering/formatting logic, `FontSpacingHelper`, `TOC`/`Grayscale`/`PageSetup` inline `Ribbon1.cs` logic, and any Word-hosted COM integration harness.
 
 ## Current execution status
-Word Desktop scenarios remain acceptance criteria for owner-side validation unless explicitly confirmed in the conversation. The caption workflow additions DOC-15–DOC-18 have not yet been executed in Word Desktop. NUnit/CI status is tracked separately and must not be treated as evidence that the add-in works inside Word.
+Word Desktop scenarios remain acceptance criteria for owner-side validation unless explicitly confirmed in the conversation. NUnit results must not be treated as evidence that the add-in works inside live Word Desktop.

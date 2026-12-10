@@ -3,16 +3,23 @@
 Status: incremental target architecture for the existing VSTO project.
 Runtime constraint: .NET Framework 4.8 + VSTO; classic non-SDK project with explicit Compile/EmbeddedResource entries.
 
-## 1. Current structural baseline
+## 1. Current structural baseline (updated through PR #17)
 
-The project currently keeps VSTO entry points, Ribbon designer files, resources, and most feature helpers under the legacy `Helper/` folder. Four behavior-neutral feature extractions have moved:
+The project retains classic `.NET Framework 4.8` VSTO entry points (`ThisAddIn.*`, `Ribbon1.*`) at the project root, shared guards/legacy helpers under `Helper/`, local diagnostic logging under `Diagnostics/`, and feature modules under `Features/`:
 
-- `WordFontConverterAddin/Features/Captions/FigureCaptionHelper.cs`
-- `WordFontConverterAddin/Features/ReportStyles/StyleBCTKHelper.cs`
-- `WordFontConverterAddin/Features/DocumentTitle/TieuDeHelper.cs`
-- `WordFontConverterAddin/Features/Signatures/OneRowSignHelper.cs`
+- `WordFontConverterAddin/Diagnostics/DiagnosticLogger.cs`
+- `WordFontConverterAddin/Features/Captions/CaptionWorkflowHelper.cs`, `FigureCaptionHelper.cs`
+- `WordFontConverterAddin/Features/DocumentTitle/DocumentTitleHeaderSpec.cs`, `TieuDeHelper.cs`, `UnderlineLayoutCalculator.cs`
+- `WordFontConverterAddin/Features/NoiNhan/NoiNhanHelper.cs`, `NoiNhanSpec.cs`
+- `WordFontConverterAddin/Features/ReportStyles/StyleBCTKHelper.cs`, `StyleBCTKMultilevelLayout.cs`, `StyleBCTKPaginationOptions.cs`
+- `WordFontConverterAddin/Features/Signatures/OneRowSignHelper.cs`, `TwoLineSignatureLayout.cs`
+- `WordFontConverterAddin/Features/TextConversion/DateTextFormatter.cs`, `MeasurementConverter.cs`, `Tcvn3Converter.cs`
+- `WordFontConverterAddin/Features/Typography/ParagraphSpacingValueParser.cs`
+- `WordFontConverterAddin/Helper/ActiveDocumentGuard.cs`, `FontSpacingHelper.cs`, `Helper.cs`
+- `WordFontConverterAddin.Tests/` (SDK-style NUnit 3.14 project linking pure production classes with no Word COM dependency)
+- `.agents/mcp_config.json`, `.agents/agents/`, `.agents/skills/`, and root `AGENTS.md` (project-scoped Antigravity agent configuration)
 
-For both moves, the namespace, Ribbon import and explicit `.csproj` Compile entry were updated; the legacy source paths were removed. No generated Ribbon or ThisAddIn files were moved. No generated Ribbon or ThisAddIn files were moved.
+Unused `Ribbon2.cs` / `Ribbon2.xml` template files and duplicate root `WordFontConverterAddin.Tests/UnderlineLayoutCalculatorTests.cs` were removed in PR #17. No generated `Ribbon1` or `ThisAddIn` files were moved.
 
 ## 2. Target layout
 
@@ -24,40 +31,36 @@ WordFontConverterAddin/
   Ribbon1.cs
   Ribbon1.Designer.cs
   Ribbon1.resx
-  Ribbon2.cs                 # retain until activation is verified
-  Ribbon2.xml                # retain until activation is verified
+  Diagnostics/
+    DiagnosticLogger.cs
   Features/
-    Typography/
-      ParagraphSpacingValueParser.cs
     Captions/
+      CaptionWorkflowHelper.cs
       FigureCaptionHelper.cs
-      CaptionInsertionService.cs       # future extraction when workflow is redesigned
-      CaptionNumberingService.cs       # future extraction
-      CrossReferenceService.cs         # future extraction
     DocumentTitle/
-      TieuDeHelper.cs                  # move in a separate behavior-neutral step
+      DocumentTitleHeaderSpec.cs
+      TieuDeHelper.cs
+      UnderlineLayoutCalculator.cs
+    NoiNhan/
+      NoiNhanHelper.cs
+      NoiNhanSpec.cs
     ReportStyles/
-      StyleBCTKHelper.cs               # moved on PR-01 branch
-      HeadingNumberingService.cs       # extract only when needed
-      TableOfContentsService.cs        # planned
+      StyleBCTKHelper.cs
+      StyleBCTKMultilevelLayout.cs
+      StyleBCTKPaginationOptions.cs
     Signatures/
       OneRowSignHelper.cs
-      SignatureInsertionService.cs     # planned extraction from Helper.cs
+      TwoLineSignatureLayout.cs
+    TextConversion/
+      DateTextFormatter.cs
+      MeasurementConverter.cs
+      Tcvn3Converter.cs
     Typography/
-      FontSpacingHelper.cs
-      Tcvn3ConversionService.cs        # pure service planned
-    PageLayout/
-      PageSetupService.cs              # extract from Helper.cs
-      PageNumberService.cs             # extract from Helper.cs
+      ParagraphSpacingValueParser.cs
   Helper/
+    ActiveDocumentGuard.cs
+    FontSpacingHelper.cs
     Helper.cs                          # legacy shared methods; shrink incrementally
-  Interop/
-    Word/
-      WordRangeFactory.cs              # only if repeated range rules justify it
-      WordComLifetime.cs               # only if a narrow reusable ownership pattern emerges
-  Infrastructure/
-    Diagnostics/
-      OperationDiagnostics.cs          # planned contextual diagnostics
   Properties/
     AssemblyInfo.cs
     Resources.resx
@@ -65,19 +68,15 @@ WordFontConverterAddin/
     Settings.settings
     Settings.Designer.cs
   WordFontConverterAddin.csproj
-Tests/
-  WordFontConverterAddin.Tests/        # planned NUnit project
-    Pure/
-    WordIntegration/                   # Windows + installed Word only
-    TestData/
+WordFontConverterAddin.Tests/          # NUnit 3.14 pure-logic test project
+.agents/
+  mcp_config.json
+  agents/
+  skills/
+AGENTS.md
 docs/
   audit/
   development/
-    folder-structure.md
-    ribbon-icon-design-plan.md
-    implementation-and-folder-architecture-plan.md
-    regression-test-matrix.md
-    word-feature-specifications/
 ```
 
 This is a responsibility map, not a requirement to create empty classes or folders now. The project may retain a physical file in the current folder until its behavior-neutral move is ready.

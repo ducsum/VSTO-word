@@ -167,6 +167,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 SetStyleAlignment(heading5, Word.WdParagraphAlignment.wdAlignParagraphJustify);
                 SetStyleAlignment(heading6, Word.WdParagraphAlignment.wdAlignParagraphJustify);
 
+                // Final pass on the live ListTemplate bound to Heading 1 after all
+                // style-linking, paragraph restoration, and alignment updates so
+                // Levels 1-9 retain exact NumberPosition and TextPosition values.
+                EnforceHeadingMultilevelPositions(heading1);
+
                 currentStep = "Cấu hình list a";
                 Word.Style listA = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list a"));
                 SetBaseStyle(listA, normal);
@@ -950,10 +955,16 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
             try
             {
-                // Reuse the template already linked to Heading 1. Creating a new
-                // template on every button click causes document-level list
-                // template accumulation and can destabilize heading numbering.
+                // Reuse the outline-numbered template already linked to Heading 1.
+                // If Heading 1 has no template or is linked to a single-level
+                // (non-outline) template, create a 9-level outline-numbered template.
                 listTemplate = heading1.ListTemplate;
+                if (listTemplate != null && !listTemplate.OutlineNumbered)
+                {
+                    Marshal.ReleaseComObject(listTemplate);
+                    listTemplate = null;
+                }
+
                 if (listTemplate == null)
                 {
                     listTemplates = document.ListTemplates;
@@ -1044,11 +1055,13 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 listLevel.NumberStyle = numberStyle;
                 listLevel.NumberFormat = numberFormat;
                 listLevel.TrailingCharacter = Word.WdTrailingCharacter.wdTrailingSpace;
+                listLevel.ResetOnHigher = restartAfter;
+                // Link the style before setting positions so Word does not overwrite
+                // NumberPosition/TextPosition with the style's prior indents.
+                listLevel.LinkedStyle = linkedStyle;
                 listLevel.NumberPosition = numberPositionMm * MM_TO_POINT;
                 listLevel.TextPosition = textPositionMm * MM_TO_POINT;
                 listLevel.TabPosition = textPositionMm * MM_TO_POINT;
-                listLevel.ResetOnHigher = restartAfter;
-                listLevel.LinkedStyle = linkedStyle;
             }
             finally
             {
@@ -1056,6 +1069,22 @@ namespace WordFontConverterAddin.Features.ReportStyles
                     Marshal.ReleaseComObject(listLevel);
                 if (listLevels != null)
                     Marshal.ReleaseComObject(listLevels);
+            }
+        }
+
+        private static void EnforceHeadingMultilevelPositions(Word.Style heading1)
+        {
+            Word.ListTemplate liveTemplate = null;
+            try
+            {
+                liveTemplate = heading1.ListTemplate;
+                if (liveTemplate != null)
+                    SetAllMultilevelPositions(liveTemplate);
+            }
+            finally
+            {
+                if (liveTemplate != null)
+                    Marshal.ReleaseComObject(liveTemplate);
             }
         }
 

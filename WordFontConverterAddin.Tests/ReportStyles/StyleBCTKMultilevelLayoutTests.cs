@@ -57,6 +57,31 @@ namespace WordFontConverterAddin.Tests.ReportStyles
             }
         }
 
+        [TestCase(1, 0f)]
+        [TestCase(2, 36f)]
+        [TestCase(3, 36f)]
+        [TestCase(4, 36f)]
+        [TestCase(5, 36f)]
+        [TestCase(6, 36f)]
+        [TestCase(7, 36f)]
+        [TestCase(8, 36f)]
+        [TestCase(9, 36f)]
+        public void GetNumberPositionPoints_ReturnsExpectedValueForEachOfNineLevels(
+            int levelIndex, float expectedPoints)
+        {
+            Assert.That(
+                StyleBCTKMultilevelLayout.GetNumberPositionPoints(levelIndex),
+                Is.EqualTo(expectedPoints));
+        }
+
+        [TestCase(0)]
+        [TestCase(10)]
+        public void GetNumberPositionPoints_RejectsOutOfRangeLevel(int invalidLevel)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                StyleBCTKMultilevelLayout.GetNumberPositionPoints(invalidLevel));
+        }
+
         [Test]
         public void ApplyTextIndentToAllLevels_RejectsNullCallback()
         {

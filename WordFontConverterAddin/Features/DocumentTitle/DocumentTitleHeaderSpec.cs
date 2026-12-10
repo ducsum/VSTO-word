@@ -4,7 +4,8 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 {
     /// <summary>
     /// Pure specification of the left header cell content, formatting,
-    /// and underline anchor paragraph for standard and unit document titles.
+    /// lower-left cell content, and underline anchor paragraph for
+    /// standard and unit document titles.
     /// </summary>
     public sealed class DocumentTitleHeaderSpec
     {
@@ -32,46 +33,77 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG",
                 "NHÀ MÁY Z199"
             },
-            hasParentOrganizationLine: true,
+            firstLineFontSize: DefaultFontSize,
+            firstLineBold: false,
+            firstLineScaling: 90,
+            firstLineSpacing: -1f,
             unitTitleParagraphIndex: 2,
             unitFontSize: DefaultFontSize,
-            unitBold: true);
+            unitBold: true,
+            includeDocumentNumberAndSubject: true,
+            includeDateLine: true);
 
         public static readonly DocumentTitleHeaderSpec Unit = new DocumentTitleHeaderSpec(
             lines: new[]
             {
+                "NHÀ MÁY Z199",
                 "PHÒNG KTCN"
             },
-            hasParentOrganizationLine: false,
-            unitTitleParagraphIndex: 1,
+            firstLineFontSize: DefaultFontSize,
+            firstLineBold: false,
+            firstLineScaling: 100,
+            firstLineSpacing: 0f,
+            unitTitleParagraphIndex: 2,
             unitFontSize: DefaultFontSize,
-            unitBold: true);
+            unitBold: true,
+            includeDocumentNumberAndSubject: false,
+            includeDateLine: true);
 
         private DocumentTitleHeaderSpec(
             string[] lines,
-            bool hasParentOrganizationLine,
+            float firstLineFontSize,
+            bool firstLineBold,
+            int firstLineScaling,
+            float firstLineSpacing,
             int unitTitleParagraphIndex,
             float unitFontSize,
-            bool unitBold)
+            bool unitBold,
+            bool includeDocumentNumberAndSubject,
+            bool includeDateLine)
         {
             Lines = lines ?? throw new ArgumentNullException(nameof(lines));
-            HasParentOrganizationLine = hasParentOrganizationLine;
+            FirstLineFontSize = firstLineFontSize;
+            FirstLineBold = firstLineBold;
+            FirstLineScaling = firstLineScaling;
+            FirstLineSpacing = firstLineSpacing;
             UnitTitleParagraphIndex = unitTitleParagraphIndex;
             UnitFontSize = unitFontSize;
             UnitBold = unitBold;
+            IncludeDocumentNumberAndSubject = includeDocumentNumberAndSubject;
+            IncludeDateLine = includeDateLine;
         }
 
         public string[] Lines { get; }
 
         public int ParagraphCount => Lines.Length;
 
-        public bool HasParentOrganizationLine { get; }
+        public float FirstLineFontSize { get; }
+
+        public bool FirstLineBold { get; }
+
+        public int FirstLineScaling { get; }
+
+        public float FirstLineSpacing { get; }
 
         public int UnitTitleParagraphIndex { get; }
 
         public float UnitFontSize { get; }
 
         public bool UnitBold { get; }
+
+        public bool IncludeDocumentNumberAndSubject { get; }
+
+        public bool IncludeDateLine { get; }
 
         public string BuildLeftCellText()
         {

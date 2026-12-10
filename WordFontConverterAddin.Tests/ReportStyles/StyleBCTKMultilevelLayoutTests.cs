@@ -25,10 +25,44 @@ namespace WordFontConverterAddin.Tests.ReportStyles
         }
 
         [Test]
+        public void ApplyAlignmentAndTextIndentToAllLevels_Sets36PtNumberAndZeroTextForAllNineLevels()
+        {
+            var recordedNumberPositions = new Dictionary<int, float>();
+            var recordedTextPositions = new Dictionary<int, float>();
+
+            StyleBCTKMultilevelLayout.ApplyAlignmentAndTextIndentToAllLevels(
+                (level, numberPositionPoints, textPositionPoints) =>
+                {
+                    recordedNumberPositions[level] = numberPositionPoints;
+                    recordedTextPositions[level] = textPositionPoints;
+                });
+
+            Assert.That(StyleBCTKMultilevelLayout.NumberPositionMm, Is.EqualTo(12.7f));
+            Assert.That(StyleBCTKMultilevelLayout.NumberPositionPoints, Is.EqualTo(36f));
+            Assert.That(StyleBCTKMultilevelLayout.TextIndentMm, Is.EqualTo(0f));
+            Assert.That(StyleBCTKMultilevelLayout.TextIndentPoints, Is.EqualTo(0f));
+
+            Assert.That(recordedNumberPositions.Count, Is.EqualTo(9));
+            Assert.That(recordedTextPositions.Count, Is.EqualTo(9));
+            for (int level = 1; level <= 9; level++)
+            {
+                Assert.That(recordedNumberPositions[level], Is.EqualTo(36f), $"Level {level} NumberPosition must be 36 pt (12.7 mm)");
+                Assert.That(recordedTextPositions[level], Is.EqualTo(0f), $"Level {level} TextPosition must be 0 pt (0 mm)");
+            }
+        }
+
+        [Test]
         public void ApplyTextIndentToAllLevels_RejectsNullCallback()
         {
             Assert.Throws<ArgumentNullException>(() =>
                 StyleBCTKMultilevelLayout.ApplyTextIndentToAllLevels(null));
+        }
+
+        [Test]
+        public void ApplyAlignmentAndTextIndentToAllLevels_RejectsNullCallback()
+        {
+            Assert.Throws<ArgumentNullException>(() =>
+                StyleBCTKMultilevelLayout.ApplyAlignmentAndTextIndentToAllLevels(null));
         }
     }
 }

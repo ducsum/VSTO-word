@@ -7,22 +7,39 @@ namespace WordFontConverterAddin.Tests.DocumentTitle
     public class DocumentTitleHeaderSpecTests
     {
         [Test]
-        public void UnitTitle_ContainsOnlyPhongKtcnWithSingleParagraph()
+        public void UnitTitle_ContainsTwoLinesNhaMayZ199AndPhongKtcnWithoutDocNumberOrVv()
         {
             DocumentTitleHeaderSpec spec = DocumentTitleHeaderSpec.Unit;
 
-            Assert.That(spec.ParagraphCount, Is.EqualTo(1));
-            Assert.That(spec.Lines, Is.EqualTo(new[] { "PHÒNG KTCN" }));
-            Assert.That(spec.BuildLeftCellText(), Is.EqualTo("PHÒNG KTCN"));
-            Assert.That(spec.BuildLeftCellText(), Does.Not.Contain("\r"));
-            Assert.That(spec.HasParentOrganizationLine, Is.False);
-            Assert.That(spec.UnitTitleParagraphIndex, Is.EqualTo(1));
+            Assert.That(spec.ParagraphCount, Is.EqualTo(2));
+            Assert.That(spec.Lines, Is.EqualTo(new[]
+            {
+                "NHÀ MÁY Z199",
+                "PHÒNG KTCN"
+            }));
+
+            string cellText = spec.BuildLeftCellText();
+            Assert.That(cellText, Is.EqualTo("NHÀ MÁY Z199\rPHÒNG KTCN"));
+            Assert.That(cellText, Does.Not.Contain("TỔNG CỤC"));
+
+            // Line 1: NHÀ MÁY Z199 — TNR 13, regular weight.
+            Assert.That(spec.FirstLineFontSize, Is.EqualTo(13f));
+            Assert.That(spec.FirstLineBold, Is.False);
+            Assert.That(spec.FirstLineScaling, Is.EqualTo(100));
+            Assert.That(spec.FirstLineSpacing, Is.EqualTo(0f));
+
+            // Line 2: PHÒNG KTCN — TNR 13, bold, underline anchored to paragraph 2.
             Assert.That(spec.UnitFontSize, Is.EqualTo(13f));
             Assert.That(spec.UnitBold, Is.True);
+            Assert.That(spec.UnitTitleParagraphIndex, Is.EqualTo(2));
+
+            // Lower row: no Số / V/v on the left; date line preserved on the right.
+            Assert.That(spec.IncludeDocumentNumberAndSubject, Is.False);
+            Assert.That(spec.IncludeDateLine, Is.True);
         }
 
         [Test]
-        public void StandardTitle_PreservesTwoOrganizationLinesAndSecondParagraphAnchor()
+        public void StandardTitle_PreservesTwoOrganizationLinesDocNumberVvAndDateLine()
         {
             DocumentTitleHeaderSpec spec = DocumentTitleHeaderSpec.Standard;
 
@@ -35,20 +52,20 @@ namespace WordFontConverterAddin.Tests.DocumentTitle
             Assert.That(
                 spec.BuildLeftCellText(),
                 Is.EqualTo("TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\rNHÀ MÁY Z199"));
-            Assert.That(spec.HasParentOrganizationLine, Is.True);
+            Assert.That(spec.FirstLineFontSize, Is.EqualTo(13f));
+            Assert.That(spec.FirstLineBold, Is.False);
+            Assert.That(spec.FirstLineScaling, Is.EqualTo(90));
+            Assert.That(spec.FirstLineSpacing, Is.EqualTo(-1f));
             Assert.That(spec.UnitTitleParagraphIndex, Is.EqualTo(2));
             Assert.That(spec.UnitFontSize, Is.EqualTo(13f));
             Assert.That(spec.UnitBold, Is.True);
+            Assert.That(spec.IncludeDocumentNumberAndSubject, Is.True);
+            Assert.That(spec.IncludeDateLine, Is.True);
         }
 
         [Test]
         public void UnderlineWidthAdjustments_PreservePr9RelativeProportionWithoutOvershoot()
         {
-            // PR #9 approved 0.7f / 1.2f = 0.5833 relative ratio between the
-            // unit underline and the motto underline. Under true 100%-scale
-            // Word-native Point measurement, motto = 1.0f (exact text width)
-            // and unit = 0.58f preserves PR #9's visual proportion without
-            // extending 20% past the text.
             Assert.That(
                 DocumentTitleHeaderSpec.MottoUnderlineWidthAdjustment,
                 Is.EqualTo(1.0f));

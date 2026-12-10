@@ -962,27 +962,39 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 ConfigureListLevel(listTemplate,
                     1, Word.WdListNumberStyle.wdListNumberStyleArabic,
-                    "Phần %1.", 1, 0, heading1.NameLocal, 0, StyleBCTKMultilevelLayout.TextIndentMm);
+                    "Phần %1.", 1, 0, heading1.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     2, Word.WdListNumberStyle.wdListNumberStyleUppercaseRoman,
-                    "%2.", 2, 1, heading2.NameLocal, 12.7f, StyleBCTKMultilevelLayout.TextIndentMm);
+                    "%2.", 2, 1, heading2.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     3, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.", 3, 2, heading3.NameLocal, 0, StyleBCTKMultilevelLayout.TextIndentMm);
+                    "%1.%3.", 3, 2, heading3.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     4, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.", 4, 3, heading4.NameLocal, 0, StyleBCTKMultilevelLayout.TextIndentMm);
+                    "%1.%3.%4.", 4, 3, heading4.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     5, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.%5.", 5, 4, heading5.NameLocal, 0, StyleBCTKMultilevelLayout.TextIndentMm);
+                    "%1.%3.%4.%5.", 5, 4, heading5.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     6, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.%5.%6.", 6, 5, heading6.NameLocal, 0, StyleBCTKMultilevelLayout.TextIndentMm);
+                    "%1.%3.%4.%5.%6.", 6, 5, heading6.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 LinkStyleToListLevel(heading1, listTemplate, 1);
                 LinkStyleToListLevel(heading2, listTemplate, 2);
@@ -998,10 +1010,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 RestoreParagraphSettings(heading5, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
                 RestoreParagraphSettings(heading6, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
 
-                // Explicitly set TextPosition = 0 pt (0 mm) across all 9 levels
-                // after linking and paragraph restoration so Levels 1-9 all show
-                // "Text indent at: 0 mm" without altering NumberPosition or formats.
-                SetAllMultilevelTextIndents(listTemplate);
+                // Explicitly set NumberPosition = 36 pt (12.7 mm) and
+                // TextPosition = 0 pt (0 mm) across all 9 levels after linking
+                // and paragraph restoration so Levels 1-9 all show
+                // "Aligned at: 12.7 mm" and "Text indent at: 0 mm".
+                SetAllMultilevelPositions(listTemplate);
             }
             finally
             {
@@ -1047,7 +1060,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
             }
         }
 
-        private static void SetAllMultilevelTextIndents(Word.ListTemplate template)
+        private static void SetAllMultilevelPositions(Word.ListTemplate template)
         {
             Word.ListLevels listLevels = null;
             try
@@ -1055,23 +1068,25 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 listLevels = template.ListLevels;
                 int availableLevels = listLevels.Count;
 
-                StyleBCTKMultilevelLayout.ApplyTextIndentToAllLevels((levelIndex, textPositionPoints) =>
-                {
-                    if (levelIndex > availableLevels)
-                        return;
+                StyleBCTKMultilevelLayout.ApplyAlignmentAndTextIndentToAllLevels(
+                    (levelIndex, numberPositionPoints, textPositionPoints) =>
+                    {
+                        if (levelIndex > availableLevels)
+                            return;
 
-                    Word.ListLevel listLevel = null;
-                    try
-                    {
-                        listLevel = listLevels[levelIndex];
-                        listLevel.TextPosition = textPositionPoints;
-                    }
-                    finally
-                    {
-                        if (listLevel != null)
-                            Marshal.ReleaseComObject(listLevel);
-                    }
-                });
+                        Word.ListLevel listLevel = null;
+                        try
+                        {
+                            listLevel = listLevels[levelIndex];
+                            listLevel.NumberPosition = numberPositionPoints;
+                            listLevel.TextPosition = textPositionPoints;
+                        }
+                        finally
+                        {
+                            if (listLevel != null)
+                                Marshal.ReleaseComObject(listLevel);
+                        }
+                    });
             }
             finally
             {

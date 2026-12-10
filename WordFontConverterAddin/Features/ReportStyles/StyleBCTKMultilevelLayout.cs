@@ -8,6 +8,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
     public static class StyleBCTKMultilevelLayout
     {
         public const int LevelCount = 9;
+        public const float NumberPositionMm = 12.7f;
+        public const float NumberPositionPoints = 36f;
         public const float TextIndentMm = 0f;
         public const float TextIndentPoints = 0f;
 
@@ -24,6 +26,23 @@ namespace WordFontConverterAddin.Features.ReportStyles
             for (int levelIndex = 1; levelIndex <= LevelCount; levelIndex++)
             {
                 setLevelTextPositionPoints(levelIndex, TextIndentPoints);
+            }
+        }
+
+        /// <summary>
+        /// Invokes <paramref name="setLevelPositionsPoints"/> for every multilevel
+        /// list level from 1 through 9 with NumberPosition = 36 points (12.7 mm)
+        /// and TextPosition = 0 points (0 mm).
+        /// </summary>
+        public static void ApplyAlignmentAndTextIndentToAllLevels(
+            Action<int, float, float> setLevelPositionsPoints)
+        {
+            if (setLevelPositionsPoints == null)
+                throw new ArgumentNullException(nameof(setLevelPositionsPoints));
+
+            for (int levelIndex = 1; levelIndex <= LevelCount; levelIndex++)
+            {
+                setLevelPositionsPoints(levelIndex, NumberPositionPoints, TextIndentPoints);
             }
         }
     }

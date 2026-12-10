@@ -85,8 +85,10 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         }
 
         /// <summary>
-        /// Tạo tiêu đề đơn vị với ô tiêu đề trái chỉ chứa dòng "PHÒNG KTCN"
-        /// (Times New Roman 13, in đậm, căn giữa) cùng đường gạch chân tương ứng.
+        /// Tạo tiêu đề đơn vị với ô tiêu đề trái gồm 2 dòng:
+        /// "NHÀ MÁY Z199" (Times New Roman 13, thường, căn giữa) và
+        /// "PHÒNG KTCN" (Times New Roman 13, in đậm, căn giữa, có gạch chân),
+        /// không có Số/V/v ở ô trái dưới và giữ nguyên dòng ngày tháng bên phải.
         /// </summary>
         public static void CreateTieuDeDonVi()
         {
@@ -316,26 +318,23 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         table, 1, 1,
                         headerSpec.BuildLeftCellText());
 
-                    // Dòng cơ quan chủ quản (chỉ có ở mẫu tiêu đề chuẩn).
-                    if (headerSpec.HasParentOrganizationLine)
+                    // Dòng 1 của ô tiêu đề trái.
+                    WithOwnedRange(GetParagraphContent(table, 1, 1, 1), ownedRange =>
                     {
-                        WithOwnedRange(GetParagraphContent(table, 1, 1, 1), ownedRange =>
-                        {
-                            SetFont(
-                                ownedRange,
-                                size: DocumentTitleHeaderSpec.DefaultFontSize,
-                                bold: false,
-                                italic: false,
-                                underline: Word.WdUnderline.wdUnderlineNone,
-                                scaling: 90,
-                                spacing: -1);
+                        SetFont(
+                            ownedRange,
+                            size: headerSpec.FirstLineFontSize,
+                            bold: headerSpec.FirstLineBold,
+                            italic: false,
+                            underline: Word.WdUnderline.wdUnderlineNone,
+                            scaling: headerSpec.FirstLineScaling,
+                            spacing: headerSpec.FirstLineSpacing);
 
-                            SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                        });
-                    }
+                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                    });
 
-                // Dòng tên đơn vị: paragraph 2 ở mẫu chuẩn ("NHÀ MÁY Z199"),
-                // paragraph 1 ở mẫu tiêu đề đơn vị ("PHÒNG KTCN").
+                // Dòng 2 của ô tiêu đề trái ("NHÀ MÁY Z199" ở mẫu chuẩn,
+                // "PHÒNG KTCN" ở mẫu tiêu đề đơn vị).
                 WithOwnedRange(GetParagraphContent(table, 1, 1, unitTitleParagraph), ownedRange =>
                 {
                     SetFont(
@@ -401,67 +400,72 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =====================================================
                 // 8. Ô 1 - HÀNG 2
                 //
-                // Dòng 1: trống
-                // Dòng 2: Số:      /Z199-KTCN
-                // Dòng 3: V/v
+                // Mẫu chuẩn:
+                //   Dòng 1: trống
+                //   Dòng 2: Số:      /Z199-KTCN
+                //   Dòng 3: V/v
+                // Mẫu tiêu đề đơn vị: bỏ trống (không chèn Số và V/v).
                 // =====================================================
 
-                SetCellText(
-                    table, 2, 1,
-                    "\r" +
-                    "Số:      /Z199-KTCN\r" +
-                    "V/v");
-
-                // Toàn bộ cell.
-                WithOwnedRange(GetCellContentRange(table, 2, 1), ownedRange =>
+                if (headerSpec.IncludeDocumentNumberAndSubject)
                 {
+                    SetCellText(
+                        table, 2, 1,
+                        "\r" +
+                        "Số:      /Z199-KTCN\r" +
+                        "V/v");
 
-                    SetBasicFont(
-                        ownedRange,
-                        bold: false,
-                        italic: false,
-                        underline: Word.WdUnderline.wdUnderlineNone);
+                    // Toàn bộ cell.
+                    WithOwnedRange(GetCellContentRange(table, 2, 1), ownedRange =>
+                    {
 
-                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                });
+                        SetBasicFont(
+                            ownedRange,
+                            bold: false,
+                            italic: false,
+                            underline: Word.WdUnderline.wdUnderlineNone);
 
-                // -----------------------------------------------------
-                // Dòng "Số:      /Z199-KTCN"
-                // -----------------------------------------------------
+                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                    });
 
-                WithOwnedRange(GetParagraphContent(table, 2, 1, 2), ownedRange =>
-                {
+                    // -----------------------------------------------------
+                    // Dòng "Số:      /Z199-KTCN"
+                    // -----------------------------------------------------
 
-                    SetFont(
-                        ownedRange,
-                        size: 13,
-                        bold: false,
-                        italic: false,
-                        underline: Word.WdUnderline.wdUnderlineNone,
-                        scaling: 100,
-                        spacing: 0);
+                    WithOwnedRange(GetParagraphContent(table, 2, 1, 2), ownedRange =>
+                    {
 
-                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                });
+                        SetFont(
+                            ownedRange,
+                            size: 13,
+                            bold: false,
+                            italic: false,
+                            underline: Word.WdUnderline.wdUnderlineNone,
+                            scaling: 100,
+                            spacing: 0);
 
-                // -----------------------------------------------------
-                // Dòng "V/v"
-                // -----------------------------------------------------
+                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                    });
 
-                WithOwnedRange(GetParagraphContent(table, 2, 1, 3), ownedRange =>
-                {
+                    // -----------------------------------------------------
+                    // Dòng "V/v"
+                    // -----------------------------------------------------
 
-                    SetFont(
-                        ownedRange,
-                        size: 12,
-                        bold: false,
-                        italic: false,
-                        underline: Word.WdUnderline.wdUnderlineNone,
-                        scaling: 100,
-                        spacing: 0);
+                    WithOwnedRange(GetParagraphContent(table, 2, 1, 3), ownedRange =>
+                    {
 
-                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                });
+                        SetFont(
+                            ownedRange,
+                            size: 12,
+                            bold: false,
+                            italic: false,
+                            underline: Word.WdUnderline.wdUnderlineNone,
+                            scaling: 100,
+                            spacing: 0);
+
+                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                    });
+                }
                 // =====================================================
                 // 9. Ô 2 - HÀNG 2
                 //

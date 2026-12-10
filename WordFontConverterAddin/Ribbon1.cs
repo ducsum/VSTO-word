@@ -11,6 +11,7 @@ using WordFontConverterAddin.Helper;
 using WordFontConverterAddin.Features.Captions;
 using WordFontConverterAddin.Features.ReportStyles;
 using WordFontConverterAddin.Features.DocumentTitle;
+using WordFontConverterAddin.Features.NoiNhan;
 using WordFontConverterAddin.Features.Signatures;
 using WordFontConverterAddin.Features.TextConversion;
 using WordFontConverterAddin.Features.Typography;
@@ -1034,6 +1035,11 @@ namespace WordFontConverterAddin
         private void btnTieuDeDonVi_Click(object sender, RibbonControlEventArgs e)
         {
             TieuDeHelper.CreateTieuDeDonVi();
+        }
+
+        private void btnNoiNhan_Click(object sender, RibbonControlEventArgs e)
+        {
+            NoiNhanHelper.CreateNoiNhan();
         }
 
         private void btnStyleBCTK_Click(

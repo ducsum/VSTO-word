@@ -167,6 +167,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 SetStyleAlignment(heading5, Word.WdParagraphAlignment.wdAlignParagraphJustify);
                 SetStyleAlignment(heading6, Word.WdParagraphAlignment.wdAlignParagraphJustify);
 
+                // Final pass on the live ListTemplate bound to Heading 1 after all
+                // style-linking, paragraph restoration, and alignment updates so
+                // Levels 1-9 retain exact NumberPosition and TextPosition values.
+                EnforceHeadingMultilevelPositions(heading1);
+
                 currentStep = "Cấu hình list a";
                 Word.Style listA = TrackStyle(ownedStyles, GetOrCreateStyle(document, "list a"));
                 SetBaseStyle(listA, normal);
@@ -210,10 +215,13 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 ResetStyleIndents(tableNormal);
 
                 // Automatically normalize paragraph styles inside tables and
-                // paragraphs that contain pictures. Applying paragraph styles
-                // preserves direct character formatting such as bold/italic.
+                // paragraphs that contain pictures, and clear direct pagination
+                // overrides on paragraphs using BCTK-managed styles. Applying
+                // paragraph styles preserves direct character formatting such as
+                // bold/italic.
                 currentStep = "Áp Style cho nội dung bảng và hình ảnh";
-                ApplyDocumentContentStyles(document, tableNormal, imageNormal);
+                HashSet<string> managedStyleNames = CollectManagedStyleNames(ownedStyles);
+                ApplyDocumentContentStyles(document, tableNormal, imageNormal, managedStyleNames);
 
                 System.Windows.Forms.MessageBox.Show(
                     "Đã tạo/cập nhật các Style báo cáo.\n\n" +
@@ -259,10 +267,28 @@ namespace WordFontConverterAddin.Features.ReportStyles
         // TỰ ĐỘNG ÁP STYLE CHO BẢNG VÀ HÌNH ẢNH
         // ==========================================================
 
+        private static HashSet<string> CollectManagedStyleNames(IList<Word.Style> ownedStyles)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < ownedStyles.Count; i++)
+            {
+                Word.Style style = ownedStyles[i];
+                if (style == null)
+                    continue;
+
+                string name = style.NameLocal;
+                if (!string.IsNullOrWhiteSpace(name))
+                    names.Add(name);
+            }
+
+            return names;
+        }
+
         private static void ApplyDocumentContentStyles(
             Word.Document document,
             Word.Style tableStyle,
-            Word.Style imageStyle)
+            Word.Style imageStyle,
+            ISet<string> managedStyleNames)
         {
             Word.StoryRanges storyRanges = null;
 
@@ -290,7 +316,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                         while (story != null)
                         {
-                            ApplyStoryRangeStyles(story, tableStyle, imageStyle);
+                            ApplyStoryRangeStyles(story, tableStyle, imageStyle, managedStyleNames);
 
                             Word.Range nextStory = null;
                             try
@@ -321,7 +347,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
         private static void ApplyStoryRangeStyles(
             Word.Range story,
             Word.Style tableStyle,
-            Word.Style imageStyle)
+            Word.Style imageStyle,
+            ISet<string> managedStyleNames)
         {
             Word.Tables tables = null;
             Word.InlineShapes inlineShapes = null;
@@ -411,6 +438,8 @@ namespace WordFontConverterAddin.Features.ReportStyles
                         }
                     }
                 }
+
+                ClearDirectPaginationOverridesOnManagedParagraphs(story, managedStyleNames);
             }
             finally
             {
@@ -429,10 +458,85 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 paragraphFormat.LeftIndent = 0;
                 paragraphFormat.RightIndent = 0;
                 paragraphFormat.FirstLineIndent = 0;
+                DisableParagraphPagination(paragraphFormat);
             }
             finally
             {
                 if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
+            }
+        }
+
+        private static void DisableParagraphPagination(Word.ParagraphFormat paragraphFormat)
+        {
+            // Explicitly turn off the three Line and Page Breaks pagination flags
+            // using Word's integer False value (0).
+            paragraphFormat.WidowControl = StyleBCTKPaginationOptions.WidowControl;
+            paragraphFormat.KeepWithNext = StyleBCTKPaginationOptions.KeepWithNext;
+            paragraphFormat.KeepTogether = StyleBCTKPaginationOptions.KeepTogether;
+        }
+
+        private static void ClearDirectPaginationOverridesOnManagedParagraphs(
+            Word.Range story,
+            ISet<string> managedStyleNames)
+        {
+            if (managedStyleNames == null || managedStyleNames.Count == 0)
+                return;
+
+            Word.ParagraphFormat storyFormat = null;
+            Word.Paragraphs paragraphs = null;
+            try
+            {
+                // Fast path: if every paragraph in the story already has all three
+                // flags set to 0, avoid iterating individual paragraphs over COM.
+                storyFormat = story.ParagraphFormat;
+                if (!StyleBCTKPaginationOptions.NeedsPaginationReset(
+                        storyFormat.WidowControl,
+                        storyFormat.KeepWithNext,
+                        storyFormat.KeepTogether))
+                {
+                    return;
+                }
+
+                paragraphs = story.Paragraphs;
+                int count = paragraphs.Count;
+                for (int i = 1; i <= count; i++)
+                {
+                    Word.Paragraph paragraph = null;
+                    Word.ParagraphFormat paragraphFormat = null;
+                    Word.Style paragraphStyle = null;
+                    try
+                    {
+                        paragraph = paragraphs[i];
+                        paragraphFormat = paragraph.Format;
+                        if (!StyleBCTKPaginationOptions.NeedsPaginationReset(
+                                paragraphFormat.WidowControl,
+                                paragraphFormat.KeepWithNext,
+                                paragraphFormat.KeepTogether))
+                        {
+                            continue;
+                        }
+
+                        paragraphStyle = paragraph.get_Style() as Word.Style;
+                        if (paragraphStyle != null &&
+                            StyleBCTKPaginationOptions.IsManagedStyleName(
+                                paragraphStyle.NameLocal,
+                                managedStyleNames))
+                        {
+                            DisableParagraphPagination(paragraphFormat);
+                        }
+                    }
+                    finally
+                    {
+                        if (paragraphStyle != null) Marshal.ReleaseComObject(paragraphStyle);
+                        if (paragraphFormat != null) Marshal.ReleaseComObject(paragraphFormat);
+                        if (paragraph != null) Marshal.ReleaseComObject(paragraph);
+                    }
+                }
+            }
+            finally
+            {
+                if (paragraphs != null) Marshal.ReleaseComObject(paragraphs);
+                if (storyFormat != null) Marshal.ReleaseComObject(storyFormat);
             }
         }
 
@@ -828,6 +932,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 // LinesToPoints(1.15) maps to the actual Multiple 1.15 in Word.
                 paragraphFormat.LineSpacing = app.LinesToPoints(lineSpacingMultiple);
                 paragraphFormat.OutlineLevel = outlineLevel;
+                DisableParagraphPagination(paragraphFormat);
             }
             finally
             {
@@ -850,10 +955,16 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
             try
             {
-                // Reuse the template already linked to Heading 1. Creating a new
-                // template on every button click causes document-level list
-                // template accumulation and can destabilize heading numbering.
+                // Reuse the outline-numbered template already linked to Heading 1.
+                // If Heading 1 has no template or is linked to a single-level
+                // (non-outline) template, create a 9-level outline-numbered template.
                 listTemplate = heading1.ListTemplate;
+                if (listTemplate != null && !listTemplate.OutlineNumbered)
+                {
+                    Marshal.ReleaseComObject(listTemplate);
+                    listTemplate = null;
+                }
+
                 if (listTemplate == null)
                 {
                     listTemplates = document.ListTemplates;
@@ -862,27 +973,39 @@ namespace WordFontConverterAddin.Features.ReportStyles
 
                 ConfigureListLevel(listTemplate,
                     1, Word.WdListNumberStyle.wdListNumberStyleArabic,
-                    "Phần %1.", 1, 0, heading1.NameLocal, 0, 12.7f);
+                    "Phần %1.", 1, 0, heading1.NameLocal,
+                    StyleBCTKMultilevelLayout.Level1NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     2, Word.WdListNumberStyle.wdListNumberStyleUppercaseRoman,
-                    "%2.", 2, 1, heading2.NameLocal, 12.7f, 25.4f);
+                    "%2.", 2, 1, heading2.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     3, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.", 3, 2, heading3.NameLocal, 0, 12.7f);
+                    "%1.%3.", 3, 2, heading3.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     4, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.", 4, 3, heading4.NameLocal, 0, 12.7f);
+                    "%1.%3.%4.", 4, 3, heading4.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     5, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.%5.", 5, 4, heading5.NameLocal, 0, 12.7f);
+                    "%1.%3.%4.%5.", 5, 4, heading5.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
                     6, Word.WdListNumberStyle.wdListNumberStyleLegal,
-                    "%1.%3.%4.%5.%6.", 6, 5, heading6.NameLocal, 0, 12.7f);
+                    "%1.%3.%4.%5.%6.", 6, 5, heading6.NameLocal,
+                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.TextIndentMm);
 
                 LinkStyleToListLevel(heading1, listTemplate, 1);
                 LinkStyleToListLevel(heading2, listTemplate, 2);
@@ -897,6 +1020,11 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 RestoreParagraphSettings(heading4, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
                 RestoreParagraphSettings(heading5, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
                 RestoreParagraphSettings(heading6, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
+
+                // Explicitly set NumberPosition (Level 1 = 0 pt / 0 mm;
+                // Levels 2-9 = 36 pt / 12.7 mm) and TextPosition = 0 pt (0 mm)
+                // across all 9 levels after linking and paragraph restoration.
+                SetAllMultilevelPositions(listTemplate);
             }
             finally
             {
@@ -927,16 +1055,69 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 listLevel.NumberStyle = numberStyle;
                 listLevel.NumberFormat = numberFormat;
                 listLevel.TrailingCharacter = Word.WdTrailingCharacter.wdTrailingSpace;
+                listLevel.ResetOnHigher = restartAfter;
+                // Link the style before setting positions so Word does not overwrite
+                // NumberPosition/TextPosition with the style's prior indents.
+                listLevel.LinkedStyle = linkedStyle;
                 listLevel.NumberPosition = numberPositionMm * MM_TO_POINT;
                 listLevel.TextPosition = textPositionMm * MM_TO_POINT;
                 listLevel.TabPosition = textPositionMm * MM_TO_POINT;
-                listLevel.ResetOnHigher = restartAfter;
-                listLevel.LinkedStyle = linkedStyle;
             }
             finally
             {
                 if (listLevel != null)
                     Marshal.ReleaseComObject(listLevel);
+                if (listLevels != null)
+                    Marshal.ReleaseComObject(listLevels);
+            }
+        }
+
+        private static void EnforceHeadingMultilevelPositions(Word.Style heading1)
+        {
+            Word.ListTemplate liveTemplate = null;
+            try
+            {
+                liveTemplate = heading1.ListTemplate;
+                if (liveTemplate != null)
+                    SetAllMultilevelPositions(liveTemplate);
+            }
+            finally
+            {
+                if (liveTemplate != null)
+                    Marshal.ReleaseComObject(liveTemplate);
+            }
+        }
+
+        private static void SetAllMultilevelPositions(Word.ListTemplate template)
+        {
+            Word.ListLevels listLevels = null;
+            try
+            {
+                listLevels = template.ListLevels;
+                int availableLevels = listLevels.Count;
+
+                StyleBCTKMultilevelLayout.ApplyAlignmentAndTextIndentToAllLevels(
+                    (levelIndex, numberPositionPoints, textPositionPoints) =>
+                    {
+                        if (levelIndex > availableLevels)
+                            return;
+
+                        Word.ListLevel listLevel = null;
+                        try
+                        {
+                            listLevel = listLevels[levelIndex];
+                            listLevel.NumberPosition = numberPositionPoints;
+                            listLevel.TextPosition = textPositionPoints;
+                        }
+                        finally
+                        {
+                            if (listLevel != null)
+                                Marshal.ReleaseComObject(listLevel);
+                        }
+                    });
+            }
+            finally
+            {
                 if (listLevels != null)
                     Marshal.ReleaseComObject(listLevels);
             }
@@ -1045,6 +1226,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 paragraphFormat.SpaceAfter = afterPt;
                 paragraphFormat.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceMultiple;
                 paragraphFormat.LineSpacing = app.LinesToPoints(lineSpacingMultiple);
+                DisableParagraphPagination(paragraphFormat);
             }
             finally
             {

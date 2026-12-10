@@ -198,8 +198,13 @@
     <Compile Include="Features\Signatures\OneRowSignHelper.cs" />
     <Compile Include="Features\Signatures\TwoLineSignatureLayout.cs" />
     <Compile Include="Features\ReportStyles\StyleBCTKHelper.cs" />
+    <Compile Include="Features\ReportStyles\StyleBCTKMultilevelLayout.cs" />
+    <Compile Include="Features\ReportStyles\StyleBCTKPaginationOptions.cs" />
+    <Compile Include="Features\DocumentTitle\DocumentTitleHeaderSpec.cs" />
     <Compile Include="Features\DocumentTitle\TieuDeHelper.cs" />
     <Compile Include="Features\DocumentTitle\UnderlineLayoutCalculator.cs" />
+    <Compile Include="Features\NoiNhan\NoiNhanHelper.cs" />
+    <Compile Include="Features\NoiNhan\NoiNhanSpec.cs" />
     <Compile Include="Properties\AssemblyInfo.cs">
       <SubType>Code</SubType>
     </Compile>

@@ -69,6 +69,7 @@
             this.btnNormal = this.Factory.CreateRibbonButton();
             this.btnTieuDe = this.Factory.CreateRibbonButton();
             this.btnTieuDeDonVi = this.Factory.CreateRibbonButton();
+            this.btnNoiNhan = this.Factory.CreateRibbonButton();
             this.btnStyleBCTK = this.Factory.CreateRibbonButton();
             this.btnSetFirgure = this.Factory.CreateRibbonButton();
             this.btnCreateToc = this.Factory.CreateRibbonButton();
@@ -142,6 +143,7 @@
             this.grpLayout.Items.Add(this.btnNormal);
             this.grpLayout.Items.Add(this.btnTieuDe);
             this.grpLayout.Items.Add(this.btnTieuDeDonVi);
+            this.grpLayout.Items.Add(this.btnNoiNhan);
             this.grpLayout.Items.Add(this.btnStyleBCTK);
             this.grpLayout.Items.Add(this.btnSetFirgure);
             this.grpContents.Items.Add(this.btnCreateToc);
@@ -393,6 +395,15 @@
             this.btnTieuDeDonVi.ShowImage = true;
             this.btnTieuDeDonVi.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnTieuDeDonVi_Click);
             // 
+            // btnNoiNhan
+            // 
+            this.btnNoiNhan.Label = "Nơi nhận";
+            this.btnNoiNhan.Name = "btnNoiNhan";
+            this.btnNoiNhan.ControlSize = Microsoft.Office.Core.RibbonControlSize.RibbonControlSizeRegular;
+            this.btnNoiNhan.Image = ((System.Drawing.Image)(resources.GetObject("btnTieuDe.Image")));
+            this.btnNoiNhan.ShowImage = true;
+            this.btnNoiNhan.Click += new Microsoft.Office.Tools.Ribbon.RibbonControlEventHandler(this.btnNoiNhan_Click);
+            // 
             // btnStyleBCTK
             // 
             this.btnStyleBCTK.Label = "StyleBCTK";
@@ -480,6 +491,7 @@
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnNormal;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnTieuDe;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnTieuDeDonVi;
+        internal Microsoft.Office.Tools.Ribbon.RibbonButton btnNoiNhan;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnA4ngang;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnStyleBCTK;
         internal Microsoft.Office.Tools.Ribbon.RibbonButton btnSetFirgure;

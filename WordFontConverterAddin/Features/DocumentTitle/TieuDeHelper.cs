@@ -40,6 +40,9 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         // Độ dày đường line.
         private const float LINE_WEIGHT = 0.75f;
 
+        [DllImport("user32.dll")]
+        private static extern uint GetDpiForWindow(IntPtr hwnd);
+
         // ============================================================
         // HÀM CHÍNH
         // ============================================================
@@ -78,23 +81,25 @@ namespace WordFontConverterAddin.Features.DocumentTitle
         /// </summary>
         public static void CreateTieuDe()
         {
-            CreateTieuDeCore(null);
+            CreateTieuDeCore(DocumentTitleHeaderSpec.Standard);
         }
 
         /// <summary>
-        /// Tạo tiêu đề dành cho cơ quan cấp dưới, bổ sung dòng "PHÒNG KTCN"
-        /// giữa tên Tổng cục và tên Nhà máy.
+        /// Tạo tiêu đề đơn vị với ô tiêu đề trái gồm 2 dòng:
+        /// "NHÀ MÁY Z199" (Times New Roman 13, thường, căn giữa) và
+        /// "PHÒNG KTCN" (Times New Roman 13, in đậm, căn giữa, có gạch chân),
+        /// không có Số/V/v ở ô trái dưới và giữ nguyên dòng ngày tháng bên phải.
         /// </summary>
         public static void CreateTieuDeDonVi()
         {
-            CreateTieuDeCore("PHÒNG KTCN");
+            CreateTieuDeCore(DocumentTitleHeaderSpec.Unit);
         }
 
         // Shared implementation keeps geometry, typography, date layout,
-        // COM ownership and verified underline widths identical.
-        private static void CreateTieuDeCore(string departmentLine)
+        // COM ownership and monitor-independent underline widths consistent.
+        private static void CreateTieuDeCore(DocumentTitleHeaderSpec headerSpec)
         {
-            int unitTitleParagraph = string.IsNullOrWhiteSpace(departmentLine) ? 2 : 3;
+            int unitTitleParagraph = headerSpec.UnitTitleParagraphIndex;
             Word.Table table = null;
             Word.Document document = null;
             Word.Range insertRange = null;
@@ -311,51 +316,31 @@ namespace WordFontConverterAddin.Features.DocumentTitle
 
                     SetCellText(
                         table, 1, 1,
-                        "TỔNG CỤC CÔNG NGHIỆP QUỐC PHÒNG\r" +
-                        (string.IsNullOrWhiteSpace(departmentLine) ? string.Empty : departmentLine + "\r") +
-                        "NHÀ MÁY Z199");
+                        headerSpec.BuildLeftCellText());
 
-                    // Dòng 1
+                    // Dòng 1 của ô tiêu đề trái.
                     WithOwnedRange(GetParagraphContent(table, 1, 1, 1), ownedRange =>
-                {
-
-                    SetFont(
-                        ownedRange,
-                        size: 13,
-                        bold: false,
-                        italic: false,
-                        underline: Word.WdUnderline.wdUnderlineNone,
-                        scaling: 90,
-                        spacing: -1);
-
-                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                });
-
-                // Dòng tên phòng (chỉ có ở mẫu tiêu đề cơ quan cấp dưới).
-                if (!string.IsNullOrWhiteSpace(departmentLine))
-                {
-                    WithOwnedRange(GetParagraphContent(table, 1, 1, 2), ownedRange =>
                     {
                         SetFont(
                             ownedRange,
-                            size: 13,
-                            bold: false,
+                            size: headerSpec.FirstLineFontSize,
+                            bold: headerSpec.FirstLineBold,
                             italic: false,
                             underline: Word.WdUnderline.wdUnderlineNone,
-                            scaling: 100,
-                            spacing: 0);
+                            scaling: headerSpec.FirstLineScaling,
+                            spacing: headerSpec.FirstLineSpacing);
 
                         SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
                     });
-                }
 
-                // Dòng tên đơn vị: paragraph 2 ở mẫu thường, paragraph 3 ở mẫu cơ quan cấp dưới.
+                // Dòng 2 của ô tiêu đề trái ("NHÀ MÁY Z199" ở mẫu chuẩn,
+                // "PHÒNG KTCN" ở mẫu tiêu đề đơn vị).
                 WithOwnedRange(GetParagraphContent(table, 1, 1, unitTitleParagraph), ownedRange =>
                 {
                     SetFont(
                         ownedRange,
-                        size: 13,
-                        bold: true,
+                        size: headerSpec.UnitFontSize,
+                        bold: headerSpec.UnitBold,
                         italic: false,
                         underline: Word.WdUnderline.wdUnderlineNone,
                         scaling: 100,
@@ -415,67 +400,72 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 // =====================================================
                 // 8. Ô 1 - HÀNG 2
                 //
-                // Dòng 1: trống
-                // Dòng 2: Số:      /Z199-KTCN
-                // Dòng 3: V/v
+                // Mẫu chuẩn:
+                //   Dòng 1: trống
+                //   Dòng 2: Số:      /Z199-KTCN
+                //   Dòng 3: V/v
+                // Mẫu tiêu đề đơn vị: bỏ trống (không chèn Số và V/v).
                 // =====================================================
 
-                SetCellText(
-                    table, 2, 1,
-                    "\r" +
-                    "Số:      /Z199-KTCN\r" +
-                    "V/v");
-
-                // Toàn bộ cell.
-                WithOwnedRange(GetCellContentRange(table, 2, 1), ownedRange =>
+                if (headerSpec.IncludeDocumentNumberAndSubject)
                 {
+                    SetCellText(
+                        table, 2, 1,
+                        "\r" +
+                        "Số:      /Z199-KTCN\r" +
+                        "V/v");
 
-                    SetBasicFont(
-                        ownedRange,
-                        bold: false,
-                        italic: false,
-                        underline: Word.WdUnderline.wdUnderlineNone);
+                    // Toàn bộ cell.
+                    WithOwnedRange(GetCellContentRange(table, 2, 1), ownedRange =>
+                    {
 
-                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                });
+                        SetBasicFont(
+                            ownedRange,
+                            bold: false,
+                            italic: false,
+                            underline: Word.WdUnderline.wdUnderlineNone);
 
-                // -----------------------------------------------------
-                // Dòng "Số:      /Z199-KTCN"
-                // -----------------------------------------------------
+                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                    });
 
-                WithOwnedRange(GetParagraphContent(table, 2, 1, 2), ownedRange =>
-                {
+                    // -----------------------------------------------------
+                    // Dòng "Số:      /Z199-KTCN"
+                    // -----------------------------------------------------
 
-                    SetFont(
-                        ownedRange,
-                        size: 13,
-                        bold: false,
-                        italic: false,
-                        underline: Word.WdUnderline.wdUnderlineNone,
-                        scaling: 100,
-                        spacing: 0);
+                    WithOwnedRange(GetParagraphContent(table, 2, 1, 2), ownedRange =>
+                    {
 
-                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                });
+                        SetFont(
+                            ownedRange,
+                            size: 13,
+                            bold: false,
+                            italic: false,
+                            underline: Word.WdUnderline.wdUnderlineNone,
+                            scaling: 100,
+                            spacing: 0);
 
-                // -----------------------------------------------------
-                // Dòng "V/v"
-                // -----------------------------------------------------
+                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                    });
 
-                WithOwnedRange(GetParagraphContent(table, 2, 1, 3), ownedRange =>
-                {
+                    // -----------------------------------------------------
+                    // Dòng "V/v"
+                    // -----------------------------------------------------
 
-                    SetFont(
-                        ownedRange,
-                        size: 12,
-                        bold: false,
-                        italic: false,
-                        underline: Word.WdUnderline.wdUnderlineNone,
-                        scaling: 100,
-                        spacing: 0);
+                    WithOwnedRange(GetParagraphContent(table, 2, 1, 3), ownedRange =>
+                    {
 
-                    SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
-                });
+                        SetFont(
+                            ownedRange,
+                            size: 12,
+                            bold: false,
+                            italic: false,
+                            underline: Word.WdUnderline.wdUnderlineNone,
+                            scaling: 100,
+                            spacing: 0);
+
+                        SetParagraphAlignment(ownedRange, Word.WdParagraphAlignment.wdAlignParagraphCenter);
+                    });
+                }
                 // =====================================================
                 // 9. Ô 2 - HÀNG 2
                 //
@@ -514,12 +504,12 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 WithOwnedRange(GetParagraphContent(table, 1, 1, unitTitleParagraph), ownedRange =>
                 {
 
-                    currentStep = "Tạo đường gạch dưới Nhà máy Z199";
+                    currentStep = "Tạo đường gạch dưới tiêu đề đơn vị";
                     AddUnderlineShape(
                         document,
                         ownedRange,
                         fraction: 1f,
-                        widthAdjustment: 0.7f,
+                        widthAdjustment: DocumentTitleHeaderSpec.UnitUnderlineWidthAdjustment,
                         name: "TieuDe_Line_NhaMayZ199");
                 });
 
@@ -539,7 +529,7 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                         document,
                         ownedRange,
                         fraction: 1f,
-                        widthAdjustment: 1.2f,
+                        widthAdjustment: DocumentTitleHeaderSpec.MottoUnderlineWidthAdjustment,
                         name: "TieuDe_Line_DocLapTuDoHanhPhuc");
                 });
 
@@ -1036,88 +1026,36 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                 anchorRange = textRange.Duplicate;
 
                 // =========================================================
-                // 1. Lấy chiều rộng thực tế của đoạn text trên màn hình
+                // 1. Đo chiều rộng thực tế của đoạn text theo đơn vị Point
+                //    (ưu tiên đo trực tiếp từ layout engine của Word để
+                //    không phụ thuộc màn hình, DPI hay mức zoom).
                 // =========================================================
-                // Initialize outputs because GetPoint can throw before assigning them.
-                // The fallback path below then safely supplies a usable width.
-                int screenLeft = 0;
-                int screenTop = 0;
-                int screenWidth = 0;
-                int screenHeight = 0;
+                float cellWidthPoints;
+                bool hasCellWidth = TryGetCellWidthPoints(anchorRange, out cellWidthPoints);
 
-                object rangeObject = anchorRange;
-
-                try
+                float measuredTextWidthPoints;
+                if (!TryMeasureTextWidthInPoints(anchorRange, out measuredTextWidthPoints) &&
+                    !TryMeasureTextWidthFromWindowPixels(window, anchorRange, out measuredTextWidthPoints))
                 {
-                    window.GetPoint(
-                        out screenLeft,
-                        out screenTop,
-                        out screenWidth,
-                        out screenHeight,
-                        rangeObject);
-                }
-                catch (COMException)
-                {
-                    // GetPoint may reject ranges that are clipped or wrapped
-                    // across pages (common on A5). Fall back to the containing
-                    // cell width instead of aborting title creation.
-                    Word.Cells cells = null;
-                    Word.Cell cell = null;
-                    try
-                    {
-                        cells = anchorRange.Cells;
-                        if (cells != null && cells.Count > 0)
-                        {
-                            cell = cells[1];
-                            screenWidth = (int)(cell.Width * 96f / 72f);
-                        }
-                    }
-                    finally
-                    {
-                        if (cell != null) Marshal.ReleaseComObject(cell);
-                        if (cells != null) Marshal.ReleaseComObject(cells);
-                    }
+                    // Word layout/GetPoint may reject ranges that are clipped or wrapped
+                    // across pages (common on A5). Fall back directly to the containing
+                    // cell width in Points instead of aborting title creation.
+                    measuredTextWidthPoints = hasCellWidth ? cellWidthPoints : 0f;
                 }
 
                 // =========================================================
-                // 2. Đổi pixel -> point và giới hạn trong chiều rộng ô.
+                // 2. Giới hạn chiều rộng line trong chiều rộng ô.
                 // =========================================================
-                if (screenWidth <= 0)
+                if (measuredTextWidthPoints <= 0f)
                 {
                     // Shape is optional. If Word cannot provide usable geometry,
                     // leave the title text unchanged and continue without a line.
                     return;
                 }
 
-                float dpiX = 96f;
-                using (System.Drawing.Graphics g =
-                       System.Drawing.Graphics.FromHwnd(IntPtr.Zero))
-                {
-                    dpiX = g.DpiX;
-                }
-
-                // A zero/invalid DPI must never produce invalid Shape geometry.
-                if (dpiX <= 0 || float.IsNaN(dpiX) || float.IsInfinity(dpiX))
-                    dpiX = 96f;
-
-                float measuredTextWidthPoints = screenWidth / (dpiX / 72f);
-                float maxCellWidthPoints = 0f;
-                Word.Cells cellsForWidth = null;
-                Word.Cell cellForWidth = null;
-                try
-                {
-                    cellsForWidth = anchorRange.Cells;
-                    if (cellsForWidth != null && cellsForWidth.Count > 0)
-                    {
-                        cellForWidth = cellsForWidth[1];
-                        maxCellWidthPoints = cellForWidth.Width - MmToPoint(2f);
-                    }
-                }
-                finally
-                {
-                    if (cellForWidth != null) Marshal.ReleaseComObject(cellForWidth);
-                    if (cellsForWidth != null) Marshal.ReleaseComObject(cellsForWidth);
-                }
+                float maxCellWidthPoints = hasCellWidth
+                    ? cellWidthPoints - MmToPoint(2f)
+                    : 0f;
 
                 float lineWidth = UnderlineLayoutCalculator.CalculateLineWidth(
                     measuredTextWidthPoints,
@@ -1246,6 +1184,249 @@ namespace WordFontConverterAddin.Features.DocumentTitle
                     Marshal.ReleaseComObject(line);
                     line = null;
                 }
+            }
+        }
+
+        private static bool TryMeasureTextWidthInPoints(
+            Word.Range textRange,
+            out float widthPoints)
+        {
+            widthPoints = 0f;
+            Word.Range measureRange = null;
+            Word.Range startRange = null;
+            Word.Range endRange = null;
+
+            try
+            {
+                measureRange = textRange.Duplicate;
+
+                // Strip trailing paragraph/end-of-cell markers (\r, \a) and
+                // whitespace on the local measurement copy so endRange sits
+                // immediately after the last visible glyph (last paragraph in
+                // a table cell ends with \r\a, where GetParagraphContent only
+                // trims 1 character).
+                string rawText = measureRange.Text;
+                if (!string.IsNullOrEmpty(rawText))
+                {
+                    int trimCount = 0;
+                    for (int i = rawText.Length - 1; i >= 0; i--)
+                    {
+                        char c = rawText[i];
+                        if (c == '\r' || c == '\a' || c == ' ' || c == '\t')
+                            trimCount++;
+                        else
+                            break;
+                    }
+
+                    if (trimCount > 0)
+                        measureRange.End = Math.Max(measureRange.Start, measureRange.End - trimCount);
+                }
+
+                if (measureRange.End <= measureRange.Start)
+                    return false;
+
+                startRange = measureRange.Duplicate;
+                startRange.Collapse(Word.WdCollapseDirection.wdCollapseStart);
+
+                endRange = measureRange.Duplicate;
+                endRange.Collapse(Word.WdCollapseDirection.wdCollapseEnd);
+
+                float startX = Convert.ToSingle(
+                    startRange.Information[Word.WdInformation.wdHorizontalPositionRelativeToPage]);
+                float endX = Convert.ToSingle(
+                    endRange.Information[Word.WdInformation.wdHorizontalPositionRelativeToPage]);
+                float startY = Convert.ToSingle(
+                    startRange.Information[Word.WdInformation.wdVerticalPositionRelativeToPage]);
+                float endY = Convert.ToSingle(
+                    endRange.Information[Word.WdInformation.wdVerticalPositionRelativeToPage]);
+
+                return UnderlineLayoutCalculator.TryCalculateRangeWidthFromPositions(
+                    startX,
+                    endX,
+                    startY,
+                    endY,
+                    out widthPoints);
+            }
+            catch (COMException)
+            {
+                return false;
+            }
+            catch (InvalidCastException)
+            {
+                return false;
+            }
+            finally
+            {
+                if (endRange != null)
+                    Marshal.ReleaseComObject(endRange);
+                if (startRange != null)
+                    Marshal.ReleaseComObject(startRange);
+                if (measureRange != null)
+                    Marshal.ReleaseComObject(measureRange);
+            }
+        }
+
+        private static bool TryMeasureTextWidthFromWindowPixels(
+            Word.Window window,
+            Word.Range anchorRange,
+            out float widthPoints)
+        {
+            widthPoints = 0f;
+
+            try
+            {
+                int screenLeft = 0;
+                int screenTop = 0;
+                int screenWidth = 0;
+                int screenHeight = 0;
+                object rangeObject = anchorRange;
+
+                window.GetPoint(
+                    out screenLeft,
+                    out screenTop,
+                    out screenWidth,
+                    out screenHeight,
+                    rangeObject);
+
+                if (screenWidth <= 0)
+                    return false;
+
+                float dpiX = GetWindowDpiX(window);
+                float zoomPercentage = GetWindowZoomPercentage(window);
+                widthPoints = UnderlineLayoutCalculator.ConvertScreenPixelsToPoints(
+                    screenWidth,
+                    dpiX,
+                    zoomPercentage);
+
+                return widthPoints > 0f;
+            }
+            catch (COMException)
+            {
+                return false;
+            }
+        }
+
+        private static float GetWindowDpiX(Word.Window window)
+        {
+            IntPtr hwnd = IntPtr.Zero;
+            try
+            {
+                hwnd = new IntPtr(window.Hwnd);
+            }
+            catch (COMException)
+            {
+                hwnd = IntPtr.Zero;
+            }
+
+            if (hwnd != IntPtr.Zero)
+            {
+                try
+                {
+                    uint windowDpi = GetDpiForWindow(hwnd);
+                    if (windowDpi > 0)
+                        return windowDpi;
+                }
+                catch (EntryPointNotFoundException)
+                {
+                    // Pre-Windows 10 1607 fallback below.
+                }
+                catch (DllNotFoundException)
+                {
+                    // Fallback below.
+                }
+            }
+
+            try
+            {
+                using (System.Drawing.Graphics g =
+                       System.Drawing.Graphics.FromHwnd(hwnd))
+                {
+                    float dpiX = g.DpiX;
+                    if (dpiX > 0f && !float.IsNaN(dpiX) && !float.IsInfinity(dpiX))
+                        return dpiX;
+                }
+            }
+            catch (ExternalException)
+            {
+                // Fall back to standard 96 DPI below.
+            }
+            catch (ArgumentException)
+            {
+                // Fall back to standard 96 DPI below.
+            }
+            catch (InvalidOperationException)
+            {
+                // Fall back to standard 96 DPI below.
+            }
+
+            return UnderlineLayoutCalculator.DefaultDpi;
+        }
+
+        private static float GetWindowZoomPercentage(Word.Window window)
+        {
+            Word.View view = null;
+            Word.Zoom zoom = null;
+
+            try
+            {
+                view = window.View;
+                if (view == null)
+                    return UnderlineLayoutCalculator.DefaultZoomPercentage;
+
+                zoom = view.Zoom;
+                if (zoom == null)
+                    return UnderlineLayoutCalculator.DefaultZoomPercentage;
+
+                int percentage = zoom.Percentage;
+                return percentage > 0
+                    ? percentage
+                    : UnderlineLayoutCalculator.DefaultZoomPercentage;
+            }
+            catch (COMException)
+            {
+                return UnderlineLayoutCalculator.DefaultZoomPercentage;
+            }
+            finally
+            {
+                if (zoom != null)
+                    Marshal.ReleaseComObject(zoom);
+                if (view != null)
+                    Marshal.ReleaseComObject(view);
+            }
+        }
+
+        private static bool TryGetCellWidthPoints(
+            Word.Range range,
+            out float cellWidthPoints)
+        {
+            cellWidthPoints = 0f;
+            Word.Cells cells = null;
+            Word.Cell cell = null;
+
+            try
+            {
+                cells = range.Cells;
+                if (cells == null || cells.Count == 0)
+                    return false;
+
+                cell = cells[1];
+                float width = cell.Width;
+                if (width <= 0f || float.IsNaN(width) || float.IsInfinity(width))
+                    return false;
+
+                cellWidthPoints = width;
+                return true;
+            }
+            catch (COMException)
+            {
+                return false;
+            }
+            finally
+            {
+                if (cell != null)
+                    Marshal.ReleaseComObject(cell);
+                if (cells != null)
+                    Marshal.ReleaseComObject(cells);
             }
         }
     }

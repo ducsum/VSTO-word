@@ -18,6 +18,10 @@
     <Compile Include="..\WordFontConverterAddin\Features\TextConversion\DateTextFormatter.cs" Link="Production\DateTextFormatter.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\Signatures\TwoLineSignatureLayout.cs" Link="Production\TwoLineSignatureLayout.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\Typography\ParagraphSpacingValueParser.cs" Link="Production\ParagraphSpacingValueParser.cs" />
+    <Compile Include="..\WordFontConverterAddin\Features\DocumentTitle\DocumentTitleHeaderSpec.cs" Link="Production\DocumentTitleHeaderSpec.cs" />
     <Compile Include="..\WordFontConverterAddin\Features\DocumentTitle\UnderlineLayoutCalculator.cs" Link="Production\UnderlineLayoutCalculator.cs" />
+    <Compile Include="..\WordFontConverterAddin\Features\NoiNhan\NoiNhanSpec.cs" Link="Production\NoiNhanSpec.cs" />
+    <Compile Include="..\WordFontConverterAddin\Features\ReportStyles\StyleBCTKMultilevelLayout.cs" Link="Production\StyleBCTKMultilevelLayout.cs" />
+    <Compile Include="..\WordFontConverterAddin\Features\ReportStyles\StyleBCTKPaginationOptions.cs" Link="Production\StyleBCTKPaginationOptions.cs" />
   </ItemGroup>
 </Project>

@@ -64,14 +64,21 @@ namespace WordFontConverterAddin.Tests.DocumentTitle
         }
 
         [Test]
-        public void UnderlineWidthAdjustments_PreservePr9RelativeProportionWithoutOvershoot()
+        public void UnderlineWidthAdjustments_ApplyTwoThirdsReductionToUnitLineAndPreserveMottoLine()
         {
+            const float previousUnitAdjustment = 0.58f;
+            float expectedUnitAdjustment = previousUnitAdjustment * (2f / 3f);
+
+            // Motto underline ("Độc lập - Tự do - Hạnh phúc") must remain unchanged at 1.0f.
             Assert.That(
                 DocumentTitleHeaderSpec.MottoUnderlineWidthAdjustment,
                 Is.EqualTo(1.0f));
+
+            // Shared unit underline coefficient used by both CreateTieuDe() and CreateTieuDeDonVi()
+            // is reduced to exactly 2/3 of 0.58f (~0.3867f).
             Assert.That(
                 DocumentTitleHeaderSpec.UnitUnderlineWidthAdjustment,
-                Is.EqualTo(0.58f));
+                Is.EqualTo(expectedUnitAdjustment).Within(0.0001f));
 
             float mottoLine = UnderlineLayoutCalculator.CalculateLineWidth(
                 measuredTextWidthPoints: 163f,
@@ -80,13 +87,19 @@ namespace WordFontConverterAddin.Tests.DocumentTitle
                 widthAdjustment: DocumentTitleHeaderSpec.MottoUnderlineWidthAdjustment);
             Assert.That(mottoLine, Is.EqualTo(163f).Within(0.001f));
 
-            float unitLine = UnderlineLayoutCalculator.CalculateLineWidth(
+            float previousUnitLine = UnderlineLayoutCalculator.CalculateLineWidth(
+                measuredTextWidthPoints: 98f,
+                maximumCellWidthPoints: 220f,
+                fraction: 1f,
+                widthAdjustment: previousUnitAdjustment);
+
+            float newUnitLine = UnderlineLayoutCalculator.CalculateLineWidth(
                 measuredTextWidthPoints: 98f,
                 maximumCellWidthPoints: 220f,
                 fraction: 1f,
                 widthAdjustment: DocumentTitleHeaderSpec.UnitUnderlineWidthAdjustment);
-            Assert.That(unitLine, Is.EqualTo(56.84f).Within(0.01f));
-            Assert.That(unitLine, Is.LessThan(98f));
+
+            Assert.That(newUnitLine, Is.EqualTo(previousUnitLine * (2f / 3f)).Within(0.001f));
         }
     }
 }

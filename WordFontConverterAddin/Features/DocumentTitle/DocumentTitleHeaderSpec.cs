@@ -11,11 +11,11 @@ namespace WordFontConverterAddin.Features.DocumentTitle
     {
         /// <summary>
         /// Approved underline proportion for the left unit/organization line
-        /// relative to true Word-native text width in Points.
-        /// Derived from PR #9's verified 0.7f / 1.2f ratio once PR #11 removed
-        /// the ~0.833x screen-pixel underestimate.
+        /// relative to true Word-native text width in Points:
+        /// 2/3 of the previous 0.58f coefficient (~0.3867f), shared by both
+        /// CreateTieuDe() ("NHÀ MÁY Z199") and CreateTieuDeDonVi() ("PHÒNG KTCN").
         /// </summary>
-        public const float UnitUnderlineWidthAdjustment = 0.58f;
+        public const float UnitUnderlineWidthAdjustment = 0.58f * (2f / 3f);
 
         /// <summary>
         /// Approved underline proportion for "Độc lập - Tự do - Hạnh phúc"

@@ -963,7 +963,7 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 ConfigureListLevel(listTemplate,
                     1, Word.WdListNumberStyle.wdListNumberStyleArabic,
                     "Phần %1.", 1, 0, heading1.NameLocal,
-                    StyleBCTKMultilevelLayout.NumberPositionMm,
+                    StyleBCTKMultilevelLayout.Level1NumberPositionMm,
                     StyleBCTKMultilevelLayout.TextIndentMm);
 
                 ConfigureListLevel(listTemplate,
@@ -1010,10 +1010,9 @@ namespace WordFontConverterAddin.Features.ReportStyles
                 RestoreParagraphSettings(heading5, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
                 RestoreParagraphSettings(heading6, INDENT_MM, BODY_BEFORE, BODY_AFTER, 1.15f, document.Application);
 
-                // Explicitly set NumberPosition = 36 pt (12.7 mm) and
-                // TextPosition = 0 pt (0 mm) across all 9 levels after linking
-                // and paragraph restoration so Levels 1-9 all show
-                // "Aligned at: 12.7 mm" and "Text indent at: 0 mm".
+                // Explicitly set NumberPosition (Level 1 = 0 pt / 0 mm;
+                // Levels 2-9 = 36 pt / 12.7 mm) and TextPosition = 0 pt (0 mm)
+                // across all 9 levels after linking and paragraph restoration.
                 SetAllMultilevelPositions(listTemplate);
             }
             finally

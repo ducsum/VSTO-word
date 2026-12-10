@@ -25,7 +25,7 @@ namespace WordFontConverterAddin.Tests.ReportStyles
         }
 
         [Test]
-        public void ApplyAlignmentAndTextIndentToAllLevels_Sets36PtNumberAndZeroTextForAllNineLevels()
+        public void ApplyAlignmentAndTextIndentToAllLevels_SetsLevel1ZeroAndLevels2To9ThirtySixPt()
         {
             var recordedNumberPositions = new Dictionary<int, float>();
             var recordedTextPositions = new Dictionary<int, float>();
@@ -37,6 +37,8 @@ namespace WordFontConverterAddin.Tests.ReportStyles
                     recordedTextPositions[level] = textPositionPoints;
                 });
 
+            Assert.That(StyleBCTKMultilevelLayout.Level1NumberPositionMm, Is.EqualTo(0f));
+            Assert.That(StyleBCTKMultilevelLayout.Level1NumberPositionPoints, Is.EqualTo(0f));
             Assert.That(StyleBCTKMultilevelLayout.NumberPositionMm, Is.EqualTo(12.7f));
             Assert.That(StyleBCTKMultilevelLayout.NumberPositionPoints, Is.EqualTo(36f));
             Assert.That(StyleBCTKMultilevelLayout.TextIndentMm, Is.EqualTo(0f));
@@ -44,7 +46,11 @@ namespace WordFontConverterAddin.Tests.ReportStyles
 
             Assert.That(recordedNumberPositions.Count, Is.EqualTo(9));
             Assert.That(recordedTextPositions.Count, Is.EqualTo(9));
-            for (int level = 1; level <= 9; level++)
+
+            Assert.That(recordedNumberPositions[1], Is.EqualTo(0f), "Level 1 NumberPosition must be 0 pt (0 mm)");
+            Assert.That(recordedTextPositions[1], Is.EqualTo(0f), "Level 1 TextPosition must be 0 pt (0 mm)");
+
+            for (int level = 2; level <= 9; level++)
             {
                 Assert.That(recordedNumberPositions[level], Is.EqualTo(36f), $"Level {level} NumberPosition must be 36 pt (12.7 mm)");
                 Assert.That(recordedTextPositions[level], Is.EqualTo(0f), $"Level {level} TextPosition must be 0 pt (0 mm)");
